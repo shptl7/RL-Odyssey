@@ -39,7 +39,15 @@ export default defineConfig({
   ],
 
   webServer: {
-    command: 'npm run dev',
+    /**
+     * Locally: the dev server, so a failing test can be re-run against live edits.
+     * In CI: the built output, because lazy-loaded lab chunks and the deferred KaTeX import
+     * only exist after a build — a broken dynamic import would pass against `dev` and fail
+     * in production. CI runs `npm run build` first.
+     */
+    command: process.env.CI
+      ? 'npm run preview -- --port 5173 --strictPort'
+      : 'npm run dev',
     url: 'http://localhost:5173',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
