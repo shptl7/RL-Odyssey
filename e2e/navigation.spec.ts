@@ -1,0 +1,141 @@
+import { expect, test } from '@playwright/test';
+// Playwright gives each test a fresh browser context, so localStorage starts empty.
+
+test('landing page renders', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'RL Odyssey', level: 1 })).toBeVisible();
+});
+
+test('opening a module puts it in the URL and Back closes it', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Multi-Armed Bandits — open module' }).click();
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  expect(page.url()).toContain('#/module/bandits');
+
+  await page.goBack();
+  await expect(dialog).toBeHidden();
+});
+
+test('a module is deep-linkable', async ({ page }) => {
+  await page.goto('/#/module/td');
+  await expect(
+    page.getByRole('dialog').getByRole('heading', { name: 'Temporal-Difference Learning' })
+  ).toBeVisible();
+});
+
+test('an unknown module id does not open a dialog', async ({ page }) => {
+  await page.goto('/#/module/not-a-real-module');
+  await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('Escape closes the module and clears the hash', async ({ page }) => {
+  await page.goto('/#/module/bandits');
+  await expect(page.getByRole('dialog')).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  expect(page.url()).not.toContain('#/module/');
+});
+
+test('the dialog traps focus and locks background scroll', async ({ page }) => {
+  await page.goto('/#/module/bandits');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+
+  // Focus starts inside the dialog.
+  const focusInside = await page.evaluate(
+    () => document.querySelector('[role="dialog"]')?.contains(document.activeElement) ?? false
+  );
+  expect(focusInside).toBe(true);
+
+  await expect(page.locator('body')).toHaveCSS('overflow', 'hidden');
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  // Scroll lock released — inline style cleared.
+  const overflow = await page.evaluate(() => document.body.style.overflow);
+  expect(overflow).toBe('');
+});
+
+test('nav highlighting follows the section actually in view', async ({ page }) => {
+  await page.goto('/');
+
+  for (const label of ['Curriculum', 'Progress', 'Equations', 'Resources']) {
+    await page.getByRole('button', { name: label, exact: true }).click();
+    // The active item is marked aria-current; give the smooth scroll and observer a moment.
+    await expect(page.locator('nav [aria-current="true"]')).toContainText(label, {
+      timeout: 5000,
+    });
+  }
+});
+
+test('progress is shared across the page and persists across a reload', async ({ page }) => {
+  await page.goto('/');
+
+  const firstCheckbox = page.locator('#progress [role="checkbox"]').first();
+  await firstCheckbox.scrollIntoViewIfNeeded();
+  await expect(page.locator('#progress')).toContainText('0%');
+
+  await firstCheckbox.click();
+  await expect(firstCheckbox).toHaveAttribute('aria-checked', 'true');
+  // 1 of 7 modules.
+  await expect(page.locator('#progress')).toContainText('14%');
+
+  // The same state must be visible inside the module dialog — one source of truth.
+  await page.goto('/#/module/bandits');
+  await expect(page.getByRole('button', { name: /Completed/ })).toBeVisible();
+
+  await page.goto('/');
+  await page.locator('#progress').scrollIntoViewIfNeeded();
+  await expect(page.locator('#progress')).toContainText('14%');
+});
+
+test('resetting progress requires confirmation', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#progress [role="checkbox"]').first().click();
+  await expect(page.locator('#progress')).toContainText('14%');
+
+  await page.getByRole('button', { name: /Reset All Progress/ }).click();
+  await page.getByRole('button', { name: /Yes, reset/ }).click();
+  await expect(page.locator('#progress')).toContainText('0%');
+});
+
+test('the cheat sheet opens and closes on Escape', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Cheat Sheet/ }).first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('RL Master Cheat Sheet');
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});
+
+test('no raw LaTeX source leaks into rendered prose', async ({ page }) => {
+  await page.goto('/#/module/pg');
+
+  for (const tab of ['Theory & Math', 'Interactive Labs']) {
+    await page.getByRole('tab', { name: new RegExp(tab) }).click();
+    await page.waitForTimeout(400);
+
+    const leaks = await page.evaluate(() => {
+      const bad: string[] = [];
+      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let node: Node | null;
+      while ((node = walk.nextNode())) {
+        const parent = (node as Text).parentElement;
+        // KaTeX output legitimately contains these; code blocks are meant to be literal.
+        if (parent?.closest('.katex') || parent?.closest('pre')) continue;
+        const text = node.textContent ?? '';
+        if (/\$[^$]{1,40}\$/.test(text) || /\\[a-zA-Z]{2,}/.test(text) || /_\{[^}]+\}/.test(text)) {
+          bad.push(text.trim().slice(0, 80));
+        }
+      }
+      return bad;
+    });
+
+    expect(leaks, `unrendered LaTeX on the ${tab} tab`).toEqual([]);
+  }
+});

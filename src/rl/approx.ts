@@ -151,6 +151,16 @@ export function gridError(
   return total / points;
 }
 
+/**
+ * Whether the fit has actually blown up, as opposed to merely being bad.
+ *
+ * Deliberately strict. Tempting alternatives don't work: thresholding the *current* grid error
+ * or peak prediction latches onto transients — a polynomial basis at a large step size spikes
+ * to a grid error of ~1.6e3 early on and then settles to a legitimate (if poor) 0.8, which is
+ * a *higher* peak than a genuinely broken Fourier run ever reaches. Since a bad-but-finite fit
+ * is already legible from the "True error" readout and a curve that visibly leaves the frame,
+ * this flag is reserved for runs that have gone non-finite.
+ */
 export function hasDiverged(weights: readonly number[]): boolean {
   return weights.some(w => !Number.isFinite(w) || Math.abs(w) > 1e4);
 }

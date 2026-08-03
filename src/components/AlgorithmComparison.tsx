@@ -260,6 +260,9 @@ export default function AlgorithmComparison() {
         setCursor({ ...at, episode: lastEpisode });
         break;
       case 'Escape':
+        // Innermost-first: clear the cursor without letting the dialog's own Escape handler
+        // close the whole module. A second press, with no cursor to clear, closes it.
+        if (cursor) e.stopPropagation();
         setCursor(null);
         break;
     }

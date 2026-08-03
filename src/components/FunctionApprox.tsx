@@ -330,7 +330,7 @@ export default function FunctionApprox() {
             with a linear combination of basis functions, learning w by SGD. "MSE" is measured on
             the recent samples the agent actually saw; "true error" compares against the target on
             a fixed grid — the gap between them is exactly overfitting. Two things worth trying:
-            push <strong>Fourier</strong> to α = 0.5 and it diverges within about fifty samples,
+            push <strong>Fourier</strong> past complexity 3 at α = 0.5 and it blows up within a couple of hundred samples,
             because the step size overshoots on every feature at once. Push{' '}
             <strong>Polynomial</strong> to α = 0.5 and it doesn't diverge but fits badly — on
             [0,1] the high-degree terms xᵈ are minuscule, so those weights barely move and the
