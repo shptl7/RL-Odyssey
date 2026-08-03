@@ -6,7 +6,7 @@ import {
   stepMaze,
   type MazeLayout,
 } from './maze';
-import { argmaxRandomTies, seededRng, type Rng } from './random';
+import { type Rng } from './random';
 
 /**
  * Tabular Dyna-Q and Dyna-Q+ (Sutton & Barto sections 8.2 and 8.3).
@@ -65,8 +65,8 @@ export interface DynaDraws {
   explore: number;
   /** Chooses the action when exploring. */
   exploreAction: number;
-  /** RNG function for breaking ties in the greedy argmax. */
-  tieBreakRng: Rng;
+  /** Breaks ties in the greedy argmax. */
+  tieBreak: number;
   /** One uniform per planning step, each indexing into the model's key list. */
   planning: readonly number[];
 }
@@ -108,14 +108,27 @@ export function createDynaState(layout: MazeLayout, _config: DynaConfig): DynaSt
 
 /** Build one step's worth of random numbers. Call this in an event handler, not in a reducer. */
 export function drawDyna(config: DynaConfig, rng: Rng = Math.random): DynaDraws {
-  // Pre-seed an RNG for tie-breaking from the next draw, so multiple calls to it stay consistent.
-  const tieBreakSeed = rng();
   return {
     explore: rng(),
     exploreAction: rng(),
-    tieBreakRng: seededRng(Math.floor(tieBreakSeed * 1e9)),
+    tieBreak: rng(),
     planning: Array.from({ length: config.planningSteps }, () => rng()),
   };
+}
+
+/**
+ * argmax with ties broken uniformly using a single pre-drawn uniform.
+ *
+ * `argmaxRandomTies` in random.ts consumes one draw per tie via reservoir sampling, which needs a
+ * live generator. `dynaStep` must be idempotent — a React state updater may replay the same draws —
+ * so ties are collected and indexed with one number instead.
+ */
+function argmaxOneDraw(values: readonly number[], tieBreak: number): number {
+  let best = -Infinity;
+  for (const v of values) if (v > best) best = v;
+  const ties: number[] = [];
+  for (let i = 0; i < values.length; i++) if (values[i] === best) ties.push(i);
+  return ties[Math.min(ties.length - 1, Math.floor(tieBreak * ties.length))];
 }
 
 function chooseAction(Q: number[][][], r: number, c: number, config: DynaConfig, draws: DynaDraws) {
@@ -123,7 +136,7 @@ function chooseAction(Q: number[][][], r: number, c: number, config: DynaConfig,
     return Math.min(NUM_ACTIONS - 1, Math.floor(draws.exploreAction * NUM_ACTIONS));
   }
   // Ties broken at random: an all-zero table would otherwise always pick "up".
-  return argmaxRandomTies(Q[r][c], draws.tieBreakRng);
+  return argmaxOneDraw(Q[r][c], draws.tieBreak);
 }
 
 /** One-step Q-learning backup, applied in place to an already-copied table. */
@@ -157,11 +170,30 @@ export function dynaStep(
   const afterSwitch =
     layout.switchAtStep !== undefined && state.steps >= layout.switchAtStep;
 
+  // 1. Act, and learn directly from the real transition.
+  const action = chooseAction(Q, r, c, config, draws);
+  const next = stepMaze(layout, r, c, action, afterSwitch);
+  backup(Q, r, c, action, next.reward, next.r, next.c, next.done, config);
+
   const steps = state.steps + 1;
 
-  // 1. Plan: replay remembered transitions from the model at the start of this step.
-  // This uses the model before we record the current transition, so on the first step
-  // (when the model is empty) there's nothing to plan.
+  // 2. Update the model with what actually happened.
+  const key = stateActionKey(r, c, action);
+  model.set(key, { reward: next.reward, nextR: next.r, nextC: next.c });
+  lastTried.set(key, steps);
+
+  // Dyna-Q+ additionally considers actions it has never tried from a visited state, modelling
+  // them as self-loops with zero reward. Without this it can never be curious about them.
+  if (config.kappa > 0) {
+    for (let a = 0; a < NUM_ACTIONS; a++) {
+      const seedKey = stateActionKey(r, c, a);
+      if (!model.has(seedKey)) {
+        model.set(seedKey, { reward: 0, nextR: r, nextC: c });
+      }
+    }
+  }
+
+  // 3. Plan: replay remembered transitions.
   const plannedCells: [number, number][] = [];
   const keys = [...model.keys()];
   if (keys.length > 0) {
@@ -181,27 +213,6 @@ export function dynaStep(
       const done = isGoal(layout, entry.nextR, entry.nextC);
       backup(Q, from.r, from.c, from.action, reward, entry.nextR, entry.nextC, done, config);
       plannedCells.push([from.r, from.c]);
-    }
-  }
-
-  // 2. Act, and learn directly from the real transition.
-  const action = chooseAction(Q, r, c, config, draws);
-  const next = stepMaze(layout, r, c, action, afterSwitch);
-  backup(Q, r, c, action, next.reward, next.r, next.c, next.done, config);
-
-  // 3. Update the model with what actually happened.
-  const key = stateActionKey(r, c, action);
-  model.set(key, { reward: next.reward, nextR: next.r, nextC: next.c });
-  lastTried.set(key, steps);
-
-  // Dyna-Q+ additionally considers actions it has never tried from a visited state, modelling
-  // them as self-loops with zero reward. Without this it can never be curious about them.
-  if (config.kappa > 0) {
-    for (let a = 0; a < NUM_ACTIONS; a++) {
-      const seedKey = stateActionKey(r, c, a);
-      if (!model.has(seedKey)) {
-        model.set(seedKey, { reward: 0, nextR: r, nextC: c });
-      }
     }
   }
 
@@ -227,4 +238,3 @@ export function dynaStep(
   };
 }
 
-export { seededRng };

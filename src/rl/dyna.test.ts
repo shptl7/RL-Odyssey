@@ -93,18 +93,29 @@ describe('dynaStep', () => {
     expect(run(7)).not.toEqual(run(99));
   });
 
+  it('is idempotent — replaying the same draws gives the same result', () => {
+    // React StrictMode double-invokes state updaters, so dynaStep must be a pure function of its
+    // arguments. A generator hidden in `draws` would make the second call differ.
+    const planning = { ...DEFAULT_DYNA_CONFIG, planningSteps: 5 };
+    const rng = seededRng(11);
+    let state = createDynaState(DYNA_MAZE, planning);
+    for (let i = 0; i < 50; i++) {
+      const draws = drawDyna(planning, rng);
+      const a = dynaStep(state, DYNA_MAZE, planning, draws);
+      const b = dynaStep(state, DYNA_MAZE, planning, draws);
+      expect(b).toEqual(a);
+      state = a.state;
+    }
+  });
+
   it('reports the cells it backed up while planning', () => {
     const planning = { ...DEFAULT_DYNA_CONFIG, planningSteps: 5 };
     const rng = seededRng(6);
     let state = createDynaState(DYNA_MAZE, planning);
 
-    // First step has an empty model, so there is nothing to plan from yet.
-    const first = dynaStep(state, DYNA_MAZE, planning, drawDyna(planning, rng));
-    expect(first.plannedCells).toEqual([]);
-    state = first.state;
-
-    // Once the model has entries, each step plans `planningSteps` times.
-    for (let i = 0; i < 10; i++) {
+    // The model is updated before planning runs, so even the first step has the transition it just
+    // took to replay — Sutton & Barto §8.2.
+    for (let i = 0; i < 11; i++) {
       const result = dynaStep(state, DYNA_MAZE, planning, drawDyna(planning, rng));
       state = result.state;
       expect(result.plannedCells).toHaveLength(5);
