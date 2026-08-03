@@ -1,0 +1,215 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useRunLoop } from '../hooks/useRunLoop';
+import {
+  ARROWS,
+  COLS,
+  EVAL_SWEEPS,
+  GAMMA,
+  ROWS,
+  STEP_REWARD,
+  initDpState,
+  isGoal,
+  isWall,
+  policyIterationStep,
+  valueIterationStep,
+  type DpState,
+} from '../rl/gridworld';
+
+type Mode = 'value' | 'policy';
+
+export default function GridWorldDP() {
+  const [dp, setDp] = useState<DpState>(() => initDpState());
+  const [mode, setMode] = useState<Mode>('value');
+  const [isRunning, setIsRunning] = useState(false);
+
+  // Both step functions are pure, so they're safe to run inside a setState updater — React
+  // may invoke it more than once and the result is identical every time.
+  const step = useCallback(() => {
+    setDp(prev => {
+      if (prev.converged) return prev;
+      return mode === 'value' ? valueIterationStep(prev) : policyIterationStep(prev);
+    });
+  }, [mode]);
+
+  useRunLoop(isRunning, 400, step);
+
+  // Stop the loop once the sweep stops changing anything.
+  useEffect(() => {
+    if (dp.converged) setIsRunning(false);
+  }, [dp.converged]);
+
+  const reset = useCallback(() => {
+    setIsRunning(false);
+    setDp(initDpState());
+  }, []);
+
+  const switchMode = (next: Mode) => {
+    setMode(next);
+    setIsRunning(false);
+    setDp(initDpState());
+  };
+
+  const { values, policy, iteration, converged } = dp;
+
+  // Value range for the heatmap, ignoring walls.
+  const cellValues: number[] = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (!isWall(r, c)) cellValues.push(values[r][c]);
+    }
+  }
+  const minVal = Math.min(...cellValues, 0);
+  const maxVal = Math.max(...cellValues, 0.01);
+
+  function getCellColor(v: number): string {
+    if (maxVal === minVal) return 'rgba(0,212,255,0.1)';
+    const t = (v - minVal) / (maxVal - minVal);
+    const r = Math.round(251 * (1 - t));
+    const g = Math.round(113 * (1 - t) + 212 * t);
+    const b = Math.round(133 * (1 - t) + 255 * t);
+    return `rgba(${r},${g},${b},${0.15 + t * 0.4})`;
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-4 flex-wrap">
+        <div role="group" aria-label="Algorithm" className="flex items-center gap-1 glass-card rounded-xl overflow-hidden">
+          <button
+            onClick={() => switchMode('value')}
+            aria-pressed={mode === 'value'}
+            className={`px-4 py-2 text-sm font-medium transition-colors cursor-pointer ${
+              mode === 'value' ? 'bg-accent-teal/20 text-accent-teal' : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            Value Iteration
+          </button>
+          <button
+            onClick={() => switchMode('policy')}
+            aria-pressed={mode === 'policy'}
+            title={`${EVAL_SWEEPS} evaluation sweeps per step, then one improvement (truncated policy iteration)`}
+            className={`px-4 py-2 text-sm font-medium transition-colors cursor-pointer ${
+              mode === 'policy' ? 'bg-accent-purple/20 text-accent-purple' : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            Policy Iteration
+          </button>
+        </div>
+        <button
+          onClick={() => setIsRunning(r => !r)}
+          disabled={converged}
+          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-emerald to-accent-teal text-dark-900 hover:scale-105 transition-transform cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          {isRunning ? '⏸ Pause' : '▶ Run'}
+        </button>
+        <button
+          onClick={step}
+          disabled={isRunning || converged}
+          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+        >
+          Step →
+        </button>
+        <button
+          onClick={reset}
+          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors cursor-pointer"
+        >
+          ↻ Reset
+        </button>
+        <div className="text-sm text-slate-500 font-mono ml-auto">
+          iter = {iteration} {converged && <span className="text-accent-teal">✓ converged</span>}
+        </div>
+      </div>
+
+      {/* Grid */}
+      <div className="flex justify-center">
+        <div
+          className="grid gap-1"
+          style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}
+          role="img"
+          aria-label={`${ROWS} by ${COLS} gridworld value function after ${iteration} iterations${
+            converged ? ', converged' : ''
+          }`}
+        >
+          {Array.from({ length: ROWS }).map((_, r) =>
+            Array.from({ length: COLS }).map((_, c) => {
+              const wall = isWall(r, c);
+              const goal = isGoal(r, c);
+
+              return (
+                <div
+                  key={`${r}-${c}`}
+                  className={`w-14 h-14 sm:w-20 sm:h-20 rounded-lg flex flex-col items-center justify-center relative transition-all duration-500 ${
+                    wall ? 'bg-dark-600' : goal ? 'ring-2 ring-accent-teal/50' : ''
+                  }`}
+                  style={
+                    !wall
+                      ? { backgroundColor: goal ? 'rgba(52,211,153,0.2)' : getCellColor(values[r][c]) }
+                      : undefined
+                  }
+                >
+                  {wall ? (
+                    <span className="text-slate-600 text-lg">▓</span>
+                  ) : goal ? (
+                    <>
+                      <span className="text-lg">⭐</span>
+                      <span className="text-[10px] text-accent-teal font-mono">GOAL</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-lg text-white/70">{ARROWS[policy[r][c]]}</span>
+                      <span className="text-[10px] font-mono text-slate-400 mt-0.5">
+                        {values[r][c].toFixed(2)}
+                      </span>
+                    </>
+                  )}
+
+                  <span className="absolute top-0.5 left-1 text-[8px] text-slate-600 font-mono">
+                    {r},{c}
+                  </span>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      {/* Legend */}
+      <div className="flex items-center justify-center gap-4 sm:gap-6 text-xs text-slate-500 flex-wrap">
+        <div className="flex items-center gap-1.5">
+          <div className="w-3 h-3 rounded bg-dark-600" />
+          <span>Wall</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <div className="w-3 h-3 rounded bg-accent-teal/30 ring-1 ring-accent-teal/50" />
+          <span>Goal (+1)</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <div className="w-3 h-3 rounded" style={{ backgroundColor: getCellColor(maxVal) }} />
+          <span>High value</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <div className="w-3 h-3 rounded" style={{ backgroundColor: getCellColor(minVal) }} />
+          <span>Low value</span>
+        </div>
+      </div>
+
+      <div className="text-xs text-slate-600 text-center font-mono">
+        γ = {GAMMA} | reward: {STEP_REWARD} per step | +1 at goal | arrows show current policy
+      </div>
+
+      {mode === 'policy' ? (
+        <p className="text-xs text-slate-500 text-center max-w-2xl mx-auto">
+          Each step runs {EVAL_SWEEPS} evaluation sweeps and then one improvement —{' '}
+          <em>truncated</em> policy iteration. Textbook policy iteration evaluates to convergence
+          before improving; truncating gets there faster and still reaches π*. "Converged" here
+          means the improvement step changed no actions.
+        </p>
+      ) : (
+        <p className="text-xs text-slate-500 text-center max-w-2xl mx-auto">
+          Value iteration folds evaluation and improvement into one sweep: V(s) ← max<sub>a</sub>{' '}
+          [r + γV(s′)]. Notice value spreading outward from the goal one ring per iteration —
+          that is the Bellman optimality operator propagating information one step at a time.
+        </p>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,9 @@
+# Normalise line endings in the repo to LF; check out native on Windows.
+# Without this, a checkout on macOS/Linux (or CI) shows every file as modified.
+* text=auto eol=lf
+
+# Binary / generated
+*.png binary
+*.jpg binary
+*.woff2 binary
+package-lock.json -diff linguist-generated
