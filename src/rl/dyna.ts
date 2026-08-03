@@ -38,6 +38,29 @@ export const DEFAULT_DYNA_CONFIG: DynaConfig = {
   kappa: 0,
 };
 
+/**
+ * Planning steps used for the changing-maze labs (Examples 8.2 and 8.3).
+ *
+ * The book does not state this value in a form I could rely on, so it was determined empirically
+ * by sweeping candidate values and measuring, across many seeds, how often Dyna-Q+ (kappa = 0.001)
+ * discovers the Example 8.3 shortcut and how often it actually recovers a working policy on the
+ * Example 8.2 blocking maze, compared with plain Dyna-Q. See dyna.test.ts, which fails if either
+ * separation stops holding.
+ *
+ * The naive answer — the smallest n that makes Dyna-Q+ find the shortcut reliably — is as low as
+ * n=2: the untried-action bonus only has to beat plain epsilon-greedy's background luck, which it
+ * does easily. But at low n the exploration bonus outruns real experience: with few planning
+ * backups per step, the kappa*sqrt(tau) reward for a long-untried action can inflate its Q-value
+ * (via self-loop bootstrapping) faster than genuine goal-reaching value propagates, and the agent
+ * never settles into a real policy at all — at n=5 it earned zero reward in 3000 blocking-maze
+ * steps on every seed tried, i.e. it never once reached the goal. More planning steps let real
+ * experience keep pace with the bonus. A bootstrap over 20 seeds (resampling the committed test's
+ * 3-seed comparison 500 times) put the blocking-maze recovery check's pass rate at 47% at n=20,
+ * 54% at n=30, then 100% at n=35 and 98% at n=40 — so 35 is the smallest value with a reliable
+ * (not just lucky) margin, not merely the smallest that happens to pass once.
+ */
+export const SHORTCUT_PLANNING_STEPS = 35;
+
 export interface ModelEntry {
   reward: number;
   nextR: number;

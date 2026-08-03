@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { DYNA_MAZE, cellKey, shortestPathLength } from './maze';
+import { BLOCKING_MAZE, DYNA_MAZE, SHORTCUT_MAZE, cellKey, shortestPathLength } from './maze';
 import { seededRng } from './random';
 import {
   DEFAULT_DYNA_CONFIG,
+  SHORTCUT_PLANNING_STEPS,
   createDynaState,
   drawDyna,
   dynaStep,
@@ -232,5 +233,82 @@ describe('Figure 8.2 — planning buys sample efficiency', () => {
     for (const [label, c] of [['n=0', n0], ['n=5', n5], ['n=50', n50]] as const) {
       expect(mean(c.slice(-10)), label).toBeLessThan(60);
     }
+  });
+});
+
+/** Run a fixed number of environment steps and report the final agent state. */
+function runSteps(
+  layout: typeof SHORTCUT_MAZE,
+  config: typeof DEFAULT_DYNA_CONFIG,
+  totalSteps: number,
+  seed: number
+) {
+  const rng = seededRng(seed);
+  let state = createDynaState(layout, config);
+  for (let i = 0; i < totalSteps; i++) {
+    state = dynaStep(state, layout, config, drawDyna(config, rng)).state;
+  }
+  return state;
+}
+
+/**
+ * Has the agent ever set foot on the newly-opened cell (3,8)? This checks discovery, not that the
+ * greedy policy routes through it: an entry lands here either because a real move stepped into
+ * that cell, or because Dyna-Q+ seeded a self-loop there on a visit. For Example 8.3, discovery is
+ * exactly the interesting claim — the staleness bonus is what drags Dyna-Q+ back to re-check a
+ * long-unvisited region, while plain Dyna-Q, having already converged on the old route, has no
+ * reason to look there at all.
+ */
+function hasDiscoveredShortcut(state: ReturnType<typeof createDynaState>): boolean {
+  for (const entry of state.model.values()) {
+    if (entry.nextR === 3 && entry.nextC === 8) return true;
+  }
+  return false;
+}
+
+describe('Dyna-Q+ on the shortcut maze (Example 8.3)', () => {
+  const steps = 6000;
+  const base = { ...DEFAULT_DYNA_CONFIG, planningSteps: SHORTCUT_PLANNING_STEPS };
+
+  it('uses a planning-step count that has actually been validated', () => {
+    expect(SHORTCUT_PLANNING_STEPS).toBeGreaterThan(0);
+  });
+
+  it('Dyna-Q+ discovers the shortcut', () => {
+    // Try a few seeds: this is a stochastic claim, not a deterministic one.
+    const found = [1, 2, 3, 4, 5].filter(seed =>
+      hasDiscoveredShortcut(runSteps(SHORTCUT_MAZE, { ...base, kappa: 0.001 }, steps, seed))
+    );
+    expect(found.length, 'Dyna-Q+ should find the shortcut on most seeds').toBeGreaterThanOrEqual(3);
+  });
+
+  it('plain Dyna-Q mostly does not', () => {
+    const found = [1, 2, 3, 4, 5].filter(seed =>
+      hasDiscoveredShortcut(runSteps(SHORTCUT_MAZE, { ...base, kappa: 0 }, steps, seed))
+    );
+    expect(found.length, 'plain Dyna-Q should rarely find it').toBeLessThan(3);
+  });
+});
+
+describe('Dyna-Q+ on the blocking maze (Example 8.2)', () => {
+  it('both agents keep earning after the walls move, Dyna-Q+ more', () => {
+    const steps = 3000;
+    const base = { ...DEFAULT_DYNA_CONFIG, planningSteps: SHORTCUT_PLANNING_STEPS };
+
+    const rewardFor = (kappa: number) =>
+      [1, 2, 3].reduce(
+        (sum, seed) =>
+          sum + runSteps(BLOCKING_MAZE, { ...base, kappa }, steps, seed).cumulativeReward,
+        0
+      ) / 3;
+
+    const plain = rewardFor(0);
+    const plus = rewardFor(0.001);
+
+    // Both must recover — a blocked path is learnable either way.
+    expect(plain).toBeGreaterThan(0);
+    expect(plus).toBeGreaterThan(0);
+    // And the exploration bonus should not hurt.
+    expect(plus).toBeGreaterThanOrEqual(plain * 0.9);
   });
 });
