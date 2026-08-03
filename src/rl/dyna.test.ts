@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { DYNA_MAZE, cellKey } from './maze';
+import { DYNA_MAZE, cellKey, shortestPathLength } from './maze';
 import { seededRng } from './random';
 import {
   DEFAULT_DYNA_CONFIG,
   createDynaState,
   drawDyna,
   dynaStep,
+  runDynaAveraged,
+  runDynaEpisodes,
   stateActionKey,
 } from './dyna';
 
@@ -137,5 +139,63 @@ describe('stateActionKey', () => {
   it('round-trips with cellKey', () => {
     expect(stateActionKey(2, 3, 1)).toBe('2,3,1');
     expect(stateActionKey(2, 3, 1).startsWith(cellKey(2, 3))).toBe(true);
+  });
+});
+
+const OPTIMAL = 14;
+const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+describe('runDynaEpisodes', () => {
+  it('returns one length per episode', () => {
+    const result = runDynaEpisodes(DYNA_MAZE, { ...DEFAULT_DYNA_CONFIG, planningSteps: 5 }, 20, 1);
+    expect(result.stepsPerEpisode).toHaveLength(20);
+    expect(result.stepsPerEpisode.every(n => n > 0)).toBe(true);
+  });
+
+  it('is reproducible for a fixed seed', () => {
+    const run = () =>
+      runDynaEpisodes(DYNA_MAZE, DEFAULT_DYNA_CONFIG, 15, 42).stepsPerEpisode;
+    expect(run()).toEqual(run());
+  });
+
+  it('never beats the optimal path length', () => {
+    const result = runDynaEpisodes(DYNA_MAZE, DEFAULT_DYNA_CONFIG, 40, 3);
+    expect(Math.min(...result.stepsPerEpisode)).toBeGreaterThanOrEqual(OPTIMAL);
+    expect(shortestPathLength(DYNA_MAZE)).toBe(OPTIMAL);
+  });
+});
+
+describe('Figure 8.2 — planning buys sample efficiency', () => {
+  const RUNS = 10;
+  const EPISODES = 50;
+  const curve = (planningSteps: number) =>
+    runDynaAveraged(
+      DYNA_MAZE,
+      { ...DEFAULT_DYNA_CONFIG, planningSteps },
+      EPISODES,
+      RUNS
+    ).stepsPerEpisode;
+
+  const n0 = curve(0);
+  const n5 = curve(5);
+  const n50 = curve(50);
+
+  it('more planning means fewer steps per episode, over the whole run', () => {
+    expect(mean(n5)).toBeLessThan(mean(n0));
+    expect(mean(n50)).toBeLessThan(mean(n5));
+  });
+
+  it('n=50 is close to optimal within a handful of episodes', () => {
+    expect(mean(n50.slice(5, 15))).toBeLessThan(50);
+  });
+
+  it('n=0 is still far from optimal where n=50 has converged', () => {
+    expect(mean(n0.slice(5, 15))).toBeGreaterThan(mean(n50.slice(5, 15)) * 2);
+  });
+
+  it('every setting approaches the optimum eventually', () => {
+    for (const [label, c] of [['n=0', n0], ['n=5', n5], ['n=50', n50]] as const) {
+      expect(mean(c.slice(-10)), label).toBeLessThan(60);
+    }
   });
 });

@@ -6,7 +6,7 @@ import {
   stepMaze,
   type MazeLayout,
 } from './maze';
-import { type Rng } from './random';
+import { seededRng, type Rng } from './random';
 
 /**
  * Tabular Dyna-Q and Dyna-Q+ (Sutton & Barto sections 8.2 and 8.3).
@@ -236,5 +236,53 @@ export function dynaStep(
     },
     plannedCells,
   };
+}
+
+/** Run whole episodes, returning the steps each took. Used by the Figure 8.2 chart. */
+export function runDynaEpisodes(
+  layout: MazeLayout,
+  config: DynaConfig,
+  episodes: number,
+  seed: number,
+  maxStepsPerEpisode = 5000
+): { stepsPerEpisode: number[] } {
+  const rng = seededRng(seed);
+  let state = createDynaState(layout, config);
+  const stepsPerEpisode: number[] = [];
+
+  while (stepsPerEpisode.length < episodes) {
+    const before = state.episode;
+    let guard = 0;
+    while (state.episode === before && guard < maxStepsPerEpisode) {
+      state = dynaStep(state, layout, config, drawDyna(config, rng)).state;
+      guard++;
+    }
+    // Either the episode ended (its length was pushed onto episodeLengths) or we hit the guard.
+    stepsPerEpisode.push(state.episodeLengths[stepsPerEpisode.length] ?? guard);
+  }
+
+  return { stepsPerEpisode };
+}
+
+/**
+ * Mean curve over independent seeds. A single Dyna run is far too noisy to compare settings,
+ * which is why Figure 8.2 is an average.
+ */
+export function runDynaAveraged(
+  layout: MazeLayout,
+  config: DynaConfig,
+  episodes: number,
+  runs: number
+): { stepsPerEpisode: number[] } {
+  const stepsPerEpisode = new Array<number>(episodes).fill(0);
+
+  for (let run = 0; run < runs; run++) {
+    const result = runDynaEpisodes(layout, config, episodes, 5000 + run * 7919);
+    for (let ep = 0; ep < episodes; ep++) {
+      stepsPerEpisode[ep] += result.stepsPerEpisode[ep] / runs;
+    }
+  }
+
+  return { stepsPerEpisode };
 }
 
