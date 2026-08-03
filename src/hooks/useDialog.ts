@@ -44,7 +44,9 @@ export function useDialog<T extends HTMLElement>(onClose: () => void) {
   const ref = useRef<T>(null);
   // Keep the latest onClose without re-running the effect (and so re-stealing focus).
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   useEffect(() => {
     const container = ref.current;

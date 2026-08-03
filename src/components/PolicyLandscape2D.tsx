@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRunLoop } from '../hooks/useRunLoop';
 import { useCanvas } from '../hooks/useCanvas';
 import MathBlock from './MathBlock';
@@ -94,9 +94,15 @@ export default function PolicyLandscape2D() {
   // ref was mutated *inside* a setState updater, so StrictMode's double invocation applied
   // momentum twice per step.
   const ascentRef = useRef(ascent);
-  ascentRef.current = ascent;
+  // Mirrored after commit rather than during render, per React's ref rules.
+  useEffect(() => {
+    ascentRef.current = ascent;
+  });
   const configRef = useRef({ learningRate, momentum, noiseLevel });
-  configRef.current = { learningRate, momentum, noiseLevel };
+  // Mirrored after commit rather than during render, per React's ref rules.
+  useEffect(() => {
+    configRef.current = { learningRate, momentum, noiseLevel };
+  });
 
   const resetTrajectory = useCallback((startPos: [number, number]) => {
     const fresh = initAscent(startPos);

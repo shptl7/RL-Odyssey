@@ -1,7 +1,7 @@
 import { Suspense, lazy, useState, useEffect } from 'react';
 import { modules } from '../data/curriculum';
 import MathBlock from './MathBlock';
-import { useProgress } from '../hooks/useProgress';
+import { useProgress } from '../hooks/progressContext';
 import { useDialog } from '../hooks/useDialog';
 
 /**

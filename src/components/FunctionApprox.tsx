@@ -49,9 +49,15 @@ export default function FunctionApprox() {
   // The whole training state moves together, so MSE is always computed from the same
   // weights and samples as the step that produced it (it used to read a stale closure).
   const trainRef = useRef(train);
-  trainRef.current = train;
+  // Mirrored after commit rather than during render, per React's ref rules.
+  useEffect(() => {
+    trainRef.current = train;
+  });
   const configRef = useRef({ basis, complexity, alpha });
-  configRef.current = { basis, complexity, alpha };
+  // Mirrored after commit rather than during render, per React's ref rules.
+  useEffect(() => {
+    configRef.current = { basis, complexity, alpha };
+  });
 
   const trainStep = useCallback(() => {
     const { basis: b, complexity: k, alpha: a } = configRef.current;
@@ -73,29 +79,23 @@ export default function FunctionApprox() {
     setTrain(next);
   }, []);
 
-  useRunLoop(isRunning, 50, trainStep);
+  const { weights, samples, step, mse, trueError } = train;
+  const diverged = hasDiverged(weights);
 
-  // Re-initialise whenever the model shape changes.
-  useEffect(() => {
-    const fresh = initTrainState(basis, complexity);
-    trainRef.current = fresh;
-    setTrain(fresh);
-  }, [basis, complexity]);
+  // Both stop conditions are derived from state rather than written back into it.
+  useRunLoop(isRunning && !diverged, 50, trainStep);
 
-  const reset = useCallback(() => {
+  /** Discard training and rebuild for the given model shape. */
+  const restart = useCallback((nextBasis: BasisType, nextComplexity: number) => {
     setIsRunning(false);
-    const fresh = initTrainState(configRef.current.basis, configRef.current.complexity);
+    const fresh = initTrainState(nextBasis, nextComplexity);
     trainRef.current = fresh;
     setTrain(fresh);
   }, []);
 
-  const { weights, samples, step, mse, trueError } = train;
-  const diverged = hasDiverged(weights);
-
-  // Stop burning CPU on a run that has blown up.
-  useEffect(() => {
-    if (diverged) setIsRunning(false);
-  }, [diverged]);
+  const reset = useCallback(() => {
+    restart(configRef.current.basis, configRef.current.complexity);
+  }, [restart]);
 
   const canvasRef = useCanvas((ctx, { width: w, height: h }) => {
     ctx.fillStyle = '#0d0d15';
@@ -187,7 +187,10 @@ export default function FunctionApprox() {
           {(['fourier', 'polynomial', 'rbf'] as const).map(b => (
             <button
               key={b}
-              onClick={() => setBasis(b)}
+              onClick={() => {
+                setBasis(b);
+                restart(b, complexity);
+              }}
               aria-pressed={basis === b}
               className={`px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 basis === b ? 'bg-accent-indigo/20 text-accent-indigo' : 'text-slate-400 hover:text-white'
@@ -205,7 +208,11 @@ export default function FunctionApprox() {
             min="1"
             max="8"
             value={complexity}
-            onChange={e => setComplexity(parseInt(e.target.value))}
+            onChange={e => {
+              const next = parseInt(e.target.value);
+              setComplexity(next);
+              restart(configRef.current.basis, next);
+            }}
             className="w-20 accent-indigo-400"
           />
           <span className="text-xs font-mono text-accent-indigo w-4">{complexity}</span>

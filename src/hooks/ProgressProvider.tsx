@@ -1,20 +1,5 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
-
-interface Progress {
-  completedModules: string[];
-  lastVisited: string | null;
-  totalTimeSpent: number; // seconds of *visible* time on the page
-  startedAt: string;
-}
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ProgressContext, type Progress, type ProgressApi } from './progressContext';
 
 const STORAGE_KEY = 'rl-odyssey-progress';
 
@@ -62,18 +47,6 @@ function loadProgress(): Progress {
   return defaultProgress();
 }
 
-interface ProgressApi {
-  progress: Progress;
-  toggleModuleComplete: (moduleId: string) => void;
-  setLastVisited: (moduleId: string) => void;
-  resetProgress: () => void;
-  isModuleComplete: (moduleId: string) => boolean;
-  completionPercentage: (totalModules: number) => number;
-  formattedTimeSpent: string;
-}
-
-const ProgressContext = createContext<ProgressApi | null>(null);
-
 /**
  * Progress lives in exactly one place. Previously each `useProgress()` call site owned its
  * own copy plus its own localStorage writer, so the copies silently overwrote each other.
@@ -91,8 +64,11 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   // Count only time the tab is actually visible, using real elapsed time rather than
   // assuming every tick is a full interval.
-  const lastTickRef = useRef(Date.now());
+  // Seeded inside the effect below — calling Date.now() during render is impure.
+  const lastTickRef = useRef(0);
   useEffect(() => {
+    lastTickRef.current = Date.now();
+
     const flush = () => {
       const now = Date.now();
       const elapsed = Math.round((now - lastTickRef.current) / 1000);
@@ -155,8 +131,3 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   return <ProgressContext.Provider value={api}>{children}</ProgressContext.Provider>;
 }
 
-export function useProgress(): ProgressApi {
-  const ctx = useContext(ProgressContext);
-  if (!ctx) throw new Error('useProgress must be used inside a <ProgressProvider>');
-  return ctx;
-}

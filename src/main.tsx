@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App";
-import { ProgressProvider } from "./hooks/useProgress";
+import { ProgressProvider } from "./hooks/ProgressProvider";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

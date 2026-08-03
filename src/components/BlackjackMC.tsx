@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRunLoop } from '../hooks/useRunLoop';
 import { useCanvas } from '../hooks/useCanvas';
 import { argmaxRandomTies } from '../rl/random';
@@ -207,9 +207,15 @@ export default function BlackjackMC() {
 
 
   const learningRef = useRef(learning);
-  learningRef.current = learning;
+  // Mirrored after commit rather than during render, per React's ref rules.
+  useEffect(() => {
+    learningRef.current = learning;
+  });
   const policyRef = useRef(policy);
-  policyRef.current = policy;
+  // Mirrored after commit rather than during render, per React's ref rules.
+  useEffect(() => {
+    policyRef.current = policy;
+  });
 
   const runEpisode = useCallback(() => {
     const episode = playEpisode(policyRef.current, learningRef.current.qValue);

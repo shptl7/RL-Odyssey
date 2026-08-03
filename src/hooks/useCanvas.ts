@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 export interface CanvasSize {
   width: number;
@@ -18,14 +18,15 @@ export type DrawFn = (ctx: CanvasRenderingContext2D, size: CanvasSize) => void;
  *   3. A ResizeObserver redraws on layout changes — previously a canvas stayed stale and
  *      stretched after the window was resized.
  *
- * `draw` is re-read every render, so it can close over current state freely.
+ * `draw` may close over current state freely; it is re-read after every commit.
  */
 export function useCanvas(draw: DrawFn) {
   const ref = useRef<HTMLCanvasElement>(null);
+  // Only the ResizeObserver needs the callback outside of render, so this is written in an
+  // effect rather than during render (a discarded render must not update it).
   const drawRef = useRef(draw);
-  drawRef.current = draw;
 
-  const render = useRef(() => {
+  const paint = useCallback(() => {
     const canvas = ref.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -48,18 +49,22 @@ export function useCanvas(draw: DrawFn) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
     drawRef.current(ctx, { width, height });
-  }).current;
+  }, []);
 
-  // After every render, so the picture always matches the latest state.
-  useEffect(render);
+  // No dependency array: runs after every commit, so the picture always matches the state
+  // that was actually rendered.
+  useEffect(() => {
+    drawRef.current = draw;
+    paint();
+  });
 
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(render);
+    const observer = new ResizeObserver(paint);
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, [render]);
+  }, [paint]);
 
   return ref;
 }

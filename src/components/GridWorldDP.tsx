@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useRunLoop } from '../hooks/useRunLoop';
 import {
   ARROWS,
@@ -31,12 +31,9 @@ export default function GridWorldDP() {
     });
   }, [mode]);
 
-  useRunLoop(isRunning, 400, step);
-
-  // Stop the loop once the sweep stops changing anything.
-  useEffect(() => {
-    if (dp.converged) setIsRunning(false);
-  }, [dp.converged]);
+  // The loop stops itself once a sweep changes nothing — derived, rather than setting state
+  // from an effect.
+  useRunLoop(isRunning && !dp.converged, 400, step);
 
   const reset = useCallback(() => {
     setIsRunning(false);

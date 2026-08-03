@@ -6,7 +6,7 @@ import ModuleDetail from './components/ModuleDetail';
 import Resources from './components/Resources';
 import CheatSheetModal from './components/CheatSheetModal';
 import MathBlock from './components/MathBlock';
-import { useProgress } from './hooks/useProgress';
+import { useProgress } from './hooks/progressContext';
 import { useModuleRoute } from './hooks/useModuleRoute';
 import { useActiveSection } from './hooks/useActiveSection';
 import { scrollToId, scrollToTop } from './utils/scroll';

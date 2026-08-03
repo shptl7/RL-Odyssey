@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ARROWS,
   COLS,
@@ -146,7 +146,10 @@ export default function CliffWalking() {
   // pure and React may run them more than once per dispatch, which previously caused each
   // episode to be simulated twice and logged two reward entries.
   const simRef = useRef(sim);
-  simRef.current = sim;
+  // Mirrored after commit rather than during render, per React's ref rules.
+  useEffect(() => {
+    simRef.current = sim;
+  });
 
   const runEpisode = useCallback(() => {
     const prev = simRef.current;

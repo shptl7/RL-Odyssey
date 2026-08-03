@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useRunLoop } from '../hooks/useRunLoop';
 import { useCanvas } from '../hooks/useCanvas';
@@ -65,9 +65,15 @@ export default function PolicyGradient() {
 
 
   const trainRef = useRef(train);
-  trainRef.current = train;
+  // Mirrored after commit rather than during render, per React's ref rules.
+  useEffect(() => {
+    trainRef.current = train;
+  });
   const configRef = useRef({ alpha, baseline });
-  configRef.current = { alpha, baseline };
+  // Mirrored after commit rather than during render, per React's ref rules.
+  useEffect(() => {
+    configRef.current = { alpha, baseline };
+  });
 
   const { theta, avgReward, episodes, thetaHistory, step } = train;
 

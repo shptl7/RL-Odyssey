@@ -1,4 +1,4 @@
-import { useCallback, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { useCanvas } from '../hooks/useCanvas';
 import { useRunLoop } from '../hooks/useRunLoop';
 import {
@@ -121,7 +121,10 @@ export default function BanditSimulator() {
 
   // Read through a ref so the run loop doesn't restart every time the slider moves.
   const epsilonRef = useRef(epsilon);
-  epsilonRef.current = epsilon;
+  // Mirrored after commit rather than during render, per React's ref rules.
+  useEffect(() => {
+    epsilonRef.current = epsilon;
+  });
 
   const doStep = useCallback(() => {
     dispatch({ type: 'step', draws: drawStep(), epsilon: epsilonRef.current });

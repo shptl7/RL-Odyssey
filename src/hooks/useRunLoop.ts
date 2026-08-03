@@ -9,7 +9,10 @@ import { useEffect, useRef } from 'react';
  */
 export function useRunLoop(running: boolean, intervalMs: number, step: () => void) {
   const stepRef = useRef(step);
-  stepRef.current = step;
+  // Written after commit, not during render: a discarded render must not update it.
+  useEffect(() => {
+    stepRef.current = step;
+  });
 
   useEffect(() => {
     if (!running) return;

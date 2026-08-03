@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { argmaxRandomTies, sampleBeta } from '../rl/random';
 import { useCanvas } from '../hooks/useCanvas';
 import { useRunLoop } from '../hooks/useRunLoop';
@@ -167,13 +167,25 @@ export default function ExplorationShowdown() {
   // Simulation state lives in refs so the run loop is a stable callback and the step function
   // stays pure with respect to React state.
   const agentsRef = useRef(agents);
-  agentsRef.current = agents;
+  // Mirrored after commit rather than during render, per React's ref rules.
+  useEffect(() => {
+    agentsRef.current = agents;
+  });
   const armsRef = useRef(arms);
-  armsRef.current = arms;
+  // Mirrored after commit rather than during render, per React's ref rules.
+  useEffect(() => {
+    armsRef.current = arms;
+  });
   const stepRef = useRef(step);
-  stepRef.current = step;
+  // Mirrored after commit rather than during render, per React's ref rules.
+  useEffect(() => {
+    stepRef.current = step;
+  });
   const paramsRef = useRef(params);
-  paramsRef.current = params;
+  // Mirrored after commit rather than during render, per React's ref rules.
+  useEffect(() => {
+    paramsRef.current = params;
+  });
 
   const doStep = useCallback(() => {
     if (stepRef.current >= MAX_STEPS) {
