@@ -163,6 +163,41 @@ describe('runDynaEpisodes', () => {
     expect(Math.min(...result.stepsPerEpisode)).toBeGreaterThanOrEqual(OPTIMAL);
     expect(shortestPathLength(DYNA_MAZE)).toBe(OPTIMAL);
   });
+
+  it('keeps episode lengths aligned when the step guard fires', () => {
+    // A guard this low (planningSteps: 0 makes early episodes especially slow — an
+    // all-zero Q table is nearly a random walk) truncates most of these early episodes, so real
+    // episodes get split across several guard-limited chunks: with this seed the true lengths are
+    // [513, 631, 547, 81, 569, 121, 30, 393], all bigger than the 200-step guard. The buggy
+    // implementation indexed episodeLengths by *output position* rather than by the agent's own
+    // episode counter, so once chunking started, every later "completed" entry silently reported
+    // the wrong episode's length instead of the one just finished.
+    const config = { ...DEFAULT_DYNA_CONFIG, planningSteps: 0 };
+    const guard = 200;
+    const seed = 1234;
+    const episodes = 8;
+    const { stepsPerEpisode } = runDynaEpisodes(DYNA_MAZE, config, episodes, seed, guard);
+
+    expect(stepsPerEpisode).toHaveLength(episodes);
+    expect(stepsPerEpisode.every(n => n > 0)).toBe(true);
+
+    // Reference walk: step the same agent directly, with no guard, and read its own
+    // episodeLengths — ground truth for what each completed episode actually took. The guard only
+    // ever affects when an entry is pushed to the output, never the sequence of draws or steps
+    // actually taken, so this walk is bit-identical to what happens inside runDynaEpisodes.
+    const rng = seededRng(seed);
+    let state = createDynaState(DYNA_MAZE, config);
+    while (state.episodeLengths.length < episodes) {
+      state = dynaStep(state, DYNA_MAZE, config, drawDyna(config, rng)).state;
+    }
+
+    // Entries equal to `guard` are mid-episode placeholders ("still running, capped this chunk");
+    // everything else must be a completed episode, and those must match episodeLengths in order —
+    // this is the part the old position-indexed bug corrupted.
+    const completed = stepsPerEpisode.filter(n => n !== guard);
+    expect(completed.length).toBeGreaterThan(0);
+    expect(completed).toEqual(state.episodeLengths.slice(0, completed.length));
+  });
 });
 
 describe('Figure 8.2 — planning buys sample efficiency', () => {

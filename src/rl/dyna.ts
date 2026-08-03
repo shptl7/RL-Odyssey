@@ -257,8 +257,12 @@ export function runDynaEpisodes(
       state = dynaStep(state, layout, config, drawDyna(config, rng)).state;
       guard++;
     }
-    // Either the episode ended (its length was pushed onto episodeLengths) or we hit the guard.
-    stepsPerEpisode.push(state.episodeLengths[stepsPerEpisode.length] ?? guard);
+    // The episode's true length is the entry the agent just appended. If the guard fired first the
+    // episode is still running, so report the steps actually taken and let the next iteration carry
+    // it on — indexing episodeLengths by output position would drift out of alignment from here.
+    stepsPerEpisode.push(
+      state.episode === before ? guard : state.episodeLengths[state.episode - 1]
+    );
   }
 
   return { stepsPerEpisode };
