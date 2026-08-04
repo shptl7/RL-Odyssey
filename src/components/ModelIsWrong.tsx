@@ -185,6 +185,8 @@ export default function ModelIsWrong() {
    */
   const switchUnlocksAt = Math.floor((scenarioLayout.switchAtStep ?? 0) / 2);
   const switchLocked = steps < switchUnlocksAt;
+  // Covers both reasons the button is inert: locked (too early) and moot (already switched).
+  const switchGateClosed = afterSwitch || switchLocked;
   const config = configs[0].config;
 
   const chartRef = useCanvas((ctx, size) => {
@@ -244,14 +246,22 @@ export default function ModelIsWrong() {
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
         <button
-          onClick={() => setForcedSwitchStep(steps)}
-          disabled={afterSwitch || switchLocked}
+          onClick={() => {
+            // aria-disabled (unlike the `disabled` attribute) does not stop the click from
+            // firing, so the gate has to be enforced here too.
+            if (switchGateClosed) return;
+            setForcedSwitchStep(steps);
+          }}
+          aria-disabled={switchGateClosed}
+          aria-describedby="wall-switch-explanation"
           title={
             switchLocked
               ? `Available from step ${switchUnlocksAt}, once both agents have settled on the current route.`
               : 'Move the walls at the current step instead of waiting.'
           }
-          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          className={`px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors cursor-pointer ${
+            switchGateClosed ? 'opacity-40 cursor-not-allowed' : ''
+          }`}
         >
           Change the walls now
           {switchLocked && <span className="font-mono"> (from t {switchUnlocksAt})</span>}
@@ -267,8 +277,9 @@ export default function ModelIsWrong() {
         </div>
       </div>
 
-      {/* What the agents are running, and when the manual switch becomes meaningful. */}
-      <p className="text-xs text-slate-500 leading-relaxed">
+      {/* What the agents are running, and when the manual switch becomes meaningful. Also the
+          screen-reader-reachable explanation for the gated button above (aria-describedby). */}
+      <p id="wall-switch-explanation" className="text-xs text-slate-500 leading-relaxed">
         <span className="font-mono text-slate-400">
           n = {config.planningSteps} · α = {config.alpha} · ε = {config.epsilon} · κ ={' '}
           {DYNA_PLUS_KAPPA} for Dyna-Q+, 0 for Dyna-Q

@@ -351,23 +351,36 @@ test('the changing-maze lab switches scenario and walls on demand', async ({ pag
   );
 
   // The manual switch is gated until the agents have settled on the current route — moving the
-  // walls before the model is stale demonstrates the opposite of Examples 8.2 and 8.3, so the
-  // button is disabled until half the layout's switchAtStep (500 on the blocking maze, which is
-  // why this test uses that scenario: 500 steps at 16ms is ~8s, against ~48s for the shortcut).
+  // walls before the model is stale demonstrates the opposite of Examples 8.2 and 8.3. The button
+  // stays focusable while gated (aria-disabled, not the `disabled` attribute — a screen-reader
+  // user must be able to find it and hear why it's inert, not have it vanish from the tab order),
+  // so the regression this test guards against — the button actually being usable at t=0 — has to
+  // be checked by clicking it, not just by reading its state.
   const forceSwitch = wrong.getByRole('button', { name: /Change the walls now/ });
   await expect(wrong.getByText(/walls changed/)).toBeHidden();
-  await expect(forceSwitch).toBeDisabled();
+  await expect(forceSwitch).toHaveAttribute('aria-disabled', 'true');
+
+  // Unlike a `disabled` button, this one must still be reachable by keyboard while gated.
+  await forceSwitch.focus();
+  await expect(forceSwitch).toBeFocused();
+
+  // Playwright's own actionability check refuses a plain .click() on an aria-disabled element
+  // (it isn't "enabled" by Playwright's definition), so force it through — same as a screen
+  // reader's "activate" command would, since aria-disabled doesn't stop the DOM from dispatching
+  // the event. The onClick handler's own guard is what must stop this doing anything.
+  await forceSwitch.click({ force: true });
+  await expect(wrong.getByText(/walls changed/)).toBeHidden();
 
   await wrong.getByRole('button', { name: /^▶ Run$/ }).click();
   // ~8s at the lab's 16ms tick; the ceiling is generous but well inside the 60s test timeout.
-  await expect(forceSwitch).toBeEnabled({ timeout: 30_000 });
+  await expect(forceSwitch).toHaveAttribute('aria-disabled', 'false', { timeout: 30_000 });
   await wrong.getByRole('button', { name: /Pause/ }).click();
 
   // Still short of the natural switchAtStep of 1000, so this really is the manual path.
   await expect(wrong.getByText(/walls changed/)).toBeHidden();
   await forceSwitch.click();
   await expect(wrong.getByText(/walls changed/)).toBeVisible();
-  await expect(forceSwitch).toBeDisabled();
+  await expect(forceSwitch).toHaveAttribute('aria-disabled', 'true');
 });
 
 test('both agents in the changing-maze lab actually run', async ({ page }) => {
