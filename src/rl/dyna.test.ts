@@ -281,11 +281,14 @@ describe('Figure 8.2 — planning buys sample efficiency', () => {
   let n0: number[];
   let n5: number[];
   let n50: number[];
+  // The explicit timeout matters: these three curves take ~1.5s alone but the full suite runs ten
+  // files in parallel, and under that contention they have exceeded Vitest's 10s hook default —
+  // which fails the hook and silently *skips* all seven tests below rather than failing them.
   beforeAll(() => {
     n0 = curve(0);
     n5 = curve(5);
     n50 = curve(50);
-  });
+  }, 60_000);
 
   it('more planning means fewer steps per episode, over the whole run', () => {
     expect(mean(n5)).toBeLessThan(mean(n0));
@@ -411,7 +414,7 @@ describe('Changing mazes — Figures 8.4/8.5 and Examples 8.2/8.3', () => {
   beforeAll(() => {
     getBlocking();
     getShortcut();
-  }, 20_000);
+  }, 60_000);
 
   describe('Figures 8.4 and 8.5 — Dyna-Q+ ends ahead once the maze changes', () => {
     // Thresholds are set from the per-seed rate measured over 80 independent seeds at these
