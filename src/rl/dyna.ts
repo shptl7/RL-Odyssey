@@ -6,7 +6,7 @@ import {
   stepMaze,
   type MazeLayout,
 } from './maze';
-import { seededRng, type Rng } from './random';
+import { argmaxTiesFromDraw, seededRng, type Rng } from './random';
 
 /**
  * Tabular Dyna-Q and Dyna-Q+ (Sutton & Barto sections 8.2 and 8.3).
@@ -190,27 +190,12 @@ export function drawDyna(config: DynaConfig, rng: Rng = Math.random): DynaDraws 
   };
 }
 
-/**
- * argmax with ties broken uniformly using a single pre-drawn uniform.
- *
- * `argmaxRandomTies` in random.ts consumes one draw per tie via reservoir sampling, which needs a
- * live generator. `dynaStep` must be idempotent — a React state updater may replay the same draws —
- * so ties are collected and indexed with one number instead.
- */
-function argmaxOneDraw(values: readonly number[], tieBreak: number): number {
-  let best = -Infinity;
-  for (const v of values) if (v > best) best = v;
-  const ties: number[] = [];
-  for (let i = 0; i < values.length; i++) if (values[i] === best) ties.push(i);
-  return ties[Math.min(ties.length - 1, Math.floor(tieBreak * ties.length))];
-}
-
 function chooseAction(Q: number[][][], r: number, c: number, config: DynaConfig, draws: DynaDraws) {
   if (draws.explore < config.epsilon) {
     return Math.min(NUM_ACTIONS - 1, Math.floor(draws.exploreAction * NUM_ACTIONS));
   }
   // Ties broken at random: an all-zero table would otherwise always pick "up".
-  return argmaxOneDraw(Q[r][c], draws.tieBreak);
+  return argmaxTiesFromDraw(Q[r][c], draws.tieBreak);
 }
 
 /** One-step Q-learning backup, applied in place to an already-copied table. */

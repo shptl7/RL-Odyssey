@@ -80,3 +80,23 @@ export function argmax(values: readonly number[]): number {
   }
   return best;
 }
+
+/**
+ * argmax with ties broken uniformly using a single pre-drawn uniform `u`, rather than consuming
+ * one draw per tie the way `argmaxRandomTies` does.
+ *
+ * `argmaxRandomTies`'s reservoir sampling needs a live generator — it draws again every time it
+ * meets a new tie. That works fine for a caller that owns an RNG outright, but not for one that
+ * must be idempotent: `dynaStep` (src/rl/dyna.ts) may be invoked more than once per dispatch by a
+ * React state updater, and a function that pulled its own randomness from a generator each time
+ * it ran would silently replay a different trajectory the second time. Taking one already-drawn
+ * uniform as data instead sidesteps that: the same `u` always lands on the same tie.
+ */
+export function argmaxTiesFromDraw(values: readonly number[], u: number): number {
+  let best = -Infinity;
+  for (const v of values) if (v > best) best = v;
+  const ties: number[] = [];
+  for (let i = 0; i < values.length; i++) if (values[i] === best) ties.push(i);
+  // Clamped: u approaching (or, defensively, reaching) 1 would otherwise index one past the end.
+  return ties[Math.min(ties.length - 1, Math.floor(u * ties.length))];
+}
