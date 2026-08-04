@@ -111,30 +111,31 @@ export default function ModelIsWrong() {
     historyRef.current = rewardHistory;
   });
 
-  const reset = useCallback(() => {
-    setIsRunning(false);
-    setForcedSwitchStep(null);
-    const fresh = makeStates(scenarioLayout);
-    const freshHistory = configs.map(() => [0]);
-    statesRef.current = fresh;
-    historyRef.current = freshHistory;
-    setStates(fresh);
-    setRewardHistory(freshHistory);
-  }, [configs, makeStates, scenarioLayout]);
+  // Both a plain reset and a scenario switch start the run over against a given (unforced)
+  // layout: unlock the manual switch, zero the step count (which re-locks it — see
+  // `switchUnlocksAt` below), rebuild both agents from scratch, and mirror the refs so the run
+  // loop and the next render agree immediately.
+  const startOver = useCallback(
+    (freshLayout: MazeLayout) => {
+      setIsRunning(false);
+      setForcedSwitchStep(null);
+      const freshStates = makeStates(freshLayout);
+      const freshHistory = configs.map(() => [0]);
+      statesRef.current = freshStates;
+      historyRef.current = freshHistory;
+      setStates(freshStates);
+      setRewardHistory(freshHistory);
+    },
+    [configs, makeStates]
+  );
+
+  const reset = useCallback(() => startOver(scenarioLayout), [startOver, scenarioLayout]);
 
   // Switching scenario is a change of environment, so start over — from the handler, not an
   // effect, so state is never written from inside one.
   const changeScenario = (next: Scenario) => {
     setScenario(next);
-    setIsRunning(false);
-    setForcedSwitchStep(null);
-    const fresh = SCENARIOS[next].layout;
-    const freshStates = configs.map(c => createDynaState(fresh, c.config));
-    const freshHistory = configs.map(() => [0]);
-    statesRef.current = freshStates;
-    historyRef.current = freshHistory;
-    setStates(freshStates);
-    setRewardHistory(freshHistory);
+    startOver(SCENARIOS[next].layout);
   };
 
   const step = useCallback(() => {
