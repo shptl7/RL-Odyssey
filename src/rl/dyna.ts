@@ -76,7 +76,9 @@ export const DEFAULT_DYNA_CONFIG: DynaConfig = {
  * blocking maze — against n = 5's 23/30 on blocking. It is not the smallest n with that property:
  * n = 8 pools to 80/80 on the shortcut maze and 74/80 on blocking, edging out n = 10 on this sample.
  * From n = 8 up, though, the blocking rate just moves within a noisy 80-97% band with no trend as n
- * grows (n=8 92.5%, n=10 91%, n=12 94%, n=15 80%, n=20 97%), so there is nothing to be gained by
+ * grows — n=8 92.5% and n=10 91% pooled over all 80 seeds (1-30 plus the holdout, as above), n=12
+ * 94% over the 50-seed holdout alone (it never had a 1-30 run), n=15 80% and n=20 97% over the
+ * first 30 seeds alone (neither had a holdout run) — so there is nothing to be gained by
  * hunting for whichever small n happens to score highest on these particular 80 seeds. n = 10 is
  * kept because it sits solidly inside that band and is the planning-step count most reproductions of
  * Figures 8.4 and 8.5 use; as with alpha above, the book does not state one for these experiments.
