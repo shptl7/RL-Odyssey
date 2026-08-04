@@ -175,6 +175,23 @@ export default function ModelIsWrong() {
   const switchStep = layout.switchAtStep ?? 0;
   const afterSwitch = steps >= switchStep;
 
+  /**
+   * Earliest step at which the walls may be changed by hand.
+   *
+   * Examples 8.2 and 8.3 are about a model that has gone *stale*: the agents have to have settled on
+   * the current route before it stops working, or there is nothing stale to be wrong about and the
+   * exploration bonus is pure overhead. This button used to be live from t = 0, which is also the
+   * obvious moment to press it — the natural switch is 48 seconds of run away — and pressing it
+   * there teaches the opposite of the lesson. Measured over 30 seeds at CHANGING_MAZE_CONFIG,
+   * forcing the switch at step 200 leaves Dyna-Q+ ahead on cumulative reward on 16/30 seeds on the
+   * blocking maze and 12/30 on the shortcut maze: a coin flip, and on the shortcut maze slightly
+   * worse than one. Half way to the book's own switch step — 500 and 1500 — it is 26/30 and 30/30.
+   * So that is where it unlocks. Derived from the scenario's own switchAtStep, not the forced one.
+   */
+  const switchUnlocksAt = Math.floor((scenarioLayout.switchAtStep ?? 0) / 2);
+  const switchLocked = steps < switchUnlocksAt;
+  const config = configs[0].config;
+
   const chartRef = useCanvas((ctx, size) => {
     drawBackground(ctx, size);
     const maxReward = Math.max(1, ...rewardHistory.map(h => h[h.length - 1] ?? 0));
@@ -233,10 +250,16 @@ export default function ModelIsWrong() {
         </button>
         <button
           onClick={() => setForcedSwitchStep(steps)}
-          disabled={afterSwitch}
+          disabled={afterSwitch || switchLocked}
+          title={
+            switchLocked
+              ? `Available from step ${switchUnlocksAt}, once both agents have settled on the current route.`
+              : 'Move the walls at the current step instead of waiting.'
+          }
           className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
         >
           Change the walls now
+          {switchLocked && <span className="font-mono"> (from t {switchUnlocksAt})</span>}
         </button>
         <button
           onClick={reset}
@@ -248,6 +271,35 @@ export default function ModelIsWrong() {
           t {steps}/{cap} {afterSwitch && <span className="text-accent-amber">· walls changed</span>}
         </div>
       </div>
+
+      {/* What the agents are running, and when the manual switch becomes meaningful. */}
+      <p className="text-xs text-slate-500 leading-relaxed">
+        <span className="font-mono text-slate-400">
+          n = {config.planningSteps} · α = {config.alpha} · ε = {config.epsilon} · κ ={' '}
+          {DYNA_PLUS_KAPPA} for Dyna-Q+, 0 for Dyna-Q
+        </span>
+        {' — '}
+        fixed here, unlike the Dyna maze above, so the two agents differ in nothing but the
+        exploration bonus. These are the values that reproduce Figures 8.4 and 8.5; the maze is
+        deterministic, so α = 1 is the right step size for a one-step backup.{' '}
+        {/* Deliberately not the words "walls changed" — that phrase belongs to the status readout
+            above, and duplicating it would make it ambiguous to look up. */}
+        {afterSwitch ? (
+          <>The walls moved at step {switchStep}; everything after that is relearning.</>
+        ) : switchLocked ? (
+          <>
+            The walls change on their own at step {switchStep}, and can be moved by hand from step{' '}
+            {switchUnlocksAt}. Not before: the point of these examples is that the model has gone
+            stale, so both agents need time to commit to the current route first — change the walls
+            while they are still exploring and the bonus is pure overhead.
+          </>
+        ) : (
+          <>
+            The walls change on their own at step {switchStep}. Both agents have settled, so moving
+            them now is the interesting experiment.
+          </>
+        )}
+      </p>
 
       {/* Two agents. Stacks on narrow screens. */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

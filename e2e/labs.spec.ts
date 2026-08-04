@@ -350,11 +350,24 @@ test('the changing-maze lab switches scenario and walls on demand', async ({ pag
     'true'
   );
 
-  // The manual switch fires without waiting for the step count (reaching the natural
-  // switchAtStep takes ~17s wall-clock on the blocking maze).
+  // The manual switch is gated until the agents have settled on the current route — moving the
+  // walls before the model is stale demonstrates the opposite of Examples 8.2 and 8.3, so the
+  // button is disabled until half the layout's switchAtStep (500 on the blocking maze, which is
+  // why this test uses that scenario: 500 steps at 16ms is ~8s, against ~48s for the shortcut).
+  const forceSwitch = wrong.getByRole('button', { name: /Change the walls now/ });
   await expect(wrong.getByText(/walls changed/)).toBeHidden();
-  await wrong.getByRole('button', { name: /Change the walls now/ }).click();
+  await expect(forceSwitch).toBeDisabled();
+
+  await wrong.getByRole('button', { name: /^▶ Run$/ }).click();
+  // ~8s at the lab's 16ms tick; the ceiling is generous but well inside the 60s test timeout.
+  await expect(forceSwitch).toBeEnabled({ timeout: 30_000 });
+  await wrong.getByRole('button', { name: /Pause/ }).click();
+
+  // Still short of the natural switchAtStep of 1000, so this really is the manual path.
+  await expect(wrong.getByText(/walls changed/)).toBeHidden();
+  await forceSwitch.click();
   await expect(wrong.getByText(/walls changed/)).toBeVisible();
+  await expect(forceSwitch).toBeDisabled();
 });
 
 test('both agents in the changing-maze lab actually run', async ({ page }) => {
