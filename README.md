@@ -126,5 +126,9 @@ Chapter 8 covers Dyna-Q and Dyna-Q+; prioritised sweeping (8.4), expected vs sam
 
 ## Licence
 
-No licence chosen yet. Content is based on Sutton & Barto's book, which is
-[freely available](http://incompleteideas.net/book/the-book-2nd.html).
+[MIT](LICENSE).
+
+The curriculum follows Sutton & Barto's *Reinforcement Learning: An Introduction*, which is
+[freely available](http://incompleteideas.net/book/the-book-2nd.html). The explanatory prose here is
+original, but the structure, the examples and the reference results it is checked against are the
+book's.
