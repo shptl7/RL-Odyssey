@@ -53,28 +53,33 @@ export const DEFAULT_DYNA_CONFIG: DynaConfig = {
  * mean cumulative reward over 12 seeds was Dyna-Q 288 vs Dyna-Q+ 285 (n=35), with Dyna-Q+ ahead
  * on only 3 of 12 seeds, because the exploration bonus costs it roughly half its pre-switch reward
  * and 3000 post-switch steps are not enough to earn that back. The separation grows monotonically
- * with alpha (shortcut, n=10, 20 seeds, Dyna-Q -> Dyna-Q+ mean total): 0.1 -> 277/213,
+ * with alpha (shortcut, n=10, 20 seeds, Dyna-Q -> Dyna-Q+ mean total): 0.1 -> 280/210,
  * 0.4 -> 282/315, 0.6 -> 282/338, 0.8 -> 281/342, 1.0 -> 282/349. That is expected: these mazes are
  * deterministic, so alpha = 1 is the correct step size for a tabular one-step backup — nothing needs
  * averaging — and a small alpha simply makes relearning after the switch slower than the bonus's
- * cost. alpha = 1.0 also matches the step size the book's own changing-maze runs use.
+ * cost. alpha = 1.0 also matches the step size most reproductions of these figures use elsewhere;
+ * the book itself does not state an alpha for the changing-maze experiments, so take this as
+ * corroboration by convention, not confirmation from the text.
  *
  * n second, at alpha = 1.0, scoring "Dyna-Q+ ahead on cumulative reward" per seed over 30 seeds
  * (1-30) plus a 50-seed holdout (31-80) that took no part in the choice:
  *
  *     n     shortcut (1-30 / holdout)   blocking (1-30 / holdout)
  *     5      30/30  /  -                 23/30  /  -
- *     8       -     / 50/50                -    / 46/50
+ *     8      30/30  / 50/50              28/30  / 46/50
  *     10     30/30  / 50/50              30/30  / 43/50
  *     12      -     / 50/50                -    / 47/50
  *     15     30/30  /  -                 24/30  /  -
  *     20     30/30  /  -                 29/30  /  -
  *
- * n = 10 is the smallest value that separates both scenarios: 80/80 seeds on the shortcut maze and
- * 73/80 on the blocking maze, where n = 5 is only 23/30 on blocking. Above n = 10 the blocking rate
- * wanders between 80% and 97% with no trend, i.e. the differences are seed noise, so there is
- * nothing to buy by planning harder — and n = 10 keeps the labs' per-tick cost low. It is also the
- * value the book's changing-maze experiments use, which is a reassuring place to land.
+ * n = 10 clears both scenarios comfortably — 80/80 on the shortcut maze, 73/80 pooled on the
+ * blocking maze — against n = 5's 23/30 on blocking. It is not the smallest n with that property:
+ * n = 8 pools to 80/80 on the shortcut maze and 74/80 on blocking, edging out n = 10 on this sample.
+ * From n = 8 up, though, the blocking rate just moves within a noisy 80-97% band with no trend as n
+ * grows (n=8 92.5%, n=10 91%, n=12 94%, n=15 80%, n=20 97%), so there is nothing to be gained by
+ * hunting for whichever small n happens to score highest on these particular 80 seeds. n = 10 is
+ * kept because it sits solidly inside that band and is the planning-step count most reproductions of
+ * Figures 8.4 and 8.5 use; as with alpha above, the book does not state one for these experiments.
  *
  * Note for anyone reading the branch history: the "n = 5 dead zone where Dyna-Q+ earns no reward at
  * all on the blocking maze" that an earlier version of this comment described at length was an
