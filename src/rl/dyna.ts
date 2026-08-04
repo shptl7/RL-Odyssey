@@ -160,6 +160,20 @@ function parseStateActionKey(key: string): { r: number; c: number; action: numbe
   return { r, c, action };
 }
 
+/**
+ * The `"r,c"` cells that appear anywhere in a model — every lab that draws the maze tints the
+ * cells the agent's model has learned something about, and `stateActionKey`'s `"r,c,a"` encoding
+ * is this module's business, not something a component should be parsing itself.
+ */
+export function modelCellKeys(model: ReadonlyMap<string, ModelEntry>): Set<string> {
+  const seen = new Set<string>();
+  for (const key of model.keys()) {
+    const { r, c } = parseStateActionKey(key);
+    seen.add(cellKey(r, c));
+  }
+  return seen;
+}
+
 function zeroQ(layout: MazeLayout): number[][][] {
   return Array.from({ length: layout.rows }, () =>
     Array.from({ length: layout.cols }, () => Array(NUM_ACTIONS).fill(0))

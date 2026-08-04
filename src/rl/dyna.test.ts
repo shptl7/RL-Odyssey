@@ -16,6 +16,7 @@ import {
   createDynaState,
   drawDyna,
   dynaStep,
+  modelCellKeys,
   runDynaAveraged,
   runDynaEpisodes,
   stateActionKey,
@@ -187,6 +188,21 @@ describe('stateActionKey', () => {
   it('round-trips with cellKey', () => {
     expect(stateActionKey(2, 3, 1)).toBe('2,3,1');
     expect(stateActionKey(2, 3, 1).startsWith(cellKey(2, 3))).toBe(true);
+  });
+});
+
+describe('modelCellKeys', () => {
+  it('collapses per-action model entries down to their distinct cells', () => {
+    const model = new Map([
+      [stateActionKey(2, 0, 1), { reward: 0, nextR: 2, nextC: 1 }],
+      [stateActionKey(2, 0, 3), { reward: 0, nextR: 2, nextC: 0 }],
+      [stateActionKey(1, 4, 0), { reward: 0, nextR: 0, nextC: 4 }],
+    ]);
+    expect(modelCellKeys(model)).toEqual(new Set([cellKey(2, 0), cellKey(1, 4)]));
+  });
+
+  it('is empty for an empty model', () => {
+    expect(modelCellKeys(new Map())).toEqual(new Set());
   });
 });
 

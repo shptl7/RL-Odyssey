@@ -1,17 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  DYNA_MAZE,
-  NUM_ACTIONS,
-  cellKey,
-  isGoal,
-  isWall,
-  shortestPathLength,
-} from '../rl/maze';
+import { DYNA_MAZE, NUM_ACTIONS, cellKey, shortestPathLength } from '../rl/maze';
 import {
   DEFAULT_DYNA_CONFIG,
   createDynaState,
   drawDyna,
   dynaStep,
+  modelCellKeys,
   runDynaAveraged,
   type DynaConfig,
   type DynaState,
@@ -30,6 +24,7 @@ import {
   quantileRange,
   withClip,
 } from '../utils/chart';
+import { drawMaze } from '../utils/mazeCanvas';
 
 const OPTIMAL = shortestPathLength(DYNA_MAZE);
 const CHART_EPISODES = 50;
@@ -45,6 +40,23 @@ const CURVES = [
   { planningSteps: 5, color: '#fbbf24', label: 'n = 5' },
   { planningSteps: 50, color: '#34d399', label: 'n = 50' },
 ];
+
+/**
+ * The planning flash's opacity. The maze has 47 non-wall cells, and at n = 50 — the slider's
+ * maximum, one of the three curves above, and a value the caption below tells the learner to try —
+ * up to 50 of them get a backup every step. A constant-alpha highlight then saturates into a
+ * uniform wash exactly where the flash should be most informative. Dimming in proportion to how
+ * many cells lit up this step keeps it legible across the whole slider range: full brightness up
+ * to about n = 5, tapering down but never fading below the ambient "model knows this cell" tint
+ * (alpha 0x1f below), so the flash still reads as *brighter* than that baseline even at n = 50.
+ */
+function planningHighlightColor(count: number): string {
+  const alpha = Math.min(0.4, Math.max(0.2, 2 / count));
+  const byte = Math.round(alpha * 255)
+    .toString(16)
+    .padStart(2, '0');
+  return `#fb923c${byte}`;
+}
 
 type CurveResult = (typeof CURVES)[number] & { data: number[] };
 
@@ -93,14 +105,7 @@ export default function DynaMaze() {
     setPlanned([]);
   }, []);
 
-  const modelCells = useMemo(() => {
-    const seen = new Set<string>();
-    for (const key of agent.model.keys()) {
-      const [r, c] = key.split(',');
-      seen.add(cellKey(Number(r), Number(c)));
-    }
-    return seen;
-  }, [agent.model]);
+  const modelCells = useMemo(() => modelCellKeys(agent.model), [agent.model]);
 
   const plannedSet = useMemo(
     () => new Set(planned.map(([r, c]) => cellKey(r, c))),
@@ -109,42 +114,10 @@ export default function DynaMaze() {
 
   const mazeRef = useCanvas((ctx, size) => {
     drawBackground(ctx, size, 12);
-
-    const cell = Math.min(
-      (size.width - 24) / DYNA_MAZE.cols,
-      (size.height - 24) / DYNA_MAZE.rows
-    );
-    const originX = (size.width - cell * DYNA_MAZE.cols) / 2;
-    const originY = (size.height - cell * DYNA_MAZE.rows) / 2;
-
-    for (let r = 0; r < DYNA_MAZE.rows; r++) {
-      for (let c = 0; c < DYNA_MAZE.cols; c++) {
-        const x = originX + c * cell;
-        const y = originY + r * cell;
-        const key = cellKey(r, c);
-
-        if (isWall(DYNA_MAZE, r, c, false)) ctx.fillStyle = '#2e2e52';
-        else if (plannedSet.has(key)) ctx.fillStyle = '#fb923c66';
-        else if (modelCells.has(key)) ctx.fillStyle = '#fb923c1f';
-        else ctx.fillStyle = '#12121a';
-
-        ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
-
-        if (isGoal(DYNA_MAZE, r, c)) {
-          ctx.fillStyle = '#34d399';
-          ctx.font = `${Math.round(cell * 0.5)}px sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.fillText('★', x + cell / 2, y + cell * 0.68);
-        }
-      }
-    }
-
-    const [ar, ac] = agent.position;
-    ctx.fillStyle = '#00d4ff';
-    ctx.beginPath();
-    ctx.arc(originX + ac * cell + cell / 2, originY + ar * cell + cell / 2, cell * 0.28, 0, Math.PI * 2);
-    ctx.fill();
-
+    drawMaze(ctx, size, DYNA_MAZE, false, modelCells, agent.position, {
+      highlightCells: plannedSet,
+      highlightColor: planningHighlightColor(plannedSet.size),
+    });
     drawTitle(ctx, `Dyna maze — episode ${agent.episode}, ${agent.steps} steps`, 12, 16);
   });
 

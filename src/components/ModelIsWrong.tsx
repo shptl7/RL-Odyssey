@@ -1,19 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  BLOCKING_MAZE,
-  SHORTCUT_MAZE,
-  cellKey,
-  isGoal,
-  isWall,
-  shortestPathLength,
-  type MazeLayout,
-} from '../rl/maze';
+import { BLOCKING_MAZE, SHORTCUT_MAZE, shortestPathLength, type MazeLayout } from '../rl/maze';
 import {
   CHANGING_MAZE_CONFIG,
   DYNA_PLUS_KAPPA,
   createDynaState,
   drawDyna,
   dynaStep,
+  modelCellKeys,
   type DynaState,
 } from '../rl/dyna';
 import { useCanvas } from '../hooks/useCanvas';
@@ -26,6 +19,7 @@ import {
   drawXTicks,
   makePlot,
 } from '../utils/chart';
+import { drawMaze } from '../utils/mazeCanvas';
 
 type Scenario = 'blocking' | 'shortcut';
 
@@ -349,46 +343,16 @@ interface PanelProps {
 }
 
 function AgentPanel({ label, color, layout, state, afterSwitch }: PanelProps) {
-  const modelCells = useMemo(() => {
-    const seen = new Set<string>();
-    for (const key of state.model.keys()) {
-      const [r, c] = key.split(',');
-      seen.add(cellKey(Number(r), Number(c)));
-    }
-    return seen;
-  }, [state.model]);
+  const modelCells = useMemo(() => modelCellKeys(state.model), [state.model]);
 
   const canvasRef = useCanvas((ctx, size) => {
     drawBackground(ctx, size, 10);
-
-    const cell = Math.min((size.width - 16) / layout.cols, (size.height - 28) / layout.rows);
-    const originX = (size.width - cell * layout.cols) / 2;
-    const originY = 20;
-
-    for (let r = 0; r < layout.rows; r++) {
-      for (let c = 0; c < layout.cols; c++) {
-        const x = originX + c * cell;
-        const y = originY + r * cell;
-
-        if (isWall(layout, r, c, afterSwitch)) ctx.fillStyle = '#2e2e52';
-        else if (modelCells.has(cellKey(r, c))) ctx.fillStyle = color + '22';
-        else ctx.fillStyle = '#12121a';
-        ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
-
-        if (isGoal(layout, r, c)) {
-          ctx.fillStyle = '#34d399';
-          ctx.font = `${Math.round(cell * 0.55)}px sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.fillText('★', x + cell / 2, y + cell * 0.72);
-        }
-      }
-    }
-
-    const [ar, ac] = state.position;
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(originX + ac * cell + cell / 2, originY + ar * cell + cell / 2, cell * 0.3, 0, Math.PI * 2);
-    ctx.fill();
+    drawMaze(ctx, size, layout, afterSwitch, modelCells, state.position, {
+      // Space for the label drawn below, above the grid.
+      topInset: 20,
+      modelColor: color + '22',
+      agentColor: color,
+    });
 
     ctx.font = 'bold 11px Inter, sans-serif';
     ctx.fillStyle = color;
