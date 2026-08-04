@@ -186,7 +186,7 @@ export const modules: Module[] = [
       { name: "Learned Model (deterministic)", latex: "\\text{Model}(S_t, A_t) \\leftarrow (R_{t+1}, S_{t+1})" },
       { name: "Planning Backup (simulated experience)", latex: "Q(S,A) \\leftarrow Q(S,A) + \\alpha\\left[R + \\gamma \\max_a Q(S',a) - Q(S,A)\\right]" },
       { name: "Dyna-Q+ Exploration Bonus", latex: "R + \\kappa\\sqrt{\\tau(S,A)}" },
-      { name: "Optimal Maze Return", latex: "|\\pi_*| = 14 \\text{ steps}" }
+      { name: "Optimal Return (Dyna Maze)", latex: "G_0 = \\gamma^{13} \\approx 0.51 \\quad (14 \\text{ steps},\\ \\gamma = 0.95)" }
     ],
     algorithms: ["Dyna-Q", "Dyna-Q+", "Tabular Q-planning", "Random-sample one-step planning"],
     vizDescription: "Live Dyna maze showing the learned model filling in and planning backups firing, with the steps-per-episode curves for n=0, 5 and 50 averaged over runs",

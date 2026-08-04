@@ -21,8 +21,6 @@ export const ACTIONS: readonly (readonly [number, number])[] = [
   [1, 0],
   [0, -1],
 ];
-export const ARROWS = ['↑', '→', '↓', '←'];
-
 export interface MazeLayout {
   readonly rows: number;
   readonly cols: number;

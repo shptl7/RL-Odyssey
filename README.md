@@ -1,7 +1,7 @@
 # RL Odyssey
 
 An interactive visual guide to reinforcement learning, following *Reinforcement Learning: An
-Introduction* by Sutton & Barto (2nd edition). Eight curriculum modules, twenty simulation
+Introduction* by Sutton & Barto (2nd edition). Eight curriculum modules, twenty-two simulation
 labs, and the maths rendered alongside each one.
 
 Every lab runs a real algorithm. Nothing on the site is pre-recorded or faked — move a
@@ -33,7 +33,8 @@ code-split into an entry chunk plus one chunk per lab, so it needs a server to f
 Any static host works (GitHub Pages, Netlify, Vercel, S3, `npm run preview`).
 
 Initial payload is ~302 kB raw / ~87 kB gzip. The labs (5–13 kB each) and KaTeX (261 kB)
-load on demand, so a visitor who reads one module never downloads the other nineteen labs.
+load on demand, so a visitor who reads one module never downloads the labs belonging to the
+other seven.
 
 ## Architecture
 
@@ -53,7 +54,7 @@ src/
                 useProgress (single source of truth), useDialog (focus trap),
                 useModuleRoute (hash routing), useActiveSection (scroll spy)
   utils/        chart.ts (plot primitives), scroll.ts (reduced-motion aware)
-  components/   Page sections + the 20 labs, lazy-loaded per module
+  components/   Page sections + the 22 labs, lazy-loaded per module
   data/         curriculum.ts — module content, formulas, resources
 ```
 
@@ -73,10 +74,11 @@ inputs. `src/rl/random.ts` provides a seeded RNG for anything that needs reprodu
 
 Two layers, because they catch different things:
 
-- **`npm test`** — 156 Vitest tests over `src/rl/`. These assert *behaviour*, not just types:
+- **`npm test`** — 161 Vitest tests over `src/rl/`. These assert *behaviour*, not just types:
   the optimal Cliff Walking path returns exactly −13; SARSA's online return beats
   Q-Learning's (the signature result of Example 6.6); policy iteration and value iteration
-  converge to the same value function; the Bellman optimality equation holds at every
+  converge to the same value function; Dyna-Q+ ends ahead of Dyna-Q on cumulative reward on
+  both changing mazes of Examples 8.2 and 8.3; the Bellman optimality equation holds at every
   decision state; `argmaxRandomTies` is uniform over ties.
 - **`npm run test:e2e`** — Playwright tests over the real app: routing, dialog focus
   behaviour, progress persistence, an accessibility audit (every slider and canvas labelled,
