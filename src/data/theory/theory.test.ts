@@ -43,6 +43,18 @@ const CITABLE: Record<string, string> = {
   CARTPOLE_X_LIMIT: String(X_THRESHOLD),
 };
 
+/**
+ * Does the prose state this exact figure?
+ *
+ * Plain substring matching is too loose for numbers: "0.95" contains "0.9", so citing both the
+ * gridworld's discount and the maze's in one section would let the 0.9 assertion pass without
+ * 0.9 ever appearing. Requiring a non-numeric boundary on both sides closes that.
+ */
+function statesFigure(body: string, value: string): boolean {
+  const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![\\d.])${escaped}(?!\\d)`).test(body);
+}
+
 const moduleIds = new Set(modules.map(m => m.id));
 const entries = Object.entries(theory);
 
@@ -147,10 +159,22 @@ describe('cited figures', () => {
   it('actually state the cited value in the prose', () => {
     for (const { id, index, section } of allSections) {
       for (const cite of section.cites ?? []) {
-        expect(section.body, `${id}[${index}] body should state ${cite.name}`).toContain(
-          cite.value
-        );
+        expect(
+          statesFigure(section.body, cite.value),
+          `${id}[${index}] body should state ${cite.name} as "${cite.value}"`
+        ).toBe(true);
       }
     }
+  });
+
+  it('matches figures on numeric boundaries, not as substrings', () => {
+    // Guards the guard: if statesFigure ever loosens back to substring matching, citing 0.9
+    // would silently be satisfied by 0.95 and a stale discount would ship.
+    expect(statesFigure('the discount is 0.95 here', '0.9')).toBe(false);
+    expect(statesFigure('the discount is 0.9 here', '0.9')).toBe(true);
+    expect(statesFigure('after 1000 steps', '10')).toBe(false);
+    expect(statesFigure('after 10 steps', '10')).toBe(true);
+    expect(statesFigure('a return of -13 per episode', '-13')).toBe(true);
+    expect(statesFigure('a return of -130 per episode', '-13')).toBe(false);
   });
 });
