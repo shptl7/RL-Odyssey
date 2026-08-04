@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { modules } from '../curriculum';
 import { theory, theoryFor } from './index';
@@ -112,6 +114,51 @@ describe('theory sections', () => {
       expect(section.body, where).not.toMatch(/\$/);
       expect(section.body, where).not.toMatch(/\\\(/);
       expect(section.body, where).not.toMatch(/\\\[/);
+    }
+  });
+
+  it('contain no control characters other than the newlines separating paragraphs', () => {
+    /**
+     * Bodies are template literals, so a TeX command written into one is eaten by JavaScript's
+     * escape rules before any test can see a backslash. Several common ones become control
+     * characters — \frac is a form feed followed by "rac", \tau and \theta are tabs, \beta is a
+     * backspace, \nabla is a newline — which corrupt the prose invisibly rather than showing up as
+     * a visible leak. This catches that half.
+     */
+    for (const { id, index, section } of allSections) {
+      const offenders = [...section.body]
+        .map((ch, at) => ({ code: ch.charCodeAt(0), at }))
+        .filter(c => c.code < 32 && c.code !== 10);
+      expect(offenders, `${id}[${index}] body has control characters`).toEqual([]);
+    }
+  });
+});
+
+/**
+ * The other half of the same problem, and it can only be checked in the source. An unrecognised
+ * escape in a template literal silently drops its backslash: `\alpha` becomes "alpha", `\sum`
+ * becomes "sum". Nothing is corrupted and nothing looks wrong at runtime — the prose just reads as
+ * though a word were missing its symbol. No DOM or runtime-string assertion can detect it, so this
+ * reads the chapter files and requires that body literals contain no backslash at all.
+ */
+describe('chapter source files', () => {
+  const dir = join(process.cwd(), 'src/data/theory');
+  const chapterFiles = readdirSync(dir).filter(
+    f => f.endsWith('.ts') && !['index.ts', 'types.ts', 'theory.test.ts'].includes(f)
+  );
+
+  it('finds one file per registered chapter', () => {
+    expect(chapterFiles.length).toBe(entries.length);
+  });
+
+  it('use no backslash inside a body literal', () => {
+    for (const file of chapterFiles) {
+      const src = readFileSync(join(dir, file), 'utf8');
+      const bodies = [...src.matchAll(/body:\s*`([\s\S]*?)`,\n/g)].map(m => m[1]);
+      expect(bodies.length, `${file}: no body literals matched`).toBeGreaterThan(0);
+      bodies.forEach((body, i) => {
+        expect(body.includes('\\'), `${file} body[${i}] contains a backslash`).toBe(false);
+      });
     }
   });
 

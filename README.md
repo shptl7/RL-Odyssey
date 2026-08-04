@@ -2,7 +2,8 @@
 
 An interactive visual guide to reinforcement learning, following *Reinforcement Learning: An
 Introduction* by Sutton & Barto (2nd edition). Eight curriculum modules, twenty-two simulation
-labs, and the maths rendered alongside each one.
+labs, and a guided theory narrative for each chapter with the maths introduced where it is
+motivated rather than listed.
 
 Every lab runs a real algorithm. Nothing on the site is pre-recorded or faked — move a
 hyperparameter and the agents retrain in the browser.
@@ -75,12 +76,14 @@ inputs. `src/rl/random.ts` provides a seeded RNG for anything that needs reprodu
 
 Two layers, because they catch different things:
 
-- **`npm test`** — 161 Vitest tests over `src/rl/`. These assert *behaviour*, not just types:
+- **`npm test`** — 183 Vitest tests, 166 of them over `src/rl/`. These assert *behaviour*, not just types:
   the optimal Cliff Walking path returns exactly −13; SARSA's online return beats
   Q-Learning's (the signature result of Example 6.6); policy iteration and value iteration
   converge to the same value function; Dyna-Q+ ends ahead of Dyna-Q on cumulative reward on
   both changing mazes of Examples 8.2 and 8.3; the Bellman optimality equation holds at every
-  decision state; `argmaxRandomTies` is uniform over ties.
+  decision state; `argmaxRandomTies` is uniform over ties. The theory narratives are checked the
+  same way: every figure the prose quotes is declared against the constant `src/rl/` owns, so
+  retuning a lab reddens the suite rather than quietly falsifying a paragraph.
 - **`npm run test:e2e`** — Playwright tests over the real app: routing, dialog focus
   behaviour, progress persistence, an accessibility audit (every slider and canvas labelled,
   every grouped toggle exposing `aria-pressed`), and a mobile-overflow check at 390×844.

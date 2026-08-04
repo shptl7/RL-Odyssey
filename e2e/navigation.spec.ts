@@ -144,3 +144,47 @@ test('no raw LaTeX source leaks into rendered prose', async ({ page }) => {
     expect(leaks, `unrendered LaTeX on the ${tab} tab`).toEqual([]);
   }
 });
+
+test('every registered theory narrative renders as prose and math', async ({ page }) => {
+  // Covers every chapter that has a narrative registered, where the pg-only test above covers one
+  // module's whole page. What this checks is that the math rendered at all and that no visible
+  // source survived into the prose.
+  //
+  // It deliberately does NOT carry the weight of "no raw TeX in a body". It cannot: bodies are
+  // template literals, so `\alpha` loses its backslash before it ever reaches the DOM and `\frac`
+  // becomes a form feed. Both are invisible here. That check lives in
+  // src/data/theory/theory.test.ts, which reads the source instead.
+  for (const id of MODULE_IDS) {
+    await page.goto(`/#/module/${id}`);
+
+    // Detect the narrative by its own card heading. Three lab components also use <h4>, so a
+    // heading-level probe would be ambiguous; this name is unique to TheoryNarrative.
+    const dialog = page.getByRole('dialog');
+    if ((await dialog.getByRole('heading', { level: 3, name: 'Theory' }).count()) === 0) {
+      continue; // no narrative registered for this chapter yet
+    }
+
+    // Math rendered rather than dropped: KaTeX leaves its own markup behind.
+    await expect(dialog.locator('.katex').first()).toBeVisible();
+
+    // Same tree walk as the test above, and for the same reason: KaTeX embeds the TeX source in an
+    // annotation node, so anything inside .katex must be skipped or every rendered formula reads
+    // as a leak.
+    const leaks = await page.evaluate(() => {
+      const bad: string[] = [];
+      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let node: Node | null;
+      while ((node = walk.nextNode())) {
+        const parent = (node as Text).parentElement;
+        if (parent?.closest('.katex') || parent?.closest('pre')) continue;
+        const text = node.textContent ?? '';
+        if (/\$[^$]{1,40}\$/.test(text) || /\[a-zA-Z]{2,}/.test(text) || /_\{[^}]+\}/.test(text)) {
+          bad.push(text.trim().slice(0, 80));
+        }
+      }
+      return bad;
+    });
+
+    expect(leaks, `unrendered LaTeX in the ${id} narrative`).toEqual([]);
+  }
+});
