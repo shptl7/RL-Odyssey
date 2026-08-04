@@ -49,10 +49,16 @@ export function drawMaze(
     agentColor = '#00d4ff',
   } = options;
 
+  // cell is sized off a height budget that reserves PADDING, exactly like the width budget below
+  // it — but originY, unlike originX, must not centre within that already-shrunk budget: doing so
+  // put the padding entirely below the grid whenever height was the binding constraint (every
+  // width >= 328px for Lab 1), because availableHeight - cell * rows collapsed to ~0 there. Centre
+  // instead within the *full* height available below topInset, mirroring how originX centres
+  // within the full size.width — that splits the leftover space evenly above and below the grid.
   const availableHeight = size.height - topInset - PADDING;
   const cell = Math.min((size.width - PADDING) / layout.cols, availableHeight / layout.rows);
   const originX = (size.width - cell * layout.cols) / 2;
-  const originY = topInset + (availableHeight - cell * layout.rows) / 2;
+  const originY = topInset + (size.height - topInset - cell * layout.rows) / 2;
 
   for (let r = 0; r < layout.rows; r++) {
     for (let c = 0; c < layout.cols; c++) {
