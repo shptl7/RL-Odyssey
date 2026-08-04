@@ -273,3 +273,111 @@ test('the A2C toggle changes the diagram, not just its title', async ({ page }) 
   // The n-step control only exists in A2C mode.
   await expect(ac.locator('#a2c-n')).toBeVisible();
 });
+
+test('the Dyna maze advances one step per click and learns its model', async ({ page }) => {
+  await openLabs(page, 'planning');
+  const dyna = lab(page, /Interactive Lab: Planning & Learning/);
+
+  const stat = (name: string) =>
+    dyna.evaluate((root, label) => {
+      const el = [...root.querySelectorAll('div')].find(
+        d => (d.textContent || '').trim() === label
+      );
+      return Number(el?.previousElementSibling?.textContent?.trim() ?? 'NaN');
+    }, name);
+
+  // The model starts empty and grows as the agent moves.
+  expect(await stat('Model entries')).toBe(0);
+
+  for (let i = 1; i <= 5; i++) {
+    await dyna.getByRole('button', { name: /Step/ }).click();
+    await expect(dyna.getByText(new RegExp(`t ${i}\\b`))).toBeVisible();
+  }
+  expect(await stat('Model entries')).toBeGreaterThan(0);
+  // The lab reports the verified optimum.
+  expect(await stat('Optimal steps')).toBe(14);
+});
+
+test('the Dyna maze chart separates the planning-step settings', async ({ page }) => {
+  await openLabs(page, 'planning');
+  const dyna = lab(page, /Interactive Lab: Planning & Learning/);
+  // Two canvases live in this lab; the maze is first in DOM order, the Figure 8.2 chart second.
+  // Its accessible name changes across all three of its states (not computed / computing /
+  // computed), so index into role rather than filtering by a name that disappears.
+  const chart = dyna.getByRole('img').nth(1);
+  await chart.scrollIntoViewIfNeeded();
+
+  // The chart is deliberately not computed on mount (Task 6: ~1.9-2.6s for three curves, which
+  // would freeze the dialog if it ran during render). Pressing the button must show a pending
+  // state first, then land on the real chart — never skip straight from placeholder to result.
+  await expect(chart).toHaveAttribute('aria-label', /has not been computed yet/);
+  await dyna.getByRole('button', { name: /Compute learning curves/ }).click();
+  await expect(dyna.getByRole('button', { name: /^Computing…$/ })).toBeVisible();
+  await expect(chart).toHaveAttribute('aria-label', /Steps per episode/, { timeout: 15_000 });
+
+  const label = (await chart.getAttribute('aria-label')) ?? '';
+  const endings = [...label.matchAll(/n = (\d+)[^;]*ends at (\d+) steps/g)].map(m => ({
+    n: Number(m[1]),
+    steps: Number(m[2]),
+  }));
+
+  expect(endings).toHaveLength(3);
+  // Anchored digit groups only — nothing here can swallow a trailing period into NaN.
+  for (const e of endings) {
+    expect(Number.isFinite(e.n)).toBe(true);
+    expect(Number.isFinite(e.steps)).toBe(true);
+  }
+  // More planning must not end up worse than none.
+  const n0 = endings.find(e => e.n === 0)!;
+  const n50 = endings.find(e => e.n === 50)!;
+  expect(n50.steps).toBeLessThanOrEqual(n0.steps);
+  expect(label).toContain('Optimal is 14');
+});
+
+test('the changing-maze lab switches scenario and walls on demand', async ({ page }) => {
+  await openLabs(page, 'planning');
+  const wrong = lab(page, /When the Model Is Wrong/);
+  await wrong.scrollIntoViewIfNeeded();
+
+  // Both agents are present.
+  await expect(wrong.getByRole('img', { name: /^Dyna-Q:/ })).toBeVisible();
+  await expect(wrong.getByRole('img', { name: /^Dyna-Q\+:/ })).toBeVisible();
+
+  // Scenario toggle is a real toggle.
+  await wrong.getByRole('button', { name: 'Blocking' }).click();
+  await expect(wrong.getByRole('button', { name: 'Blocking' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+
+  // The manual switch fires without waiting for the step count (reaching the natural
+  // switchAtStep takes ~17s wall-clock on the blocking maze).
+  await expect(wrong.getByText(/walls changed/)).toBeHidden();
+  await wrong.getByRole('button', { name: /Change the walls now/ }).click();
+  await expect(wrong.getByText(/walls changed/)).toBeVisible();
+});
+
+test('both agents in the changing-maze lab actually run', async ({ page }) => {
+  await openLabs(page, 'planning');
+  const wrong = lab(page, /When the Model Is Wrong/);
+  await wrong.scrollIntoViewIfNeeded();
+
+  await wrong.getByRole('button', { name: /^▶ Run$/ }).click();
+  // Reward is 0 per step and +1 only on reaching the goal (src/rl/maze.ts), so cumulative reward
+  // staying at 0 would mean the agent never solved the maze even once. The pattern anchors on
+  // each agent's own label so a broken/renamed label yields no match — an empty `rewards` array
+  // (or a NaN from a mangled digit group) makes Math.max resolve to 0 or NaN, and both correctly
+  // keep failing `toBeGreaterThan(0)` instead of passing vacuously.
+  await expect
+    .poll(
+      async () => {
+        const label =
+          (await wrong.getByRole('img', { name: /Cumulative reward after/ }).getAttribute('aria-label')) ?? '';
+        const rewards = [...label.matchAll(/Dyna-Q\+? (-?\d+)/g)].map(m => Number(m[1]));
+        return rewards.length > 0 ? Math.max(...rewards) : 0;
+      },
+      { timeout: 40_000 }
+    )
+    .toBeGreaterThan(0);
+  await wrong.getByRole('button', { name: /Pause/ }).click();
+});
