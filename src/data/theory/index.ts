@@ -6,6 +6,7 @@ import { mcTheory } from './mc';
 import { tdTheory } from './td';
 import { planningTheory } from './planning';
 import { faTheory } from './fa';
+import { pgTheory } from './pg';
 
 /**
  * Chapters keyed by module id. A module absent from this map renders its theory tab exactly
@@ -19,6 +20,7 @@ export const theory: TheoryRegistry = {
   td: tdTheory,
   planning: planningTheory,
   fa: faTheory,
+  pg: pgTheory,
 };
 
 export function theoryFor(moduleId: string): readonly TheorySection[] | undefined {
