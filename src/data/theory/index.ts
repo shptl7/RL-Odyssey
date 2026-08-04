@@ -2,6 +2,7 @@ import type { TheoryRegistry, TheorySection } from './types';
 import { banditsTheory } from './bandits';
 import { mdpsTheory } from './mdps';
 import { dpTheory } from './dp';
+import { mcTheory } from './mc';
 
 /**
  * Chapters keyed by module id. A module absent from this map renders its theory tab exactly
@@ -11,6 +12,7 @@ export const theory: TheoryRegistry = {
   bandits: banditsTheory,
   mdps: mdpsTheory,
   dp: dpTheory,
+  mc: mcTheory,
 };
 
 export function theoryFor(moduleId: string): readonly TheorySection[] | undefined {
