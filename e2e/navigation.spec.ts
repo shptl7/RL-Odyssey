@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { MODULE_IDS } from './helpers';
 // Playwright gives each test a fresh browser context, so localStorage starts empty.
+
+// Completing one module of N. Derived, not hard-coded: this assertion silently broke when the
+// eighth module was added, and the same trap is waiting for the ninth. Mirrors the app's own
+// rounding in src/hooks/ProgressProvider.tsx's completionPercentage.
+const ONE_MODULE_PERCENT = `${Math.round(100 / MODULE_IDS.length)}%`;
 
 test('landing page renders', async ({ page }) => {
   await page.goto('/');
@@ -80,8 +86,7 @@ test('progress is shared across the page and persists across a reload', async ({
 
   await firstCheckbox.click();
   await expect(firstCheckbox).toHaveAttribute('aria-checked', 'true');
-  // 1 of 7 modules.
-  await expect(page.locator('#progress')).toContainText('14%');
+  await expect(page.locator('#progress')).toContainText(ONE_MODULE_PERCENT);
 
   // The same state must be visible inside the module dialog — one source of truth.
   await page.goto('/#/module/bandits');
@@ -89,13 +94,13 @@ test('progress is shared across the page and persists across a reload', async ({
 
   await page.goto('/');
   await page.locator('#progress').scrollIntoViewIfNeeded();
-  await expect(page.locator('#progress')).toContainText('14%');
+  await expect(page.locator('#progress')).toContainText(ONE_MODULE_PERCENT);
 });
 
 test('resetting progress requires confirmation', async ({ page }) => {
   await page.goto('/');
   await page.locator('#progress [role="checkbox"]').first().click();
-  await expect(page.locator('#progress')).toContainText('14%');
+  await expect(page.locator('#progress')).toContainText(ONE_MODULE_PERCENT);
 
   await page.getByRole('button', { name: /Reset All Progress/ }).click();
   await page.getByRole('button', { name: /Yes, reset/ }).click();
