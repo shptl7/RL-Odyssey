@@ -32,6 +32,13 @@ export interface MazeLayout {
   /** Step at which the walls change, for the two non-stationary layouts. */
   readonly switchAtStep?: number;
   readonly wallsAfterSwitch?: ReadonlySet<string>;
+  /**
+   * How many steps a run of this layout lasts. Only the changing layouts have one: it is the
+   * horizon Examples 8.2 and 8.3 are read over, long enough for both agents to settle on the old
+   * route before the switch and to show what they do about it afterwards. Lives here so the lab and
+   * its tests cannot disagree about how long "the run" is.
+   */
+  readonly runCap?: number;
 }
 
 export interface MazeStep {
@@ -80,6 +87,7 @@ export const BLOCKING_MAZE: MazeLayout = {
   walls: wallSet(rowCells(3, [0, 1, 2, 3, 4, 5, 6, 7])),
   switchAtStep: 1000,
   wallsAfterSwitch: wallSet(rowCells(3, [1, 2, 3, 4, 5, 6, 7, 8])),
+  runCap: 3000,
 };
 
 /** Example 8.3: a second gap opens on the right, halving the path. 16 steps -> 10. */
@@ -91,6 +99,7 @@ export const SHORTCUT_MAZE: MazeLayout = {
   walls: wallSet(rowCells(3, [1, 2, 3, 4, 5, 6, 7, 8])),
   switchAtStep: 3000,
   wallsAfterSwitch: wallSet(rowCells(3, [1, 2, 3, 4, 5, 6, 7])),
+  runCap: 6000,
 };
 
 export function activeWalls(layout: MazeLayout, afterSwitch: boolean): ReadonlySet<string> {

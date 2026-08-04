@@ -9,8 +9,8 @@ import {
   type MazeLayout,
 } from '../rl/maze';
 import {
-  DEFAULT_DYNA_CONFIG,
-  SHORTCUT_PLANNING_STEPS,
+  CHANGING_MAZE_CONFIG,
+  DYNA_PLUS_KAPPA,
   createDynaState,
   drawDyna,
   dynaStep,
@@ -29,18 +29,16 @@ import {
 
 type Scenario = 'blocking' | 'shortcut';
 
-const SCENARIOS: Record<Scenario, { layout: MazeLayout; label: string; cap: number; blurb: string }> = {
+const SCENARIOS: Record<Scenario, { layout: MazeLayout; label: string; blurb: string }> = {
   blocking: {
     layout: BLOCKING_MAZE,
     label: 'Blocking',
-    cap: 3000,
     blurb:
       'The gap the agent relies on closes and a new one opens on the far side. Its model is now actively wrong, and both agents have to unlearn it.',
   },
   shortcut: {
     layout: SHORTCUT_MAZE,
     label: 'Shortcut',
-    cap: 6000,
     blurb:
       'A second, much shorter route opens. Plain Dyna-Q has no reason to look — its model says there is a wall there — so it keeps walking the long way. Only the exploration bonus goes back to check.',
   },
@@ -48,7 +46,7 @@ const SCENARIOS: Record<Scenario, { layout: MazeLayout; label: string; cap: numb
 
 const AGENTS = [
   { key: 'plain', label: 'Dyna-Q', kappa: 0, color: '#fb7185' },
-  { key: 'plus', label: 'Dyna-Q+', kappa: 0.001, color: '#34d399' },
+  { key: 'plus', label: 'Dyna-Q+', kappa: DYNA_PLUS_KAPPA, color: '#34d399' },
 ] as const;
 
 /**
@@ -56,10 +54,10 @@ const AGENTS = [
  * both from the same `dynaStep`. The chart tracks cumulative reward so the moment Dyna-Q+'s
  * curve pulls ahead of Dyna-Q's — after the walls change — is visible rather than inferred.
  *
- * Both mazes use SHORTCUT_PLANNING_STEPS (35): DynaMaze already showed n as a slider, so this
- * lab fixes it at the value Task 4 validated for exactly these two scenarios instead of
- * re-exposing a control that could silently land back in the n=5 dead zone where Dyna-Q+
- * never reaches the goal at all.
+ * Both mazes run at CHANGING_MAZE_CONFIG (n = 10, alpha = 1), the parameters derived against
+ * Figures 8.4 and 8.5 — see the comment on that constant for the sweep. DynaMaze already exposes n
+ * and alpha as sliders, so this lab fixes them and only varies the one thing the chapter is about
+ * here, kappa; the values are shown under the controls so the learner is not left guessing.
  */
 export default function ModelIsWrong() {
   const [scenario, setScenario] = useState<Scenario>('shortcut');
@@ -69,7 +67,10 @@ export default function ModelIsWrong() {
   // layout's `switchAtStep` below — see `layout` for why that matters.
   const [forcedSwitchStep, setForcedSwitchStep] = useState<number | null>(null);
 
-  const { layout: scenarioLayout, cap, blurb } = SCENARIOS[scenario];
+  const { layout: scenarioLayout, blurb } = SCENARIOS[scenario];
+  // The run length lives on the layout (src/rl/maze.ts) so this lab and its tests read the same
+  // number. Every changing layout defines one; the fallback only exists to keep the type honest.
+  const cap = scenarioLayout.runCap ?? 3000;
 
   // One source of truth for the maze phase. `dynaStep` derives its own `afterSwitch` flag from
   // `state.steps >= layout.switchAtStep` (dyna.ts) — it has no other way to know the walls
@@ -93,15 +94,7 @@ export default function ModelIsWrong() {
   );
 
   const configs = useMemo(
-    () =>
-      AGENTS.map(a => ({
-        ...a,
-        config: {
-          ...DEFAULT_DYNA_CONFIG,
-          planningSteps: SHORTCUT_PLANNING_STEPS,
-          kappa: a.kappa,
-        },
-      })),
+    () => AGENTS.map(a => ({ ...a, config: { ...CHANGING_MAZE_CONFIG, kappa: a.kappa } })),
     []
   );
 
@@ -168,13 +161,14 @@ export default function ModelIsWrong() {
     if (nextStates[0].steps >= cap) setIsRunning(false);
   }, [cap, configs, layout]);
 
-  // 16ms (measured): the brief called for 8ms, but that is paced for dynaStep's own cost, which
-  // is negligible (~0.07ms per agent-pair even at n=35 — see task-6-report.md). The actual per-
-  // tick cost here is two React state updates plus three canvas repaints (two mazes, one chart
-  // whose series grows every tick). At 8ms a real-browser measurement showed the run loop
-  // sustaining only ~94 steps/sec against a nominal 125/sec, and the "walls change" dashed line
-  // and its label visibly tore during a run; at 16ms it sustained ~59 of a nominal 62.5/sec, with
-  // no visible tearing, so 16ms is what shipped.
+  // 16ms (measured): the brief called for 8ms, but that is paced for dynaStep's own cost, which was
+  // already negligible (~0.07ms per agent-pair at the n=35 this lab used to run, and n is now 10).
+  // Planning is not what sets this interval. The per-tick cost here is two React state updates plus
+  // three canvas repaints (two mazes, one chart whose series grows every tick), none of which
+  // changed when n did. At 8ms a real-browser measurement showed the run loop sustaining only ~94
+  // steps/sec against a nominal 125/sec, and the "walls change" dashed line and its label visibly
+  // tore during a run; at 16ms it sustained ~59 of a nominal 62.5/sec with no tearing. So 16ms
+  // stands — dropping it would re-introduce the tearing without making the simulation any faster.
   useRunLoop(isRunning && states[0].steps < cap, 16, step);
 
   const steps = states[0].steps;

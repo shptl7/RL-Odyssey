@@ -39,27 +39,59 @@ export const DEFAULT_DYNA_CONFIG: DynaConfig = {
 };
 
 /**
- * Planning steps used for the changing-maze labs (Examples 8.2 and 8.3).
+ * Parameters for the two changing-maze scenarios — Examples 8.2 and 8.3, plotted as Figures 8.4
+ * and 8.5. This is a *different experiment* from Figure 8.2, and it needs a different step size,
+ * so it gets its own config rather than overriding fields on DEFAULT_DYNA_CONFIG.
  *
- * The book does not state this value in a form I could rely on, so it was determined empirically
- * by sweeping candidate values and measuring, across many seeds, how often Dyna-Q+ (kappa = 0.001)
- * discovers the Example 8.3 shortcut and how often it actually recovers a working policy on the
- * Example 8.2 blocking maze, compared with plain Dyna-Q. See dyna.test.ts, which fails if either
- * separation stops holding.
+ * Derived empirically, sweeping alpha x n with kappa held at the 0.001 of section 8.3, measuring
+ * cumulative reward for kappa=0 and kappa=0.001 over independent seeds on both layouts, run to the
+ * caps the labs use (BLOCKING_MAZE.runCap = 3000, SHORTCUT_MAZE.runCap = 6000). The result the
+ * figures claim, and therefore the thing being measured, is that Dyna-Q+ finishes *ahead on
+ * cumulative reward* — not merely that it stumbles across the new opening.
  *
- * The naive answer — the smallest n that makes Dyna-Q+ find the shortcut reliably — is as low as
- * n=2: the untried-action bonus only has to beat plain epsilon-greedy's background luck, which it
- * does easily. But at low n the exploration bonus outruns real experience: with few planning
- * backups per step, the kappa*sqrt(tau) reward for a long-untried action can inflate its Q-value
- * (via self-loop bootstrapping) faster than genuine goal-reaching value propagates, and the agent
- * never settles into a real policy at all — at n=5 it earned zero reward in 3000 blocking-maze
- * steps on every seed tried, i.e. it never once reached the goal. More planning steps let real
- * experience keep pace with the bonus. A bootstrap over 20 seeds (resampling the committed test's
- * 3-seed comparison 500 times) put the blocking-maze recovery check's pass rate at 47% at n=20,
- * 54% at n=30, then 100% at n=35 and 98% at n=40 — so 35 is the smallest value with a reliable
- * (not just lucky) margin, not merely the smallest that happens to pass once.
+ * alpha first. Figure 8.2's alpha = 0.1 turns out to reverse the claim on the shortcut maze:
+ * mean cumulative reward over 12 seeds was Dyna-Q 288 vs Dyna-Q+ 285 (n=35), with Dyna-Q+ ahead
+ * on only 3 of 12 seeds, because the exploration bonus costs it roughly half its pre-switch reward
+ * and 3000 post-switch steps are not enough to earn that back. The separation grows monotonically
+ * with alpha (shortcut, n=10, 20 seeds, Dyna-Q -> Dyna-Q+ mean total): 0.1 -> 277/213,
+ * 0.4 -> 282/315, 0.6 -> 282/338, 0.8 -> 281/342, 1.0 -> 282/349. That is expected: these mazes are
+ * deterministic, so alpha = 1 is the correct step size for a tabular one-step backup — nothing needs
+ * averaging — and a small alpha simply makes relearning after the switch slower than the bonus's
+ * cost. alpha = 1.0 also matches the step size the book's own changing-maze runs use.
+ *
+ * n second, at alpha = 1.0, scoring "Dyna-Q+ ahead on cumulative reward" per seed over 30 seeds
+ * (1-30) plus a 50-seed holdout (31-80) that took no part in the choice:
+ *
+ *     n     shortcut (1-30 / holdout)   blocking (1-30 / holdout)
+ *     5      30/30  /  -                 23/30  /  -
+ *     8       -     / 50/50                -    / 46/50
+ *     10     30/30  / 50/50              30/30  / 43/50
+ *     12      -     / 50/50                -    / 47/50
+ *     15     30/30  /  -                 24/30  /  -
+ *     20     30/30  /  -                 29/30  /  -
+ *
+ * n = 10 is the smallest value that separates both scenarios: 80/80 seeds on the shortcut maze and
+ * 73/80 on the blocking maze, where n = 5 is only 23/30 on blocking. Above n = 10 the blocking rate
+ * wanders between 80% and 97% with no trend, i.e. the differences are seed noise, so there is
+ * nothing to buy by planning harder — and n = 10 keeps the labs' per-tick cost low. It is also the
+ * value the book's changing-maze experiments use, which is a reassuring place to land.
+ *
+ * Note for anyone reading the branch history: the "n = 5 dead zone where Dyna-Q+ earns no reward at
+ * all on the blocking maze" that an earlier version of this comment described at length was an
+ * artefact of alpha = 0.1, not a property of small n. At alpha = 1.0, n = 5, Dyna-Q+'s mean
+ * cumulative reward on the blocking maze is 123 against plain Dyna-Q's 74; at alpha = 0.1, n = 5 it
+ * was 2 against 42. The dead zone was the step size all along.
  */
-export const SHORTCUT_PLANNING_STEPS = 35;
+export const CHANGING_MAZE_CONFIG: DynaConfig = {
+  planningSteps: 10,
+  alpha: 1,
+  gamma: GAMMA,
+  epsilon: 0.1,
+  kappa: 0,
+};
+
+/** The exploration-bonus weight section 8.3 quotes. Dyna-Q is the same agent with kappa = 0. */
+export const DYNA_PLUS_KAPPA = 0.001;
 
 export interface ModelEntry {
   reward: number;
@@ -90,7 +122,21 @@ export interface DynaDraws {
   exploreAction: number;
   /** Breaks ties in the greedy argmax. */
   tieBreak: number;
-  /** One uniform per planning step, each indexing into the model's key list. */
+  /**
+   * One uniform per planning step, each indexing into the model's flat (s,a) key list.
+   *
+   * This is a deliberate simplification of section 8.2 step (f), which samples in two levels —
+   * `S <- random previously observed state; A <- random action previously taken in S`. Sampling one
+   * uniform over the flattened key list instead weights each *state* by how many of its actions
+   * have been tried, so planning leans toward heavily-explored cells rather than spreading evenly
+   * over visited states. What that trades away is a slightly less uniform sweep of the model early
+   * in a run, when some cells have one recorded action and others have four; it never plans a
+   * transition the model has not recorded. For Dyna-Q+ the difference is exactly nil, because the
+   * seeding below gives every visited state all four entries, and uniform-over-pairs is then
+   * identical to uniform-over-states then uniform-over-4. It is kept because one draw per planning
+   * step keeps `drawDyna` a fixed-length array, which is what lets `dynaStep` be replayed
+   * byte-for-byte by a React state updater.
+   */
   planning: readonly number[];
 }
 
@@ -206,7 +252,11 @@ export function dynaStep(
   lastTried.set(key, steps);
 
   // Dyna-Q+ additionally considers actions it has never tried from a visited state, modelling
-  // them as self-loops with zero reward. Without this it can never be curious about them.
+  // them as self-loops with zero reward. Without this it can never be curious about them: an
+  // untried (s,a) would not be in the model, so planning could never draw it, so the kappa*sqrt(tau)
+  // bonus would never be applied to it and the agent would only ever re-check transitions it had
+  // already taken. This branch is what makes the staleness bonus an exploration mechanism rather
+  // than just a re-verification one — see the "seeds untried actions" tests in dyna.test.ts.
   if (config.kappa > 0) {
     for (let a = 0; a < NUM_ACTIONS; a++) {
       const seedKey = stateActionKey(r, c, a);

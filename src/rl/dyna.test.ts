@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { BLOCKING_MAZE, DYNA_MAZE, SHORTCUT_MAZE, cellKey, shortestPathLength } from './maze';
 import { seededRng } from './random';
 import {
+  CHANGING_MAZE_CONFIG,
   DEFAULT_DYNA_CONFIG,
-  SHORTCUT_PLANNING_STEPS,
+  DYNA_PLUS_KAPPA,
   createDynaState,
   drawDyna,
   dynaStep,
@@ -267,17 +268,17 @@ function hasDiscoveredShortcut(state: ReturnType<typeof createDynaState>): boole
 }
 
 describe('Dyna-Q+ on the shortcut maze (Example 8.3)', () => {
-  const steps = 6000;
-  const base = { ...DEFAULT_DYNA_CONFIG, planningSteps: SHORTCUT_PLANNING_STEPS };
+  const steps = SHORTCUT_MAZE.runCap!;
+  const base = CHANGING_MAZE_CONFIG;
 
   it('uses a planning-step count that has actually been validated', () => {
-    expect(SHORTCUT_PLANNING_STEPS).toBeGreaterThan(0);
+    expect(CHANGING_MAZE_CONFIG.planningSteps).toBeGreaterThan(0);
   });
 
   it('Dyna-Q+ discovers the shortcut', () => {
     // Try a few seeds: this is a stochastic claim, not a deterministic one.
     const found = [1, 2, 3, 4, 5].filter(seed =>
-      hasDiscoveredShortcut(runSteps(SHORTCUT_MAZE, { ...base, kappa: 0.001 }, steps, seed))
+      hasDiscoveredShortcut(runSteps(SHORTCUT_MAZE, { ...base, kappa: DYNA_PLUS_KAPPA }, steps, seed))
     );
     expect(found.length, 'Dyna-Q+ should find the shortcut on most seeds').toBeGreaterThanOrEqual(3);
   });
@@ -292,8 +293,8 @@ describe('Dyna-Q+ on the shortcut maze (Example 8.3)', () => {
 
 describe('Dyna-Q+ on the blocking maze (Example 8.2)', () => {
   it('both agents keep earning after the walls move, Dyna-Q+ more', () => {
-    const steps = 3000;
-    const base = { ...DEFAULT_DYNA_CONFIG, planningSteps: SHORTCUT_PLANNING_STEPS };
+    const steps = BLOCKING_MAZE.runCap!;
+    const base = CHANGING_MAZE_CONFIG;
 
     const rewardFor = (kappa: number) =>
       [1, 2, 3].reduce(
@@ -303,7 +304,7 @@ describe('Dyna-Q+ on the blocking maze (Example 8.2)', () => {
       ) / 3;
 
     const plain = rewardFor(0);
-    const plus = rewardFor(0.001);
+    const plus = rewardFor(DYNA_PLUS_KAPPA);
 
     // Both must recover — a blocked path is learnable either way.
     expect(plain).toBeGreaterThan(0);
