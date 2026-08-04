@@ -14,6 +14,8 @@ const ExplorationShowdown = lazy(() => import('./ExplorationShowdown'));
 const GridWorldDP = lazy(() => import('./GridWorldDP'));
 const CliffWalking = lazy(() => import('./CliffWalking'));
 const BlackjackMC = lazy(() => import('./BlackjackMC'));
+const DynaMaze = lazy(() => import('./DynaMaze'));
+const ModelIsWrong = lazy(() => import('./ModelIsWrong'));
 const FunctionApprox = lazy(() => import('./FunctionApprox'));
 const PolicyGradient = lazy(() => import('./PolicyGradient'));
 const MDPVisualizer = lazy(() => import('./MDPVisualizer'));
@@ -47,6 +49,7 @@ const visualizationMap: Record<string, React.ComponentType> = {
   dp: GridWorldDP,
   td: CliffWalking,
   mc: BlackjackMC,
+  planning: DynaMaze,
   fa: FunctionApprox,
   pg: PolicyGradient,
 };
@@ -66,6 +69,9 @@ const extraVisualizations: Record<string, { title: string; component: React.Comp
     { title: 'Eligibility Traces (TD(0) vs TD(λ) vs n-step)', component: EligibilityTraces },
     { title: 'Learning Curves Comparison', component: AlgorithmComparison },
     { title: 'Backup Tree Dynamics', component: BackupTreeVisualizer },
+  ],
+  planning: [
+    { title: 'When the Model Is Wrong: Dyna-Q vs Dyna-Q+', component: ModelIsWrong },
   ],
   fa: [
     { title: 'Deep Q-Network (DQN) Forward Pass & Replay', component: DQNVisualizer },

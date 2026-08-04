@@ -166,6 +166,36 @@ export const modules: Module[] = [
     ]
   },
   {
+    id: "planning",
+    chapter: "Ch. 8",
+    title: "Planning & Learning",
+    subtitle: "Models, Simulated Experience, and Dyna",
+    colorAccent: "#fb923c",
+    icon: "🗺️",
+    concepts: [
+      "Models & Simulated Experience",
+      "Sample vs. Distribution Models",
+      "Direct RL vs. Planning",
+      "The Dyna Architecture",
+      "Tabular Dyna-Q",
+      "Planning Steps & Sample Efficiency",
+      "When the Model Is Wrong",
+      "Dyna-Q+ & the Exploration Bonus"
+    ],
+    formulas: [
+      { name: "Learned Model (deterministic)", latex: "\\text{Model}(S_t, A_t) \\leftarrow (R_{t+1}, S_{t+1})" },
+      { name: "Planning Backup (simulated experience)", latex: "Q(S,A) \\leftarrow Q(S,A) + \\alpha\\left[R + \\gamma \\max_a Q(S',a) - Q(S,A)\\right]" },
+      { name: "Dyna-Q+ Exploration Bonus", latex: "R + \\kappa\\sqrt{\\tau(S,A)}" },
+      { name: "Optimal Maze Return", latex: "|\\pi_*| = 14 \\text{ steps}" }
+    ],
+    algorithms: ["Dyna-Q", "Dyna-Q+", "Tabular Q-planning", "Random-sample one-step planning"],
+    vizDescription: "Live Dyna maze showing the learned model filling in and planning backups firing, with the steps-per-episode curves for n=0, 5 and 50 averaged over runs",
+    keyInsight: "Experience is expensive; a model lets you rehearse. Every planning step is a free backup on remembered experience — until the world changes and your memory is wrong.",
+    resources: [
+      { title: "Sutton & Barto — Chapter 8", url: "http://incompleteideas.net/book/the-book-2nd.html", type: "book" }
+    ]
+  },
+  {
     id: "fa",
     chapter: "Ch. 9–10",
     title: "Function Approximation",

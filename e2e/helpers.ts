@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-export const MODULE_IDS = ['bandits', 'mdps', 'dp', 'mc', 'td', 'fa', 'pg'] as const;
+export const MODULE_IDS = ['bandits', 'mdps', 'dp', 'mc', 'td', 'planning', 'fa', 'pg'] as const;
 export type ModuleId = (typeof MODULE_IDS)[number];
 
 /** Deep-link into a module and switch to the labs tab, waiting for the lazy chunk. */
