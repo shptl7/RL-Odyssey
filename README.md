@@ -1,7 +1,7 @@
 # RL Odyssey
 
 An interactive visual guide to reinforcement learning, following *Reinforcement Learning: An
-Introduction* by Sutton & Barto (2nd edition). Seven curriculum modules, twenty simulation
+Introduction* by Sutton & Barto (2nd edition). Eight curriculum modules, twenty simulation
 labs, and the maths rendered alongside each one.
 
 Every lab runs a real algorithm. Nothing on the site is pre-recorded or faked — move a
@@ -42,6 +42,8 @@ src/
   rl/           Pure RL core — no React, no DOM. Fully unit-tested.
                   cliff.ts      Cliff Walking environment (Example 6.6)
                   tabular.ts    Q-Learning, SARSA, Expected SARSA, Double Q
+                  maze.ts       Chapter 8 maze layouts (Examples 8.1-8.3)
+                  dyna.ts       Dyna-Q / Dyna-Q+, steppable and batch
                   gridworld.ts  5x5 DP gridworld (value + policy iteration)
                   cartpole.ts   CartPole-v1 dynamics, matching Gymnasium
                   approx.ts     Linear function approximation (Fourier/poly/RBF)
@@ -71,7 +73,7 @@ inputs. `src/rl/random.ts` provides a seeded RNG for anything that needs reprodu
 
 Two layers, because they catch different things:
 
-- **`npm test`** — 120 Vitest tests over `src/rl/`. These assert *behaviour*, not just types:
+- **`npm test`** — 156 Vitest tests over `src/rl/`. These assert *behaviour*, not just types:
   the optimal Cliff Walking path returns exactly −13; SARSA's online return beats
   Q-Learning's (the signature result of Example 6.6); policy iteration and value iteration
   converge to the same value function; the Bellman optimality equation holds at every
@@ -108,11 +110,13 @@ bug lived in the components.
 
 ## Not yet covered
 
-The curriculum spans chapters 2–6, 9–10 and 13. Notable gaps:
+The curriculum spans chapters 2–6, 8–10 and 13. Notable gaps:
 
-- **Chapter 8 — planning and Dyna-Q.** Model-based RL is entirely absent.
 - **Chapter 11** — off-policy methods with function approximation (the deadly triad).
 - **Chapter 12** — eligibility traces exist as a lab, but not as a module.
+
+Chapter 8 covers Dyna-Q and Dyna-Q+; prioritised sweeping (8.4), expected vs sample updates
+(8.5), trajectory sampling (8.6) and decision-time planning / MCTS (8.8–8.11) are not covered.
 
 ## Licence
 
