@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCKING_MAZE, DYNA_MAZE, SHORTCUT_MAZE, cellKey, shortestPathLength } from './maze';
+import {
+  BLOCKING_MAZE,
+  DYNA_MAZE,
+  NUM_ACTIONS,
+  SHORTCUT_MAZE,
+  cellKey,
+  shortestPathLength,
+  type MazeLayout,
+} from './maze';
 import { seededRng } from './random';
 import {
   CHANGING_MAZE_CONFIG,
@@ -11,6 +19,7 @@ import {
   runDynaAveraged,
   runDynaEpisodes,
   stateActionKey,
+  type DynaConfig,
 } from './dyna';
 
 const config = { ...DEFAULT_DYNA_CONFIG, planningSteps: 0 };
@@ -126,6 +135,43 @@ describe('dynaStep', () => {
     }
   });
 
+  /**
+   * Hand-built draws instead of an rng, so the action taken is known: `explore` below epsilon
+   * forces exploration, and 0.3 * NUM_ACTIONS floors to 1, which is "right". From the start cell
+   * (2,0) that lands on (2,1) — not a wall — so the transition the agent really took is
+   * distinguishable from a seeded self-loop, which a blocked action would not have been.
+   */
+  const rightFromStart = { explore: 0, exploreAction: 0.3, tieBreak: 0, planning: [] };
+  const takenKey = stateActionKey(2, 0, 1);
+
+  it('seeds every untried action of a visited state as a self-loop when kappa > 0', () => {
+    // This is the whole reason Dyna-Q+ can be curious about somewhere it has never been: an action
+    // that is absent from the model can never be drawn by planning, so it can never collect the
+    // kappa*sqrt(tau) staleness bonus. Without this branch the bonus only ever re-checks
+    // transitions the agent had already taken, and Example 8.3's shortcut stays invisible.
+    const plus = { ...CHANGING_MAZE_CONFIG, kappa: DYNA_PLUS_KAPPA, planningSteps: 0 };
+    const { state } = dynaStep(createDynaState(DYNA_MAZE, plus), DYNA_MAZE, plus, rightFromStart);
+
+    expect(state.model.size).toBe(NUM_ACTIONS);
+    expect(state.model.get(takenKey)).toEqual({ reward: 0, nextR: 2, nextC: 1 });
+    for (const a of [0, 2, 3]) {
+      expect(state.model.get(stateActionKey(2, 0, a)), `action ${a}`).toEqual({
+        reward: 0,
+        nextR: 2,
+        nextC: 0,
+      });
+    }
+    // Only the real transition may be marked as tried. If seeding also stamped lastTried, tau
+    // would start at 0 for the seeded entries and they would earn no bonus at all.
+    expect([...state.lastTried.keys()]).toEqual([takenKey]);
+  });
+
+  it('records only the action it actually took when kappa is 0', () => {
+    const plain = { ...CHANGING_MAZE_CONFIG, kappa: 0, planningSteps: 0 };
+    const { state } = dynaStep(createDynaState(DYNA_MAZE, plain), DYNA_MAZE, plain, rightFromStart);
+    expect([...state.model.keys()]).toEqual([takenKey]);
+  });
+
   it('does no planning when planningSteps is 0', () => {
     const rng = seededRng(8);
     let state = createDynaState(DYNA_MAZE, config);
@@ -237,28 +283,37 @@ describe('Figure 8.2 — planning buys sample efficiency', () => {
   });
 });
 
-/** Run a fixed number of environment steps and report the final agent state. */
-function runSteps(
-  layout: typeof SHORTCUT_MAZE,
-  config: typeof DEFAULT_DYNA_CONFIG,
-  totalSteps: number,
-  seed: number
-) {
+
+/**
+ * Run one changing-maze scenario to its cap, splitting cumulative reward at the step the walls
+ * move. Everything interesting about Examples 8.2 and 8.3 is in `post`: `pre` is reward earned on a
+ * maze that no longer exists, so an assertion on the total alone can pass on pre-switch reward
+ * while the agent never once reaches the goal after the change.
+ */
+function runScenario(layout: MazeLayout, config: DynaConfig, seed: number) {
+  const totalSteps = layout.runCap!;
+  const switchAt = layout.switchAtStep!;
   const rng = seededRng(seed);
   let state = createDynaState(layout, config);
+  let rewardAtSwitch = 0;
+
   for (let i = 0; i < totalSteps; i++) {
+    if (i === switchAt) rewardAtSwitch = state.cumulativeReward;
     state = dynaStep(state, layout, config, drawDyna(config, rng)).state;
   }
-  return state;
+
+  return {
+    pre: rewardAtSwitch,
+    post: state.cumulativeReward - rewardAtSwitch,
+    total: state.cumulativeReward,
+    state,
+  };
 }
 
 /**
- * Has the agent ever set foot on the newly-opened cell (3,8)? This checks discovery, not that the
- * greedy policy routes through it: an entry lands here either because a real move stepped into
- * that cell, or because Dyna-Q+ seeded a self-loop there on a visit. For Example 8.3, discovery is
- * exactly the interesting claim — the staleness bonus is what drags Dyna-Q+ back to re-check a
- * long-unvisited region, while plain Dyna-Q, having already converged on the old route, has no
- * reason to look there at all.
+ * Has the agent ever set foot on the newly-opened cell (3,8)? An entry lands here either because a
+ * real move stepped into that cell, or because Dyna-Q+ seeded a self-loop there on a visit. This
+ * checks discovery, not that the greedy policy routes through it.
  */
 function hasDiscoveredShortcut(state: ReturnType<typeof createDynaState>): boolean {
   for (const entry of state.model.values()) {
@@ -267,49 +322,100 @@ function hasDiscoveredShortcut(state: ReturnType<typeof createDynaState>): boole
   return false;
 }
 
-describe('Dyna-Q+ on the shortcut maze (Example 8.3)', () => {
-  const steps = SHORTCUT_MAZE.runCap!;
-  const base = CHANGING_MAZE_CONFIG;
+/**
+ * Examples 8.2 and 8.3 — Figures 8.4 and 8.5.
+ *
+ * Run exactly as Lab 2 (src/components/ModelIsWrong.tsx) runs them: the same two layouts, the same
+ * `runCap` off the layout, the same CHANGING_MAZE_CONFIG, and kappa 0 vs DYNA_PLUS_KAPPA. Sharing
+ * those inputs is the point — the lab plots cumulative reward and tells the learner Dyna-Q+ ends
+ * above Dyna-Q, so that exact comparison is what has to be asserted, or the lab and the tests can
+ * quietly stop agreeing.
+ */
+const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
-  it('uses a planning-step count that has actually been validated', () => {
-    expect(CHANGING_MAZE_CONFIG.planningSteps).toBeGreaterThan(0);
+function compareAgents(layout: MazeLayout) {
+  const plain = SEEDS.map(s => runScenario(layout, { ...CHANGING_MAZE_CONFIG, kappa: 0 }, s));
+  const plus = SEEDS.map(s =>
+    runScenario(layout, { ...CHANGING_MAZE_CONFIG, kappa: DYNA_PLUS_KAPPA }, s)
+  );
+  return {
+    plain,
+    plus,
+    aheadOnTotal: SEEDS.filter((_, i) => plus[i].total > plain[i].total).length,
+    aheadAfterSwitch: SEEDS.filter((_, i) => plus[i].post > plain[i].post).length,
+  };
+}
+
+// Ten seeds each: enough for the majorities below to be stable, cheap enough to run on every push.
+const blocking = compareAgents(BLOCKING_MAZE);
+const shortcut = compareAgents(SHORTCUT_MAZE);
+
+describe('Figures 8.4 and 8.5 — Dyna-Q+ ends ahead once the maze changes', () => {
+  // Thresholds are set from the per-seed rate measured over 80 independent seeds at these
+  // parameters, not from the ten below: shortcut 80/80, blocking 73/80. They are deliberately
+  // looser than the 10/10 both scenarios actually score here, so a legitimate refactor that shifts
+  // the trajectories slightly does not fail, while a regression that costs Dyna-Q+ its advantage
+  // does. This is the assertion the lab's chart makes on screen.
+  it('Dyna-Q+ ends ahead on cumulative reward on the shortcut maze', () => {
+    expect(shortcut.aheadOnTotal, 'seeds where Dyna-Q+ finishes ahead').toBeGreaterThanOrEqual(9);
+    expect(mean(shortcut.plus.map(r => r.total))).toBeGreaterThan(
+      mean(shortcut.plain.map(r => r.total))
+    );
   });
 
-  it('Dyna-Q+ discovers the shortcut', () => {
-    // Try a few seeds: this is a stochastic claim, not a deterministic one.
-    const found = [1, 2, 3, 4, 5].filter(seed =>
-      hasDiscoveredShortcut(runSteps(SHORTCUT_MAZE, { ...base, kappa: DYNA_PLUS_KAPPA }, steps, seed))
+  it('Dyna-Q+ ends ahead on cumulative reward on the blocking maze', () => {
+    expect(blocking.aheadOnTotal, 'seeds where Dyna-Q+ finishes ahead').toBeGreaterThanOrEqual(7);
+    expect(mean(blocking.plus.map(r => r.total))).toBeGreaterThan(
+      mean(blocking.plain.map(r => r.total))
     );
-    expect(found.length, 'Dyna-Q+ should find the shortcut on most seeds').toBeGreaterThanOrEqual(3);
   });
 
-  it('plain Dyna-Q mostly does not', () => {
-    const found = [1, 2, 3, 4, 5].filter(seed =>
-      hasDiscoveredShortcut(runSteps(SHORTCUT_MAZE, { ...base, kappa: 0 }, steps, seed))
-    );
-    expect(found.length, 'plain Dyna-Q should rarely find it').toBeLessThan(3);
+  it('the advantage is earned after the switch, not before it', () => {
+    // The lesson is about a stale model, so the separation has to come from the post-switch half.
+    // On the shortcut maze plain Dyna-Q keeps walking the old 16-step route at a near-constant rate
+    // while Dyna-Q+ re-routes through the 10-step opening, so Dyna-Q+ earns strictly more after the
+    // switch on every seed measured (79 of 80).
+    expect(shortcut.aheadAfterSwitch).toBeGreaterThanOrEqual(9);
+    expect(blocking.aheadAfterSwitch).toBeGreaterThanOrEqual(6);
   });
 });
 
-describe('Dyna-Q+ on the blocking maze (Example 8.2)', () => {
-  it('both agents keep earning after the walls move, Dyna-Q+ more', () => {
-    const steps = BLOCKING_MAZE.runCap!;
-    const base = CHANGING_MAZE_CONFIG;
+describe('Example 8.2 — recovering from a blocked path', () => {
+  const plainPost = blocking.plain.map(r => r.post);
+  const plusPost = blocking.plus.map(r => r.post);
 
-    const rewardFor = (kappa: number) =>
-      [1, 2, 3].reduce(
-        (sum, seed) =>
-          sum + runSteps(BLOCKING_MAZE, { ...base, kappa }, steps, seed).cumulativeReward,
-        0
-      ) / 3;
+  it('Dyna-Q+ reaches the goal again on every seed after the walls move', () => {
+    // Measured post-switch reward is 77-85 per seed here, and never below 67 over 80 seeds. The
+    // threshold is well under that: what is being asserted is "it found a new route and kept using
+    // it", not a particular count.
+    for (const [i, post] of plusPost.entries()) {
+      expect(post, `seed ${SEEDS[i]} post-switch reward`).toBeGreaterThan(40);
+    }
+  });
 
-    const plain = rewardFor(0);
-    const plus = rewardFor(DYNA_PLUS_KAPPA);
+  it('plain Dyna-Q often does not recover at all', () => {
+    // This is the honest version of an assertion that used to read `expect(plain).toBeGreaterThan(0)`
+    // on the *total*, commented "both must recover — a blocked path is learnable either way". It is
+    // not learnable either way inside the cap: the total was satisfied entirely by reward earned
+    // before the switch, and split at the switch, 6 of these 10 seeds leave plain Dyna-Q with 4 or
+    // less. Its model says the old gap is still open and nothing but epsilon-greedy luck sends it
+    // anywhere else, so it can spend the rest of the run bouncing off a wall.
+    const stuck = plainPost.filter(post => post < 10).length;
+    expect(stuck, 'seeds where plain Dyna-Q earns almost nothing post-switch').toBeGreaterThanOrEqual(4);
+    expect(plusPost.filter(post => post < 10)).toHaveLength(0);
+    expect(mean(plusPost)).toBeGreaterThan(mean(plainPost) * 1.5);
+  });
+});
 
-    // Both must recover — a blocked path is learnable either way.
-    expect(plain).toBeGreaterThan(0);
-    expect(plus).toBeGreaterThan(0);
-    // And the exploration bonus should not hurt.
-    expect(plus).toBeGreaterThanOrEqual(plain * 0.9);
+describe('Example 8.3 — Dyna-Q+ goes back to look', () => {
+  it('Dyna-Q+ discovers the newly-opened cell', () => {
+    const found = shortcut.plus.filter(r => hasDiscoveredShortcut(r.state)).length;
+    expect(found, 'Dyna-Q+ should find the shortcut on nearly every seed').toBeGreaterThanOrEqual(8);
+  });
+
+  it('plain Dyna-Q mostly does not', () => {
+    // Its model says there is a wall there, so it has no reason to look. Measured: 1 of 10.
+    const found = shortcut.plain.filter(r => hasDiscoveredShortcut(r.state)).length;
+    expect(found, 'plain Dyna-Q should rarely find it').toBeLessThanOrEqual(3);
   });
 });
