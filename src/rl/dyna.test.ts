@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   BLOCKING_MAZE,
   DYNA_MAZE,
@@ -259,9 +259,17 @@ describe('Figure 8.2 — planning buys sample efficiency', () => {
       RUNS
     ).stepsPerEpisode;
 
-  const n0 = curve(0);
-  const n5 = curve(5);
-  const n50 = curve(50);
+  // Computed in beforeAll, not at describe-body scope: the latter runs during collection, so every
+  // filtered `-t` run of an unrelated test in this file — and every test file's "import" timing —
+  // would pay for these three full runDynaAveraged calls whether or not this describe's tests ran.
+  let n0: number[];
+  let n5: number[];
+  let n50: number[];
+  beforeAll(() => {
+    n0 = curve(0);
+    n5 = curve(5);
+    n50 = curve(50);
+  });
 
   it('more planning means fewer steps per episode, over the whole run', () => {
     expect(mean(n5)).toBeLessThan(mean(n0));
@@ -346,9 +354,40 @@ function compareAgents(layout: MazeLayout) {
   };
 }
 
-// Ten seeds each: enough for the majorities below to be stable, cheap enough to run on every push.
-const blocking = compareAgents(BLOCKING_MAZE);
-const shortcut = compareAgents(SHORTCUT_MAZE);
+/**
+ * Ten seeds each: enough for the majorities below to be stable, cheap enough to run on every push —
+ * but still 40 full scenario runs (2 mazes x 2 agents x 10 seeds, the shortcut maze's runCap of 6000
+ * alone taking a few seconds), so this is memoised rather than run at describe-body scope. Describe
+ * bodies execute during collection, before any test is selected to run, so module-scope work there
+ * is paid by every filtered `-t` run of an unrelated test in this file, and a throw there surfaces
+ * as a collection error rather than a test failure.
+ *
+ * A plain memoize-on-first-call, invoked from inside whichever `it` runs first, was tried and
+ * rejected: it works, but it makes the *first* test to touch blocking/shortcut silently inherit the
+ * full computation cost, which is enough to blow past Vitest's default 5s per-test timeout on the
+ * shortcut maze alone. Pre-warming both in a file-level `beforeAll` (outside every describe, so it
+ * runs once for the whole file, before any of these three describes' tests) puts the cost under the
+ * much larger default hook timeout instead, and every test below reads an already-computed value.
+ */
+function memoize<T>(compute: () => T): () => T {
+  let value: T | undefined;
+  let computed = false;
+  return () => {
+    if (!computed) {
+      value = compute();
+      computed = true;
+    }
+    return value!;
+  };
+}
+
+const getBlocking = memoize(() => compareAgents(BLOCKING_MAZE));
+const getShortcut = memoize(() => compareAgents(SHORTCUT_MAZE));
+
+beforeAll(() => {
+  getBlocking();
+  getShortcut();
+}, 20_000);
 
 describe('Figures 8.4 and 8.5 — Dyna-Q+ ends ahead once the maze changes', () => {
   // Thresholds are set from the per-seed rate measured over 80 independent seeds at these
@@ -357,6 +396,7 @@ describe('Figures 8.4 and 8.5 — Dyna-Q+ ends ahead once the maze changes', () 
   // the trajectories slightly does not fail, while a regression that costs Dyna-Q+ its advantage
   // does. This is the assertion the lab's chart makes on screen.
   it('Dyna-Q+ ends ahead on cumulative reward on the shortcut maze', () => {
+    const shortcut = getShortcut();
     expect(shortcut.aheadOnTotal, 'seeds where Dyna-Q+ finishes ahead').toBeGreaterThanOrEqual(9);
     expect(mean(shortcut.plus.map(r => r.total))).toBeGreaterThan(
       mean(shortcut.plain.map(r => r.total))
@@ -364,6 +404,7 @@ describe('Figures 8.4 and 8.5 — Dyna-Q+ ends ahead once the maze changes', () 
   });
 
   it('Dyna-Q+ ends ahead on cumulative reward on the blocking maze', () => {
+    const blocking = getBlocking();
     expect(blocking.aheadOnTotal, 'seeds where Dyna-Q+ finishes ahead').toBeGreaterThanOrEqual(7);
     expect(mean(blocking.plus.map(r => r.total))).toBeGreaterThan(
       mean(blocking.plain.map(r => r.total))
@@ -375,17 +416,15 @@ describe('Figures 8.4 and 8.5 — Dyna-Q+ ends ahead once the maze changes', () 
     // On the shortcut maze plain Dyna-Q keeps walking the old 16-step route at a near-constant rate
     // while Dyna-Q+ re-routes through the 10-step opening, so Dyna-Q+ earns strictly more after the
     // switch on every seed measured (79 of 80).
-    expect(shortcut.aheadAfterSwitch).toBeGreaterThanOrEqual(9);
-    expect(blocking.aheadAfterSwitch).toBeGreaterThanOrEqual(6);
+    expect(getShortcut().aheadAfterSwitch).toBeGreaterThanOrEqual(9);
+    expect(getBlocking().aheadAfterSwitch).toBeGreaterThanOrEqual(6);
   });
 });
 
 describe('Example 8.2 — recovering from a blocked path', () => {
-  const plainPost = blocking.plain.map(r => r.post);
-  const plusPost = blocking.plus.map(r => r.post);
-
   it('Dyna-Q+ reaches the goal again on every seed after the walls move', () => {
-    // Measured post-switch reward is 77-85 per seed here, and never below 67 over 80 seeds. The
+    const plusPost = getBlocking().plus.map(r => r.post);
+    // Measured post-switch reward is 77-85 per seed here, and never below 72 over 80 seeds. The
     // threshold is well under that: what is being asserted is "it found a new route and kept using
     // it", not a particular count.
     for (const [i, post] of plusPost.entries()) {
@@ -393,29 +432,39 @@ describe('Example 8.2 — recovering from a blocked path', () => {
     }
   });
 
-  it('plain Dyna-Q often does not recover at all', () => {
+  it('Dyna-Q+ recovers far more post-switch reward than plain Dyna-Q', () => {
+    const blocking = getBlocking();
+    const plainPost = blocking.plain.map(r => r.post);
+    const plusPost = blocking.plus.map(r => r.post);
     // This is the honest version of an assertion that used to read `expect(plain).toBeGreaterThan(0)`
     // on the *total*, commented "both must recover — a blocked path is learnable either way". It is
     // not learnable either way inside the cap: the total was satisfied entirely by reward earned
-    // before the switch, and split at the switch, 6 of these 10 seeds leave plain Dyna-Q with 4 or
-    // less. Its model says the old gap is still open and nothing but epsilon-greedy luck sends it
-    // anywhere else, so it can spend the rest of the run bouncing off a wall.
-    const stuck = plainPost.filter(post => post < 10).length;
-    expect(stuck, 'seeds where plain Dyna-Q earns almost nothing post-switch').toBeGreaterThanOrEqual(4);
+    // before the switch, and split at the switch, plain Dyna-Q is often left with almost nothing —
+    // measured post-switch: 0, 1, 1, 83, 56, 1, 85, 4, 91, 21 (5 of these 10 seeds at 4 or less). Its
+    // model says the old gap is still open and nothing but epsilon-greedy luck sends it anywhere
+    // else, so it can spend the rest of the run bouncing off a wall.
+    //
+    // That exact count is a property of today's ten seeds, not of the algorithm, so it is not what
+    // gets asserted: an unrelated improvement to exploration could shrink or grow it without anything
+    // being broken. What Example 8.2 actually claims — and what must hold for any reasonable set of
+    // seeds — is the *contrast*: Dyna-Q+'s exploration bonus lets it recover substantially more
+    // reward than plain Dyna-Q does. Measured mean ratio here is ~2.3x; the threshold below is set
+    // well under that, but high enough that disabling the kappa*sqrt(tau) bonus in dynaStep (which
+    // drops the ratio to ~1.8x) turns this assertion red.
     expect(plusPost.filter(post => post < 10)).toHaveLength(0);
-    expect(mean(plusPost)).toBeGreaterThan(mean(plainPost) * 1.5);
+    expect(mean(plusPost)).toBeGreaterThan(mean(plainPost) * 2);
   });
 });
 
 describe('Example 8.3 — Dyna-Q+ goes back to look', () => {
   it('Dyna-Q+ discovers the newly-opened cell', () => {
-    const found = shortcut.plus.filter(r => hasDiscoveredShortcut(r.state)).length;
+    const found = getShortcut().plus.filter(r => hasDiscoveredShortcut(r.state)).length;
     expect(found, 'Dyna-Q+ should find the shortcut on nearly every seed').toBeGreaterThanOrEqual(8);
   });
 
   it('plain Dyna-Q mostly does not', () => {
     // Its model says there is a wall there, so it has no reason to look. Measured: 1 of 10.
-    const found = shortcut.plain.filter(r => hasDiscoveredShortcut(r.state)).length;
+    const found = getShortcut().plain.filter(r => hasDiscoveredShortcut(r.state)).length;
     expect(found, 'plain Dyna-Q should rarely find it').toBeLessThanOrEqual(3);
   });
 });
