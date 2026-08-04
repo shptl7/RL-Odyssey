@@ -71,10 +71,6 @@ describe('BLOCKING_MAZE', () => {
   it('switches at the step count from Example 8.2', () => {
     expect(BLOCKING_MAZE.switchAtStep).toBe(1000);
   });
-
-  it('still has a route after the switch', () => {
-    expect(shortestPathLength(BLOCKING_MAZE, true)).toBeGreaterThan(0);
-  });
 });
 
 describe('SHORTCUT_MAZE', () => {

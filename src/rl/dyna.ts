@@ -315,7 +315,14 @@ export function dynaStep(
   };
 }
 
-/** Run whole episodes, returning the steps each took. Used by the Figure 8.2 chart. */
+/**
+ * Run whole episodes, returning the steps each took. Used by the Figure 8.2 chart.
+ *
+ * With a `maxStepsPerEpisode` tight enough for the guard to fire, `episodes` counts loop
+ * iterations, not completed episodes: one long episode that gets chunked by the guard spans
+ * several entries in the returned array before it actually finishes, each holding the steps taken
+ * in that chunk rather than the episode's eventual total. See the comment in the loop below.
+ */
 export function runDynaEpisodes(
   layout: MazeLayout,
   config: DynaConfig,
