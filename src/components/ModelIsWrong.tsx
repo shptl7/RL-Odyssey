@@ -257,10 +257,12 @@ export default function ModelIsWrong() {
           title={
             switchLocked
               ? `Available from step ${switchUnlocksAt}, once both agents have settled on the current route.`
-              : 'Move the walls at the current step instead of waiting.'
+              : afterSwitch
+                ? `The walls already moved at step ${switchStep}.`
+                : 'Move the walls at the current step instead of waiting.'
           }
-          className={`px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors cursor-pointer ${
-            switchGateClosed ? 'opacity-40 cursor-not-allowed' : ''
+          className={`px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors ${
+            switchGateClosed ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
           }`}
         >
           Change the walls now
@@ -277,9 +279,11 @@ export default function ModelIsWrong() {
         </div>
       </div>
 
-      {/* What the agents are running, and when the manual switch becomes meaningful. Also the
-          screen-reader-reachable explanation for the gated button above (aria-describedby). */}
-      <p id="wall-switch-explanation" className="text-xs text-slate-500 leading-relaxed">
+      {/* What the agents are running, and when the manual switch becomes meaningful. The inner
+          span is the screen-reader-reachable explanation for the gated button above
+          (aria-describedby) — scoped to just that sentence, not the whole paragraph, so a screen
+          reader reaches the gate explanation directly instead of the parameter readout first. */}
+      <p className="text-xs text-slate-500 leading-relaxed">
         <span className="font-mono text-slate-400">
           n = {config.planningSteps} · α = {config.alpha} · ε = {config.epsilon} · κ ={' '}
           {DYNA_PLUS_KAPPA} for Dyna-Q+, 0 for Dyna-Q
@@ -290,21 +294,23 @@ export default function ModelIsWrong() {
         deterministic, so α = 1 is the right step size for a one-step backup.{' '}
         {/* Deliberately not the words "walls changed" — that phrase belongs to the status readout
             above, and duplicating it would make it ambiguous to look up. */}
-        {afterSwitch ? (
-          <>The walls moved at step {switchStep}; everything after that is relearning.</>
-        ) : switchLocked ? (
-          <>
-            The walls change on their own at step {switchStep}, and can be moved by hand from step{' '}
-            {switchUnlocksAt}. Not before: the point of these examples is that the model has gone
-            stale, so both agents need time to commit to the current route first — change the walls
-            while they are still exploring and the bonus is pure overhead.
-          </>
-        ) : (
-          <>
-            The walls change on their own at step {switchStep}. Both agents have settled, so moving
-            them now is the interesting experiment.
-          </>
-        )}
+        <span id="wall-switch-explanation">
+          {afterSwitch ? (
+            <>The walls moved at step {switchStep}; everything after that is relearning.</>
+          ) : switchLocked ? (
+            <>
+              The walls change on their own at step {switchStep}, and can be moved by hand from
+              step {switchUnlocksAt}. Not before: the point of these examples is that the model
+              has gone stale, so both agents need time to commit to the current route first —
+              change the walls while they are still exploring and the bonus is pure overhead.
+            </>
+          ) : (
+            <>
+              The walls change on their own at step {switchStep}. Both agents have settled, so
+              moving them now is the interesting experiment.
+            </>
+          )}
+        </span>
       </p>
 
       {/* Two agents. Stacks on narrow screens. */}
