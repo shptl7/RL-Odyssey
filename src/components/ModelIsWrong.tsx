@@ -64,9 +64,33 @@ const AGENTS = [
 export default function ModelIsWrong() {
   const [scenario, setScenario] = useState<Scenario>('shortcut');
   const [isRunning, setIsRunning] = useState(false);
-  const [forcedSwitch, setForcedSwitch] = useState(false);
+  // The step count at which "Change the walls now" was clicked, or null if the switch hasn't
+  // been forced. This is a step count, not a boolean, so it can be spliced straight into a
+  // layout's `switchAtStep` below — see `layout` for why that matters.
+  const [forcedSwitchStep, setForcedSwitchStep] = useState<number | null>(null);
 
-  const { layout, cap, blurb } = SCENARIOS[scenario];
+  const { layout: scenarioLayout, cap, blurb } = SCENARIOS[scenario];
+
+  // One source of truth for the maze phase. `dynaStep` derives its own `afterSwitch` flag from
+  // `state.steps >= layout.switchAtStep` (dyna.ts) — it has no other way to know the walls
+  // changed. Forcing the switch early used to only repaint the maze and update the caption while
+  // the agents kept simulating against the *original* switchAtStep, so they'd walk straight
+  // through cells drawn as walls (or into ones drawn open that were still blocked) until real
+  // steps caught up to the book's step count. Rather than teach dynaStep a second way to be told
+  // "switched", forcing the switch just moves the threshold itself to the step it was clicked at,
+  // so every consumer — dynaStep, activeWalls/isWall, the canvas draw, the caption, the reference
+  // line, the aria-labels — reads the same `switchAtStep` and can never disagree.
+  //
+  // Both agents share one step counter by construction: `step()` below advances every agent by
+  // exactly one real environment step per tick, so states[0].steps and states[1].steps are always
+  // equal. `steps` (states[0].steps, defined further down) is used as "the" counter for the click.
+  const layout = useMemo(
+    () =>
+      forcedSwitchStep === null
+        ? scenarioLayout
+        : { ...scenarioLayout, switchAtStep: forcedSwitchStep },
+    [scenarioLayout, forcedSwitchStep]
+  );
 
   const configs = useMemo(
     () =>
@@ -81,12 +105,15 @@ export default function ModelIsWrong() {
     []
   );
 
+  // Takes the layout explicitly rather than closing over `layout` above: resets must build fresh
+  // states against the scenario's *unforced* layout, and at the moment reset() runs, `layout`
+  // still reflects the forced switch from the render that is about to be superseded.
   const makeStates = useCallback(
-    () => configs.map(c => createDynaState(layout, c.config)),
-    [configs, layout]
+    (l: MazeLayout) => configs.map(c => createDynaState(l, c.config)),
+    [configs]
   );
 
-  const [states, setStates] = useState<DynaState[]>(makeStates);
+  const [states, setStates] = useState<DynaState[]>(() => makeStates(scenarioLayout));
   const [rewardHistory, setRewardHistory] = useState<number[][]>(() => configs.map(() => [0]));
 
   const statesRef = useRef(states);
@@ -99,21 +126,21 @@ export default function ModelIsWrong() {
 
   const reset = useCallback(() => {
     setIsRunning(false);
-    setForcedSwitch(false);
-    const fresh = makeStates();
+    setForcedSwitchStep(null);
+    const fresh = makeStates(scenarioLayout);
     const freshHistory = configs.map(() => [0]);
     statesRef.current = fresh;
     historyRef.current = freshHistory;
     setStates(fresh);
     setRewardHistory(freshHistory);
-  }, [configs, makeStates]);
+  }, [configs, makeStates, scenarioLayout]);
 
   // Switching scenario is a change of environment, so start over — from the handler, not an
   // effect, so state is never written from inside one.
   const changeScenario = (next: Scenario) => {
     setScenario(next);
     setIsRunning(false);
-    setForcedSwitch(false);
+    setForcedSwitchStep(null);
     const fresh = SCENARIOS[next].layout;
     const freshStates = configs.map(c => createDynaState(fresh, c.config));
     const freshHistory = configs.map(() => [0]);
@@ -144,15 +171,15 @@ export default function ModelIsWrong() {
   // 16ms (measured): the brief called for 8ms, but that is paced for dynaStep's own cost, which
   // is negligible (~0.07ms per agent-pair even at n=35 — see task-6-report.md). The actual per-
   // tick cost here is two React state updates plus three canvas repaints (two mazes, one chart
-  // whose series grows every tick), and 8ms gave the run loop no headroom against that before the
-  // "walls change" dashed line and its label started visibly tearing during a run. 16ms keeps the
-  // same wall-clock pacing as DynaMaze's single-agent loop while leaving each tick's paint work a
-  // full frame to land in.
+  // whose series grows every tick). At 8ms a real-browser measurement showed the run loop
+  // sustaining only ~94 steps/sec against a nominal 125/sec, and the "walls change" dashed line
+  // and its label visibly tore during a run; at 16ms it sustained ~59 of a nominal 62.5/sec, with
+  // no visible tearing, so 16ms is what shipped.
   useRunLoop(isRunning && states[0].steps < cap, 16, step);
 
   const steps = states[0].steps;
   const switchStep = layout.switchAtStep ?? 0;
-  const afterSwitch = forcedSwitch || steps >= switchStep;
+  const afterSwitch = steps >= switchStep;
 
   const chartRef = useCanvas((ctx, size) => {
     drawBackground(ctx, size);
@@ -211,7 +238,7 @@ export default function ModelIsWrong() {
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
         <button
-          onClick={() => setForcedSwitch(true)}
+          onClick={() => setForcedSwitchStep(steps)}
           disabled={afterSwitch}
           className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
         >
