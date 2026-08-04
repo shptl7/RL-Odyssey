@@ -42,20 +42,30 @@ const CURVES = [
 ];
 
 /**
- * The planning flash's opacity. The maze has 47 non-wall cells, and at n = 50 — the slider's
+ * The planning flash's colour. The maze has 47 non-wall cells, and at n = 50 — the slider's
  * maximum, one of the three curves above, and a value the caption below tells the learner to try —
  * up to 50 of them get a backup every step. A constant-alpha highlight then saturates into a
  * uniform wash exactly where the flash should be most informative. Dimming in proportion to how
  * many cells lit up this step keeps it legible across the whole slider range: full brightness up
  * to about n = 5, tapering down but never fading below the ambient "model knows this cell" tint
- * (alpha 0x1f below), so the flash still reads as *brighter* than that baseline even at n = 50.
+ * (alpha 0x1f, orange, below).
+ *
+ * Alpha alone was not enough of a floor: sampled real canvas pixels, a 0.20 floor against the
+ * tint's 0.1216 (both the same orange) gave flash RGB (60,39,28) against tint RGB (42,29,25) at
+ * n = 50 — a luma ratio of only ~1.36:1, so the maze read as one muted field rather than a tint
+ * plus a brighter flash. The flash is now a different hue (amber, already this app's colour for
+ * "something changed just now" — see the walls-change marker in ModelIsWrong.tsx) as well as a
+ * higher floor: sampled again at the same n = 50, flash RGB (89,69,26) against the same tint is a
+ * ~2.16:1 luma ratio, and n = 5's full-brightness flash (unchanged at alpha 0.4, just re-hued) came
+ * out RGB (107,83,26) — still clearly warm, not garish. The two now read as visually distinct
+ * fills, not just two brightnesses of the same colour, across the whole slider range.
  */
 function planningHighlightColor(count: number): string {
-  const alpha = Math.min(0.4, Math.max(0.2, 2 / count));
+  const alpha = Math.min(0.4, Math.max(0.32, 2 / count));
   const byte = Math.round(alpha * 255)
     .toString(16)
     .padStart(2, '0');
-  return `#fb923c${byte}`;
+  return `#fbbf24${byte}`;
 }
 
 type CurveResult = (typeof CURVES)[number] & { data: number[] };
