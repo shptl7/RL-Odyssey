@@ -1,6 +1,8 @@
 import { Suspense, lazy, useState, useEffect } from 'react';
 import { modules } from '../data/curriculum';
+import { theoryFor } from '../data/theory';
 import MathBlock from './MathBlock';
+import TheoryNarrative from './TheoryNarrative';
 import { useProgress } from '../hooks/progressContext';
 import { useDialog } from '../hooks/useDialog';
 
@@ -91,6 +93,8 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
   const [activeTab, setActiveTab] = useState<'learn' | 'practice'>('learn');
   const { isModuleComplete, toggleModuleComplete, setLastVisited } = useProgress();
   const dialogRef = useDialog<HTMLDivElement>(onClose);
+  // Chapters ship one at a time; a module with no narrative registered renders as it always did.
+  const theorySections = theoryFor(moduleId);
 
   // Mark as visited - must be in useEffect to avoid render loop
   useEffect(() => {
@@ -184,6 +188,10 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
                 </div>
               </div>
             </div>
+
+            {theorySections && (
+              <TheoryNarrative sections={theorySections} accent={mod.colorAccent} />
+            )}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
               {/* Concepts */}
