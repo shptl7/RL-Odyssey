@@ -50,6 +50,25 @@ body {
   overflow-x: hidden;
 }
 
+@layer base {
+  /**
+   * Chrome's default `outline: auto` derives its colour from the element's text colour, which on a
+   * near-black background is a problem: measured on real Tab stops, the skip link and the brand
+   * button got rgb(16, 16, 16) against this #0a0a0f body — a ring that technically exists and
+   * cannot be seen. Nav buttons, with lighter text, got rgb(144, 161, 185) and were fine. So the
+   * indicator was present but its visibility depended on each element's text colour.
+   *
+   * Pinning an explicit colour removes that dependency. This sits in `base` on purpose: Tailwind's
+   * utilities layer comes afterwards and still wins, so the handful of places that deliberately opt
+   * out — the dialog wrappers, which are focused programmatically and would otherwise draw a ring
+   * around the entire overlay — keep behaving as they did.
+   */
+  :focus-visible {
+    outline: 2px solid var(--color-accent-cyan);
+    outline-offset: 2px;
+  }
+}
+
 * {
   scrollbar-width: thin;
   scrollbar-color: #2e2e52 transparent;

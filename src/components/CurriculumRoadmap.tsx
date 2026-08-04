@@ -103,7 +103,10 @@ export default function CurriculumRoadmap({ onSelectModule, onOpenCheatSheet }: 
                     <h3 className="text-lg font-bold text-white">
                       <button
                         onClick={() => onSelectModule(mod.id)}
-                        className="text-left cursor-pointer after:absolute after:inset-0 after:rounded-2xl focus:outline-none"
+                        /* The stretched ::after is what the pointer hits, so the focus ring goes
+                           there too — a ring around the title alone would not show which card is
+                           selected. Suppressing the button's own outline avoids drawing both. */
+                        className="text-left cursor-pointer after:absolute after:inset-0 after:rounded-2xl focus:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent-cyan"
                       >
                         {mod.title}
                         <span className="sr-only"> — open module</span>

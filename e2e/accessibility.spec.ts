@@ -60,3 +60,63 @@ test('decorative hero canvas is hidden from assistive tech', async ({ page }) =>
   await page.goto('/');
   await expect(page.locator('section canvas').first()).toHaveAttribute('aria-hidden', 'true');
 });
+
+test('keyboard focus is visible against the dark background', async ({ page }) => {
+  /**
+   * Chrome's default `outline: auto` takes its colour from the element's text colour, so before the
+   * explicit rule in index.css the ring on dark-text controls resolved to rgb(16, 16, 16) against a
+   * #0a0a0f body — present, and invisible. This walks real Tab stops and requires each ring to be
+   * the pinned accent colour rather than whatever the text happens to be.
+   *
+   * The waits matter: Tailwind v4's `transition-colors` includes outline-color, so an immediate read
+   * catches the interpolation from currentColor rather than the settled value.
+   */
+  await page.goto('/');
+
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(250);
+
+    const ring = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      if (!el || el === document.body) return null;
+      const style = getComputedStyle(el);
+      return {
+        label: (el.textContent ?? '').trim().slice(0, 40),
+        color: style.outlineColor,
+        width: parseFloat(style.outlineWidth),
+      };
+    });
+
+    expect(ring, `tab stop ${i + 1} focused nothing`).not.toBeNull();
+    expect(ring!.width, `${ring!.label}: ring too thin`).toBeGreaterThanOrEqual(2);
+    expect(ring!.color, `${ring!.label}: ring is not the pinned accent colour`).toBe(
+      'rgb(0, 212, 255)'
+    );
+  }
+});
+
+test('the stretched roadmap card outlines the card, not just its title', async ({ page }) => {
+  // The card's only interactive element is the title button, with a stretched ::after covering the
+  // whole card. A ring on the title alone would not show which card is selected, so the button
+  // suppresses its own outline and the overlay carries it.
+  await page.goto('/');
+
+  const ring = await page.evaluate(() => {
+    const button = [...document.querySelectorAll('h3 button')].find(b =>
+      b.textContent?.includes('Multi-Armed')
+    ) as HTMLElement | undefined;
+    if (!button) return null;
+    button.focus();
+    return {
+      self: getComputedStyle(button).outlineStyle,
+      overlayWidth: parseFloat(getComputedStyle(button, '::after').outlineWidth),
+      overlayColor: getComputedStyle(button, '::after').outlineColor,
+    };
+  });
+
+  expect(ring, 'roadmap card button not found').not.toBeNull();
+  expect(ring!.self).toBe('none');
+  expect(ring!.overlayWidth).toBeGreaterThanOrEqual(2);
+  expect(ring!.overlayColor).toBe('rgb(0, 212, 255)');
+});
