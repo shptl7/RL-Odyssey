@@ -34,7 +34,7 @@ const SCENARIOS: Record<Scenario, { layout: MazeLayout; label: string; blurb: st
     layout: BLOCKING_MAZE,
     label: 'Blocking',
     blurb:
-      'The gap the agent relies on closes and a new one opens on the far side. Its model is now actively wrong, and both agents have to unlearn it.',
+      'The gap the agent relies on closes and a new one opens on the far side. Its model is now actively wrong, and both agents have to unlearn it. This is one run, not Figure 8.4\'s average over many — plain Dyna-Q recovering barely or not at all here is a data point, not proof it never does.',
   },
   shortcut: {
     layout: SHORTCUT_MAZE,
