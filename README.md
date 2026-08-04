@@ -54,7 +54,8 @@ src/
                 useProgress (single source of truth), useDialog (focus trap),
                 useModuleRoute (hash routing), useActiveSection (scroll spy)
   utils/        chart.ts (plot primitives), scroll.ts (reduced-motion aware)
-  components/   Page sections + the 22 labs, lazy-loaded per module
+  components/   Page sections + 20 lab components (22 lab slots across modules —
+                  BackupTreeVisualizer is reused in three), lazy-loaded per module
   data/         curriculum.ts — module content, formulas, resources
 ```
 
