@@ -227,6 +227,36 @@ export const modules: Module[] = [
     ]
   },
   {
+    id: "triad",
+    chapter: "Ch. 11",
+    title: "The Deadly Triad",
+    subtitle: "When Off-Policy Learning Comes Apart",
+    colorAccent: "#fb7185",
+    icon: "💥",
+    concepts: [
+      "The Deadly Triad",
+      "Baird's Counterexample",
+      "Off-Policy Divergence",
+      "Importance Sampling Ratios",
+      "Aliased Features",
+      "Semi-Gradient Instability",
+      "Why Any Two Are Safe",
+      "Managing the Triad in Practice"
+    ],
+    formulas: [
+      { name: "Off-Policy Semi-Gradient TD(0)", latex: "\\mathbf{w} \\leftarrow \\mathbf{w} + \\alpha\\, \\rho_t\\, \\delta_t\\, \\nabla \\hat{v}(S_t,\\mathbf{w})" },
+      { name: "Importance Sampling Ratio", latex: "\\rho_t = \\frac{\\pi(A_t \\mid S_t)}{b(A_t \\mid S_t)}" },
+      { name: "TD Error", latex: "\\delta_t = R_{t+1} + \\gamma \\hat{v}(S_{t+1},\\mathbf{w}) - \\hat{v}(S_t,\\mathbf{w})" },
+      { name: "The Representable Answer", latex: "v_\\pi(s) = 0 \\ \\ \\forall s, \\quad \\text{attained at } \\mathbf{w} = \\mathbf{0}" }
+    ],
+    algorithms: ["Off-Policy Semi-Gradient TD(0)", "Tabular TD(0)", "On-Policy TD(0)"],
+    vizDescription: "Baird's seven-state counterexample with a switch for each leg of the triad, plotting every weight on a log axis as it diverges — or does not",
+    keyInsight: "The answer is zero, the approximator can express it exactly, and the weights leave anyway — until you remove any one of the three ingredients.",
+    resources: [
+      { title: "Sutton & Barto, Chapter 11", url: "http://incompleteideas.net/book/the-book-2nd.html", type: "book" }
+    ]
+  },
+  {
     id: "traces",
     chapter: "Ch. 12",
     title: "Eligibility Traces",

@@ -19,6 +19,7 @@ const BlackjackMC = lazy(() => import('./BlackjackMC'));
 const DynaMaze = lazy(() => import('./DynaMaze'));
 const ModelIsWrong = lazy(() => import('./ModelIsWrong'));
 const FunctionApprox = lazy(() => import('./FunctionApprox'));
+const BairdCounterexample = lazy(() => import('./BairdCounterexample'));
 const PolicyGradient = lazy(() => import('./PolicyGradient'));
 const MDPVisualizer = lazy(() => import('./MDPVisualizer'));
 const EligibilityTraces = lazy(() => import('./EligibilityTraces'));
@@ -54,6 +55,7 @@ const visualizationMap: Record<string, React.ComponentType> = {
   mc: BlackjackMC,
   planning: DynaMaze,
   fa: FunctionApprox,
+  triad: BairdCounterexample,
   traces: EligibilityTraces,
   pg: PolicyGradient,
 };
