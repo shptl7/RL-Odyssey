@@ -12,7 +12,6 @@ import {
   type ChainState,
   type TraceConfig,
 } from './traces';
-// One import per module: two separate `from './tabular'` lines would trip no-duplicate-imports.
 import { DEFAULT_CONFIG, OPTIMAL_RETURN, runSarsa } from './tabular';
 
 /** Step the chain `n` times under one config. */
@@ -198,11 +197,52 @@ describe('SARSA(lambda) on Cliff Walking', () => {
     expect(settled).toBeLessThanOrEqual(0);
   });
 
-  it('does not diverge for any lambda', () => {
+  it('does not diverge for any lambda, and keeps learning at DEFAULT_CONFIG alpha', () => {
+    /**
+     * The only test here that runs at `base`'s alpha of 0.5 — the regime STABLE_ALPHA in
+     * SarsaLambda.tsx, that lab's caption and callout, and section 5 of the narrative all make
+     * claims about — so finiteness alone is far too weak to be the whole of it: every return is a
+     * sum of at most `maxSteps` bounded rewards, so it is finite whatever the Q table does.
+     *
+     * Measured (seed 7, alpha 0.5, mean of the last 50 returns): lambda 0 gives -30.1, lambda 0.5
+     * gives -24.4, lambda 0.9 gives -64.5. Two ways of breaking the algorithm were measured against
+     * the same seed: dropping the per-episode trace reset moves lambda 0.9 to -2427.9, and dropping
+     * the `gamma * lambda` trace decay pins every lambda at -948.9. Both stay finite, so both pass
+     * the check above. A floor of -500 sits an order of magnitude clear of every healthy value and
+     * comfortably below every broken one.
+     *
+     * lambda = 1 is excluded from that floor deliberately, not overlooked. Cliff Walking's gamma is
+     * 1, so gamma * lambda = 1 and the traces never decay at all: every pair visited keeps full
+     * credit for the whole episode, and the run genuinely fails to learn (-948.9 settled, the same
+     * as the no-decay mutant, because at lambda = 1 that is not a mutation). That is the real
+     * behaviour of SARSA(1) here rather than a regression, and it is why the lab charts 0.9 as its
+     * longest trace, so finiteness is all that can honestly be asserted of it.
+     */
     for (const lambda of [0, 0.5, 0.9, 1]) {
       const { returns } = runSarsaLambda({ ...base, lambda });
       expect(returns.every(Number.isFinite), `lambda=${lambda}`).toBe(true);
+      if (lambda < 1) {
+        expect(mean(returns.slice(-50)), `lambda=${lambda} settled`).toBeGreaterThan(-500);
+      }
     }
+  });
+
+  it('propagates credit faster with a longer trace', () => {
+    /**
+     * The claim the lab's caption and callout both make — lambda 0.9 climbs toward the optimum
+     * sooner than the one-step baseline — asserted rather than left to the eye.
+     *
+     * Measured around episode 25 (the mean of episodes 20-29) at the lab's alpha of 0.1, seed 7:
+     * lambda 0 sits at -125.4 and lambda 0.9 at -30.0, a gap of 95. Ignoring the traces entirely
+     * (updating only the pair just taken) collapses lambda 0.9 onto lambda 0's -125.4 for a gap of
+     * zero, which the 40-point margin below rejects with room to spare. Measured early on purpose:
+     * by the last 50 episodes both have settled (-48.5 against -19.3) and the gap has mostly closed,
+     * which is the point — traces buy speed, not a better destination.
+     */
+    const early = (lambda: number) =>
+      mean(runSarsaLambda({ ...base, lambda, alpha: 0.1 }).returns.slice(20, 30));
+
+    expect(early(0.9)).toBeGreaterThan(early(0) + 40);
   });
 
   it('is reproducible from its seed', () => {
