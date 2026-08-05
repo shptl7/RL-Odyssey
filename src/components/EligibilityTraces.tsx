@@ -2,132 +2,29 @@ import { useState, useCallback } from 'react';
 
 import { useRunLoop } from '../hooks/useRunLoop';
 import { useCanvas } from '../hooks/useCanvas';
+import {
+  CHAIN_STATES,
+  CHAIN_TERMINAL,
+  chainStep,
+  createChainState,
+  type TraceMethod,
+} from '../rl/traces';
 // Visualize eligibility traces and n-step TD
-// Simple linear chain environment: S0 -> S1 -> S2 -> S3 -> S4 (terminal)
-
-const NUM_STATES = 6;
-const TERMINAL = NUM_STATES - 1;
-const GAMMA = 0.95;
-
-interface TraceState {
-  values: number[];
-  eligibility: number[];
-  position: number;
-  step: number;
-  history: { state: number; reward: number; tdError: number }[];
-}
 
 export default function EligibilityTraces() {
-  const [mode, setMode] = useState<'td0' | 'tdlambda' | 'nstep'>('tdlambda');
+  const [mode, setMode] = useState<TraceMethod>('tdlambda');
   const [lambda, setLambda] = useState(0.8);
   const [nSteps, setNSteps] = useState(3);
   const [alpha, setAlpha] = useState(0.3);
-  
-  const [state, setState] = useState<TraceState>(() => ({
-    values: Array(NUM_STATES).fill(0),
-    eligibility: Array(NUM_STATES).fill(0),
-    position: 0,
-    step: 0,
-    history: [],
-  }));
-  
+
+  const [state, setState] = useState(createChainState);
+
   const [isRunning, setIsRunning] = useState(false);
   const [speed, setSpeed] = useState(50);
 
-  const getReward = (s: number): number => {
-    if (s === TERMINAL) return 10;
-    return -0.1; // Small negative reward to encourage reaching goal
-  };
-
   const step = useCallback(() => {
-    setState(prev => {
-      if (prev.position >= TERMINAL) {
-        // Episode done, reset
-        return {
-          ...prev,
-          position: 0,
-          eligibility: Array(NUM_STATES).fill(0),
-          history: [],
-        };
-      }
-
-      const currentState = prev.position;
-      const nextState = currentState + 1; // Always move right
-      const reward = getReward(nextState);
-      
-      const newValues = [...prev.values];
-      let newEligibility = [...prev.eligibility];
-      let tdError = 0;
-
-      if (mode === 'td0') {
-        // TD(0): Only update current state
-        tdError = reward + GAMMA * prev.values[nextState] - prev.values[currentState];
-        newValues[currentState] += alpha * tdError;
-        newEligibility = Array(NUM_STATES).fill(0);
-        newEligibility[currentState] = 1;
-      } 
-      else if (mode === 'tdlambda') {
-        // TD(λ): Update all states according to eligibility
-        tdError = reward + GAMMA * prev.values[nextState] - prev.values[currentState];
-        
-        // Accumulating traces
-        newEligibility = prev.eligibility.map((e, i) => {
-          const decayed = GAMMA * lambda * e;
-          return i === currentState ? decayed + 1 : decayed;
-        });
-        
-        // Update all states
-        for (let i = 0; i < NUM_STATES; i++) {
-          newValues[i] += alpha * tdError * newEligibility[i];
-        }
-      }
-      else if (mode === 'nstep') {
-        // n-step TD: Use n-step return
-        const history = [...prev.history, { state: currentState, reward, tdError: 0 }];
-        
-        if (history.length >= nSteps || nextState === TERMINAL) {
-          // Calculate n-step return
-          let G = nextState === TERMINAL ? 0 : prev.values[nextState];
-          for (let i = history.length - 1; i >= 0; i--) {
-            G = history[i].reward + GAMMA * G;
-          }
-          
-          const updateState = history[0].state;
-          tdError = G - prev.values[updateState];
-          newValues[updateState] += alpha * tdError;
-          
-          // Visualize which states contribute
-          newEligibility = Array(NUM_STATES).fill(0);
-          for (let i = 0; i < history.length; i++) {
-            newEligibility[history[i].state] = Math.pow(GAMMA, i);
-          }
-          
-          return {
-            values: newValues,
-            eligibility: newEligibility,
-            position: nextState,
-            step: prev.step + 1,
-            history: history.slice(1), // Remove oldest
-          };
-        }
-        
-        return {
-          ...prev,
-          position: nextState,
-          step: prev.step + 1,
-          history,
-          eligibility: Array(NUM_STATES).fill(0),
-        };
-      }
-
-      return {
-        values: newValues,
-        eligibility: newEligibility,
-        position: nextState,
-        step: prev.step + 1,
-        history: [...prev.history, { state: currentState, reward, tdError }].slice(-10),
-      };
-    });
+    // chainStep is pure and the chain is deterministic, so this updater is safe to double-invoke.
+    setState(prev => chainStep(prev, { method: mode, lambda, nSteps, alpha }));
   }, [mode, lambda, nSteps, alpha]);
 
   useRunLoop(isRunning, 300 - speed * 2.5, step);
@@ -141,14 +38,14 @@ export default function EligibilityTraces() {
 
     // Scale the node radius with the available width so six circles never overlap on a
     // narrow screen (they were a fixed 25px, which collided below about 500px).
-    const stateWidth = (w - 40) / NUM_STATES;
+    const stateWidth = (w - 40) / CHAIN_STATES;
     const radius = Math.max(10, Math.min(25, stateWidth / 2 - 6));
     const stateY = h / 2 - 20;
 
     // Draw states
-    for (let i = 0; i < NUM_STATES; i++) {
+    for (let i = 0; i < CHAIN_STATES; i++) {
       const x = 20 + i * stateWidth + stateWidth / 2;
-      const isTerminal = i === TERMINAL;
+      const isTerminal = i === CHAIN_TERMINAL;
       const isAgent = i === state.position;
       const eligibility = state.eligibility[i];
       
@@ -206,7 +103,7 @@ export default function EligibilityTraces() {
       }
 
       // Arrow to next state
-      if (i < NUM_STATES - 1) {
+      if (i < CHAIN_STATES - 1) {
         const nextX = 20 + (i + 1) * stateWidth + stateWidth / 2;
         ctx.beginPath();
         ctx.moveTo(x + radius + 5, stateY);
@@ -243,13 +140,7 @@ export default function EligibilityTraces() {
 
   const reset = () => {
     setIsRunning(false);
-    setState({
-      values: Array(NUM_STATES).fill(0),
-      eligibility: Array(NUM_STATES).fill(0),
-      position: 0,
-      step: 0,
-      history: [],
-    });
+    setState(createChainState());
   };
 
   return (
