@@ -80,8 +80,6 @@ export interface BairdDraws {
   action: number;
   /** Chooses which of states 0-5 a dashed action lands in. */
   dashedTarget: number;
-  /** Chooses the starting state when the run begins. */
-  start: number;
 }
 
 export function createBairdState(): BairdState {
@@ -89,7 +87,7 @@ export function createBairdState(): BairdState {
 }
 
 export function drawBaird(rng: Rng = Math.random): BairdDraws {
-  return { action: rng(), dashedTarget: rng(), start: rng() };
+  return { action: rng(), dashedTarget: rng() };
 }
 
 /**
@@ -108,7 +106,7 @@ export function bairdStep(state: BairdState, config: TriadConfig, draws: BairdDr
     ? SOLID_TARGET
     : Math.min(SOLID_TARGET - 1, Math.floor(draws.dashedTarget * (NUM_STATES - 1)));
 
-  let weights = state.weights;
+  const weights = [...state.weights];
   let updates = state.updates;
 
   if (rho !== 0) {
@@ -116,7 +114,9 @@ export function bairdStep(state: BairdState, config: TriadConfig, draws: BairdDr
     const delta =
       0 + config.gamma * value(state.weights, next, config.featureMode) -
       value(state.weights, state.state, config.featureMode);
-    weights = state.weights.map((w, i) => w + config.alpha * rho * delta * current[i]);
+    for (let i = 0; i < weights.length; i++) {
+      weights[i] += config.alpha * rho * delta * current[i];
+    }
     updates += 1;
   }
 
