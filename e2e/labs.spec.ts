@@ -415,13 +415,21 @@ test('the chain lab switches credit-assignment method', async ({ page }) => {
 test('the SARSA(lambda) lab computes its curves on demand', async ({ page }) => {
   await openLabs(page, 'traces');
   const sarsa = lab(page, /SARSA/);
-  // The label reads "... return per episode on cliff walking ..." (lowercase r) — verified against
-  // the component's chartAriaLabel, not assumed from the axis title drawn on the canvas itself.
-  const chart = sarsa.getByRole('img', { name: /return per episode/i });
+  // The one canvas in this lab, addressed without a name filter on purpose: its accessible name
+  // changes across all three of its states (not computed / computing / computed), so filtering by
+  // the computed name would hide the wait below inside the locator instead of stating it. Same
+  // reasoning as the Dyna maze chart above.
+  const chart = sarsa.getByRole('img');
 
   await sarsa.getByRole('button', { name: /Compute/ }).click();
-  // Three runs of 200 episodes each on the main thread, so allow real time here.
-  await expect(chart).toBeVisible({ timeout: 30_000 });
+  // 3 lambda values x CHART_RUNS (5) = 15 runs of 200 episodes each, on the main thread, so allow
+  // real time here. Wait on the label's *content*, not on the canvas being visible: the canvas is
+  // on screen before the click, during the compute and after, so a visibility check would settle on
+  // its first poll and guard nothing. The two pre-compute labels ("…is computing." / "…has not been
+  // computed yet…") contain no digits at all, so a read that landed on either would parse zero
+  // numbers and fail the assertion below for the wrong reason. "final smoothed return" is the
+  // per-curve phrase in the component's computed chartAriaLabel, and appears in no other state.
+  await expect(chart).toHaveAttribute('aria-label', /final smoothed return/, { timeout: 30_000 });
 
   const label = (await chart.getAttribute('aria-label')) ?? '';
   const finals = [...label.matchAll(/-?\d+(?:\.\d+)?/g)].map(Number);
