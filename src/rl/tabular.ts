@@ -26,7 +26,12 @@ export const DEFAULT_CONFIG: Omit<RunConfig, 'seed'> = {
   maxSteps: 1000,
 };
 
-function epsilonGreedy(values: readonly number[], epsilon: number, rng: Rng): number {
+/**
+ * Exported so SARSA(lambda) in traces.ts can consume random draws in the identical order to
+ * runSarsa. That equality is what its lambda = 0 test asserts, and it only holds if both use the
+ * same selection routine — argmaxRandomTies consumes a variable number of draws per call.
+ */
+export function epsilonGreedy(values: readonly number[], epsilon: number, rng: Rng): number {
   if (rng() < epsilon) return Math.floor(rng() * NUM_ACTIONS) % NUM_ACTIONS;
   return argmaxRandomTies(values, rng);
 }

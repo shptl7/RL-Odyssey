@@ -7,6 +7,10 @@
  * must converge to it whatever lambda or n is chosen.
  */
 
+import { NUM_ACTIONS, START, initQ, stepEnv, type QTable } from './cliff';
+import { seededRng } from './random';
+import { epsilonGreedy, type RunConfig, type RunResult } from './tabular';
+
 export const CHAIN_STATES = 6;
 export const CHAIN_TERMINAL = CHAIN_STATES - 1;
 export const CHAIN_GAMMA = 0.95;
@@ -181,4 +185,73 @@ export function chainStep(state: ChainState, config: TraceConfig): ChainState {
     history: [...state.history, { state: current, reward, tdError }].slice(-10),
     lastTdError: tdError,
   };
+}
+
+export type SarsaLambdaConfig = RunConfig & { lambda: number };
+
+/** Zeroed traces, shaped like the Q table. */
+function initTraces(): QTable {
+  return initQ();
+}
+
+/**
+ * SARSA(lambda) with accumulating traces on Cliff Walking.
+ *
+ * The loop mirrors runSarsa's exactly — same order of action selections, same terminal handling —
+ * because at lambda = 0 the two must produce identical trajectories, and any difference in how
+ * random draws are consumed would break that.
+ */
+export function runSarsaLambda(cfg: SarsaLambdaConfig): RunResult {
+  const rng = seededRng(cfg.seed);
+  const Q = initQ();
+  const returns: number[] = [];
+  const steps: number[] = [];
+
+  for (let ep = 0; ep < cfg.episodes; ep++) {
+    const E = initTraces();
+    let [r, c] = START;
+    let a = epsilonGreedy(Q[r][c], cfg.epsilon, rng);
+    let total = 0;
+    let t = 0;
+
+    for (; t < cfg.maxSteps; t++) {
+      const next = stepEnv(r, c, a);
+      total += next.reward;
+
+      // Terminal states have value 0, so the target is the reward alone.
+      let delta: number;
+      let nextAction = -1;
+      if (next.done) {
+        delta = next.reward - Q[r][c][a];
+      } else {
+        nextAction = epsilonGreedy(Q[next.r][next.c], cfg.epsilon, rng);
+        delta = next.reward + cfg.gamma * Q[next.r][next.c][nextAction] - Q[r][c][a];
+      }
+
+      E[r][c][a] += 1;
+
+      for (let i = 0; i < E.length; i++) {
+        for (let j = 0; j < E[i].length; j++) {
+          for (let k = 0; k < NUM_ACTIONS; k++) {
+            if (E[i][j][k] === 0) continue;
+            Q[i][j][k] += cfg.alpha * delta * E[i][j][k];
+            E[i][j][k] *= cfg.gamma * cfg.lambda;
+          }
+        }
+      }
+
+      if (next.done) {
+        t++;
+        break;
+      }
+      r = next.r;
+      c = next.c;
+      a = nextAction;
+    }
+
+    returns.push(total);
+    steps.push(t);
+  }
+
+  return { returns, steps };
 }

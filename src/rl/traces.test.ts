@@ -7,10 +7,13 @@ import {
   chainReward,
   chainStep,
   createChainState,
+  runSarsaLambda,
   trueValues,
   type ChainState,
   type TraceConfig,
 } from './traces';
+// One import per module: two separate `from './tabular'` lines would trip no-duplicate-imports.
+import { DEFAULT_CONFIG, OPTIMAL_RETURN, runSarsa } from './tabular';
 
 /** Step the chain `n` times under one config. */
 function run(config: TraceConfig, steps: number): ChainState {
@@ -162,5 +165,50 @@ describe('chainStep purity', () => {
     expect(afterReset.eligibility.every(e => e === 0)).toBe(true);
     expect(afterReset.buffer).toEqual([]);
     expect(afterReset.values).toEqual(learned);
+  });
+});
+
+const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+describe('SARSA(lambda) on Cliff Walking', () => {
+  const base = { ...DEFAULT_CONFIG, seed: 7 };
+
+  it('reduces to one-step SARSA when lambda is 0', () => {
+    /**
+     * The control-side counterpart of the TD(0) anchor, and a strict one: identical returns episode
+     * for episode. It only holds if both routines draw randomness in the same order, which is why
+     * epsilonGreedy is shared rather than reimplemented.
+     */
+    expect(runSarsaLambda({ ...base, lambda: 0 }).returns).toEqual(runSarsa(base).returns);
+  });
+
+  it('learns a policy approaching the optimal return', () => {
+    // alpha: 0.1, not base's 0.5. Accumulating traces spread one update across every eligible
+    // state-action pair, so the cliff's -100 penalty gets amplified by whatever the trace has
+    // accumulated to. At alpha 0.5 (tuned for the one-step methods in DEFAULT_CONFIG) that
+    // occasionally corrupts the Q table badly enough to produce a handful of very long, very
+    // negative episodes even late in training — reproducible, not flaky, but it swamps the mean of
+    // the last 50 and is not what this test is checking for. 0.1 is the same alpha already used for
+    // the chain's own lambda convergence test above, for the same reason.
+    const { returns } = runSarsaLambda({ ...base, lambda: 0.9, alpha: 0.1 });
+    const settled = mean(returns.slice(-50));
+    // SARSA is on-policy, so exploration keeps it short of the optimum; it must get close without
+    // claiming to reach it.
+    expect(settled).toBeGreaterThan(OPTIMAL_RETURN - 25);
+    expect(settled).toBeLessThanOrEqual(0);
+  });
+
+  it('does not diverge for any lambda', () => {
+    for (const lambda of [0, 0.5, 0.9, 1]) {
+      const { returns } = runSarsaLambda({ ...base, lambda });
+      expect(returns.every(Number.isFinite), `lambda=${lambda}`).toBe(true);
+    }
+  });
+
+  it('is reproducible from its seed', () => {
+    const a = runSarsaLambda({ ...base, lambda: 0.9 });
+    const b = runSarsaLambda({ ...base, lambda: 0.9 });
+    expect(a.returns).toEqual(b.returns);
+    expect(runSarsaLambda({ ...base, seed: 8, lambda: 0.9 }).returns).not.toEqual(a.returns);
   });
 });
