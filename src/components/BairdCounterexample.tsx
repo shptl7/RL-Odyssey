@@ -309,14 +309,18 @@ export default function BairdCounterexample() {
         <div className="flex items-start gap-3">
           <span className="text-lg" aria-hidden="true">💡</span>
           <div className="text-slate-400">
-            <strong className="text-white">What to look for:</strong> at the defaults, w6 climbs
-            away almost immediately and drags the shared weight w7 with it — aliasing means no
-            state's weight can move without moving its neighbours'. Flip any one toggle off and
-            every curve settles near the bottom of the chart instead: tabular features remove the
-            aliasing that lets one update perturb states it never visited; on-policy behaviour
-            removes the mismatch between the data the update trusts and the policy actually
-            followed; and &gamma;&nbsp;=&nbsp;0 removes the bootstrapped target that off-policy
-            semi-gradient TD extrapolates from.
+            <strong className="text-white">What to look for:</strong> w7 — the weight every
+            state's feature vector shares — overtakes the rest by about step 100 and reaches
+            roughly 6.6e6 by step 5000: it is present in every state's update, so every update
+            nudges it, and no single state's update can pull it back. w6 tells the opposite story:
+            it starts as the largest weight, since its initial value is 10, but that head start
+            evaporates — it drifts down, crosses zero, and finishes almost two orders of magnitude
+            smaller in absolute value than every other weight, the visibly lowest line on the log
+            axis. Flip any one toggle off and every curve, including w7, settles near the bottom
+            of the chart instead: tabular features remove the aliasing that lets every update
+            touch the shared weight; on-policy behaviour removes the mismatch between the data the
+            update trusts and the policy actually followed; and &gamma;&nbsp;=&nbsp;0 removes the
+            bootstrapped target that off-policy semi-gradient TD extrapolates from.
           </div>
         </div>
       </div>
