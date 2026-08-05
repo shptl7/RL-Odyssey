@@ -211,10 +211,11 @@ export default function SarsaLambda() {
       <p className="text-xs text-slate-500">
         Longer traces propagate credit from the goal back along the path faster, so λ = 0.9&apos;s
         curve should climb toward the optimal line sooner than λ = 0&apos;s — the same one-step
-        SARSA baseline from Chapter 6&ndash;7. The α = 0.1 default above is deliberately
-        conservative: with accumulating traces, the α = 0.5 that one-step methods elsewhere in
-        this chapter default to is measured unstable here, so do not expect every setting on the
-        slider to produce a clean curve.
+        SARSA baseline from Chapter 6&ndash;7, though run here at α = 0.1 rather than that
+        lab&apos;s α = 0.5, so it settles lower here than it does there. The lower default is
+        deliberate: with accumulating traces, the α = 0.5 that one-step methods elsewhere default
+        to is measured unstable here, so do not expect every setting on the slider to produce a
+        clean curve.
       </p>
 
       <div className="glass-card rounded-xl p-4 text-sm">
