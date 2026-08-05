@@ -104,6 +104,31 @@ describe('n-step TD', () => {
   });
 });
 
+describe('n-step at the episode boundary', () => {
+  it('updates every state, including the last n-1 before the goal', () => {
+    /**
+     * The original flushed a single n-step return when the goal was reached and discarded the rest
+     * of the buffer, so with n = 3 the two states nearest the goal were never updated in the first
+     * episode — exactly where all the reward is. One episode is enough to see it: S3 and S4 stay at
+     * zero if the buffer is not drained.
+     */
+    const config: TraceConfig = { ...DEFAULT_TRACE_CONFIG, method: 'nstep', nSteps: 3 };
+    let state = createChainState();
+    while (state.position !== CHAIN_TERMINAL) state = chainStep(state, config);
+
+    for (let s = 0; s < CHAIN_TERMINAL; s++) {
+      expect(state.values[s], `S${s} was never updated in the first episode`).not.toBe(0);
+    }
+  });
+
+  it('empties the buffer once the goal is reached', () => {
+    const config: TraceConfig = { ...DEFAULT_TRACE_CONFIG, method: 'nstep', nSteps: 4 };
+    let state = createChainState();
+    while (state.position !== CHAIN_TERMINAL) state = chainStep(state, config);
+    expect(state.buffer).toEqual([]);
+  });
+});
+
 describe('chainStep purity', () => {
   it('does not mutate the state it was given', () => {
     const config: TraceConfig = { ...DEFAULT_TRACE_CONFIG, method: 'tdlambda' };
