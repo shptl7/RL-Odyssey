@@ -227,6 +227,36 @@ export const modules: Module[] = [
     ]
   },
   {
+    id: "traces",
+    chapter: "Ch. 12",
+    title: "Eligibility Traces",
+    subtitle: "Averaging Over Every Horizon at Once",
+    colorAccent: "#fbbf24",
+    icon: "🕸️",
+    concepts: [
+      "The λ-Return",
+      "Forward vs. Backward View",
+      "Eligibility Traces",
+      "Accumulating Traces",
+      "TD(λ)",
+      "SARSA(λ)",
+      "Credit Assignment Over Distance",
+      "λ as an Interpolation Parameter"
+    ],
+    formulas: [
+      { name: "λ-Return", latex: "G_t^\\lambda = (1-\\lambda)\\sum_{n=1}^{\\infty} \\lambda^{n-1} G_t^{(n)}" },
+      { name: "Accumulating Trace", latex: "e_t(s) = \\gamma\\lambda\\, e_{t-1}(s) + \\mathbb{1}[S_t = s]" },
+      { name: "TD(λ) Update", latex: "V(s) \\leftarrow V(s) + \\alpha\\, \\delta_t\\, e_t(s)" },
+      { name: "SARSA(λ) Update", latex: "Q(s,a) \\leftarrow Q(s,a) + \\alpha\\, \\delta_t\\, e_t(s,a)" }
+    ],
+    algorithms: ["TD(λ)", "n-step TD", "SARSA(λ)"],
+    vizDescription: "A six-state chain showing every state's trace as a height while the values converge, and SARSA(λ) on Cliff Walking at three trace lengths",
+    keyInsight: "One decaying number per state turns a rule that needs the future into one you can run online — and the two agree.",
+    resources: [
+      { title: "Sutton & Barto, Chapter 12", url: "http://incompleteideas.net/book/the-book-2nd.html", type: "book" }
+    ]
+  },
+  {
     id: "pg",
     chapter: "Ch. 13",
     title: "Policy Gradient Methods",

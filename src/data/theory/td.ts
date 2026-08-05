@@ -68,5 +68,9 @@ Expected SARSA attacks a different noise source. Rather than sampling the next a
 Those n-step methods interpolate, and in practice the interior of the range usually beats both ends: enough real reward to keep the bias down, enough bootstrapping to keep the variance down and the credit moving backward quickly. The catch is that an n-step return needs n steps of waiting, which reintroduces a little of what TD was meant to remove.
 
 Eligibility traces achieve the same averaging without the delay. Keep a decaying record of how recently each state was visited, and apply every TD error to all of them in proportion. One online update then adjusts a whole trail of recent states at once, giving you an average over all n simultaneously. The decay rate is the dial, and it is usually the parameter worth tuning before the others.`,
+    lab: {
+      moduleId: 'traces',
+      note: 'Chapter 12 builds this out: the lambda-return, traces, and the same idea applied to control.',
+    },
   },
 ];

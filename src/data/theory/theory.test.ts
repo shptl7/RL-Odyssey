@@ -21,6 +21,7 @@ import {
 } from '../../rl/gridworld';
 import { DYNA_PLUS_KAPPA } from '../../rl/dyna';
 import { THETA_THRESHOLD, X_THRESHOLD } from '../../rl/cartpole';
+import { CHAIN_GAMMA } from '../../rl/traces';
 
 /**
  * The only figures the prose is allowed to state. Values are derived from the live constants,
@@ -43,6 +44,7 @@ const CITABLE: Record<string, string> = {
   DYNA_PLUS_KAPPA: String(DYNA_PLUS_KAPPA),
   CARTPOLE_ANGLE_DEG: String(Math.round((THETA_THRESHOLD * 180) / Math.PI)),
   CARTPOLE_X_LIMIT: String(X_THRESHOLD),
+  CHAIN_GAMMA: String(CHAIN_GAMMA),
 };
 
 /**
