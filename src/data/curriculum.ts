@@ -251,7 +251,7 @@ export const modules: Module[] = [
     ],
     algorithms: ["TD(λ)", "n-step TD", "SARSA(λ)"],
     vizDescription: "A six-state chain showing every state's trace as a height while the values converge, and SARSA(λ) on Cliff Walking at three trace lengths",
-    keyInsight: "One decaying number per state turns a rule that needs the future into one you can run online — and the two agree.",
+    keyInsight: "One decaying number per state turns a rule that needs the future into one you can run online — exactly equivalent if the updates wait for the episode's end, a close approximation if they don't.",
     resources: [
       { title: "Sutton & Barto, Chapter 12", url: "http://incompleteideas.net/book/the-book-2nd.html", type: "book" }
     ]
