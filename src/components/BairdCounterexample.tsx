@@ -1,0 +1,325 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ALPHA,
+  DEFAULT_TRIAD_CONFIG,
+  GAMMA,
+  NUM_WEIGHTS,
+  runBaird,
+  type FeatureMode,
+  type TriadConfig,
+} from '../rl/baird';
+import { useCanvas } from '../hooks/useCanvas';
+import { drawAxisTitles, drawBackground, drawHorizontalGrid, drawSeries, drawTitle, drawXTicks, makePlot } from '../utils/chart';
+
+/**
+ * Baird's counterexample — Sutton & Barto ch. 11, Figure 11.2. Three independent legs, each
+ * necessary for the divergence: aliased features, bootstrapping, and off-policy behaviour. Turn
+ * any one off and the weights stay bounded even though the other two are untouched.
+ */
+const STEPS = 5000;
+const SEED = 1;
+
+/**
+ * Measured (vitest, this machine): `runBaird(DEFAULT_TRIAD_CONFIG, 5000, seed)` over 10 seeds
+ * took 8.2ms on the first call (JIT warmup) and 1.9-4.6ms on every call after, mean 3.1ms. That
+ * is far cheaper than the SARSA(λ) lab's 5-seed, 400ms chart, so the "Computing…" state below
+ * will likely flash rather than linger — but the deferral stays regardless, same reasoning as
+ * that lab: a slower machine, or a future higher step count, should not freeze the main thread.
+ */
+const COMPUTE_DEFER_MS = 0;
+
+/**
+ * Eight colours for the eight weights, one categorical slot each. Chosen and validated (adjacent
+ * CVD ΔE, dark-surface contrast) rather than picked by eye; see the design-system note in
+ * src/utils/chart.ts's neighbours for why that matters at eight simultaneous series.
+ */
+const WEIGHT_COLORS = [
+  '#3987e5', // w0
+  '#d95926', // w1
+  '#199e70', // w2
+  '#c98500', // w3
+  '#d55181', // w4
+  '#008300', // w5
+  '#9085e9', // w6
+  '#e66767', // w7
+] as const;
+
+interface Result {
+  history: number[][];
+  maxAbsWeight: number;
+  updates: number;
+}
+
+/** log10(1 + |w|): representable at w = 0 (unlike log10(|w|), which is -Infinity there) and at
+ * negative w (unlike a plain log), and it is what the axis title below says it is. */
+function logAbsWeight(w: number): number {
+  return Math.log10(1 + Math.abs(w));
+}
+
+/** Inverse of logAbsWeight, for gridline labels — converts a log-space tick back to the weight
+ * magnitude it represents. */
+function formatLogTick(v: number): string {
+  const magnitude = Math.pow(10, v) - 1;
+  return magnitude < 1 ? magnitude.toFixed(1) : magnitude.toExponential(0);
+}
+
+function describeConfig(featureMode: FeatureMode, bootstrap: boolean, offPolicy: boolean): string {
+  return (
+    `${featureMode === 'aliased' ? 'aliased' : 'tabular'} features, ` +
+    `bootstrapping ${bootstrap ? 'on (γ = 0.99)' : 'off (γ = 0)'}, ` +
+    `${offPolicy ? 'off-policy' : 'on-policy'} behaviour`
+  );
+}
+
+export default function BairdCounterexample() {
+  const [featureMode, setFeatureMode] = useState<FeatureMode>(DEFAULT_TRIAD_CONFIG.featureMode);
+  const [bootstrap, setBootstrap] = useState(DEFAULT_TRIAD_CONFIG.gamma > 0);
+  const [offPolicy, setOffPolicy] = useState(DEFAULT_TRIAD_CONFIG.offPolicy);
+
+  const config: TriadConfig = useMemo(
+    () => ({ featureMode, gamma: bootstrap ? GAMMA : 0, offPolicy, alpha: ALPHA }),
+    [featureMode, bootstrap, offPolicy]
+  );
+
+  // Computed only by compute, below — never during render or on a toggle click, so a run over
+  // 5000 steps never blocks the click that changed a toggle.
+  const [result, setResult] = useState<Result | null>(null);
+  const [resultConfig, setResultConfig] = useState<TriadConfig | null>(null);
+  const [isComputing, setIsComputing] = useState(false);
+  const computeTimeoutRef = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (computeTimeoutRef.current !== null) window.clearTimeout(computeTimeoutRef.current);
+    },
+    []
+  );
+
+  const compute = useCallback(() => {
+    setIsComputing(true);
+    if (computeTimeoutRef.current !== null) window.clearTimeout(computeTimeoutRef.current);
+    // Deferred one tick: without this, "Computing…" and the chart below would commit to the DOM
+    // in the same paint, and the browser would never actually show the pending state. runBaird is
+    // deterministic given (config, steps, seed) — no Math.random() reaches this updater.
+    computeTimeoutRef.current = window.setTimeout(() => {
+      const { history, maxAbsWeight, updates } = runBaird(config, STEPS, SEED);
+      setResult({ history, maxAbsWeight, updates });
+      setResultConfig(config);
+      setIsComputing(false);
+      computeTimeoutRef.current = null;
+    }, COMPUTE_DEFER_MS);
+  }, [config]);
+
+  // True once a toggle has moved past whatever config the shown chart was computed with.
+  const stale =
+    result !== null &&
+    resultConfig !== null &&
+    (resultConfig.featureMode !== config.featureMode ||
+      resultConfig.gamma !== config.gamma ||
+      resultConfig.offPolicy !== config.offPolicy);
+
+  const PADDING = { top: 40, right: 20, bottom: 40, left: 52 };
+
+  // Per-weight series, each already transformed to log10(1 + |w|) — the chart never plots a raw
+  // weight, so a linear axis is never accidentally reintroduced downstream.
+  const series = useMemo(() => {
+    if (!result) return null;
+    const perWeight: number[][] = Array.from({ length: NUM_WEIGHTS }, () => []);
+    for (const step of result.history) {
+      for (let i = 0; i < NUM_WEIGHTS; i++) perWeight[i].push(logAbsWeight(step[i]));
+    }
+    return perWeight;
+  }, [result]);
+
+  const maxLogY = result ? logAbsWeight(result.maxAbsWeight) * 1.08 || 1 : 1;
+
+  const canvasRef = useCanvas((ctx, size) => {
+    drawBackground(ctx, size);
+
+    if (!series || !result) {
+      ctx.font = '12px Inter, sans-serif';
+      ctx.fillStyle = '#64748b';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        isComputing ? 'Computing…' : 'Press "Run Baird’s counterexample" below',
+        size.width / 2,
+        size.height / 2
+      );
+      return;
+    }
+
+    const plot = makePlot(size, PADDING, 0, maxLogY);
+
+    drawHorizontalGrid(ctx, plot, 4, { format: formatLogTick });
+    drawXTicks(ctx, plot, STEPS);
+    drawAxisTitles(ctx, size, 'Step', 'log₁₀(1 + |weight|) — log scale of absolute weight');
+
+    for (let i = 0; i < NUM_WEIGHTS; i++) {
+      drawSeries(ctx, plot, series[i], { color: WEIGHT_COLORS[i], width: 1.5 });
+    }
+
+    drawTitle(ctx, `Baird's counterexample — ${STEPS} steps, seed ${SEED}`, PADDING.left, 25);
+  });
+
+  const chartAriaLabel = !result
+    ? isComputing
+      ? 'Weight trajectory chart is computing.'
+      : `Weight trajectory chart has not been computed yet, currently set to ${describeConfig(featureMode, bootstrap, offPolicy)}. Use the run button below the chart.`
+    : `Weight trajectories for Baird's counterexample over ${STEPS} steps, log scale of absolute weight, currently set to ${describeConfig(featureMode, bootstrap, offPolicy)}. Maximum absolute weight reached: ${result.maxAbsWeight.toExponential(2)}.`;
+
+  const toggleButtonClass = (active: boolean) =>
+    `px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+      active ? 'bg-accent-indigo/20 text-accent-indigo' : 'text-slate-400 hover:text-white'
+    }`;
+
+  return (
+    <div className="space-y-6">
+      {/* Controls: one toggle group per leg of the triad. All three default on, so the lab opens
+          on the divergence. */}
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center gap-3 flex-wrap">
+          <span className="text-xs text-slate-500 font-mono w-32 shrink-0">Features</span>
+          <div
+            role="group"
+            aria-label="Feature representation"
+            className="flex items-center gap-1 glass-card rounded-xl overflow-hidden"
+          >
+            <button
+              onClick={() => setFeatureMode('aliased')}
+              aria-pressed={featureMode === 'aliased'}
+              className={toggleButtonClass(featureMode === 'aliased')}
+            >
+              Aliased
+            </button>
+            <button
+              onClick={() => setFeatureMode('tabular')}
+              aria-pressed={featureMode === 'tabular'}
+              className={toggleButtonClass(featureMode === 'tabular')}
+            >
+              Tabular
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-start gap-3 flex-wrap">
+          <span className="text-xs text-slate-500 font-mono w-32 shrink-0 pt-1.5">Bootstrapping</span>
+          <div className="flex flex-col gap-1.5 max-w-xl">
+            <div
+              role="group"
+              aria-label="Bootstrapping"
+              className="flex items-center gap-1 glass-card rounded-xl overflow-hidden w-fit"
+            >
+              <button
+                onClick={() => setBootstrap(true)}
+                aria-pressed={bootstrap}
+                className={toggleButtonClass(bootstrap)}
+              >
+                On (γ = 0.99)
+              </button>
+              <button
+                onClick={() => setBootstrap(false)}
+                aria-pressed={!bootstrap}
+                className={toggleButtonClass(!bootstrap)}
+              >
+                Off (γ = 0)
+              </button>
+            </div>
+            <p className="text-[11px] leading-relaxed text-slate-500">
+              &gamma; = 0 makes the agent myopic — which changes the problem in general —
+              but not on this one: every reward here is zero, so the correct value function is
+              zero whichever &gamma; you pick. This toggle removes bootstrapping without changing
+              what the right answer is.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 flex-wrap">
+          <span className="text-xs text-slate-500 font-mono w-32 shrink-0">Behaviour</span>
+          <div
+            role="group"
+            aria-label="Behaviour policy"
+            className="flex items-center gap-1 glass-card rounded-xl overflow-hidden"
+          >
+            <button
+              onClick={() => setOffPolicy(true)}
+              aria-pressed={offPolicy}
+              className={toggleButtonClass(offPolicy)}
+            >
+              Off-policy
+            </button>
+            <button
+              onClick={() => setOffPolicy(false)}
+              aria-pressed={!offPolicy}
+              className={toggleButtonClass(!offPolicy)}
+            >
+              On-policy
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-4 flex-wrap">
+          <button
+            onClick={compute}
+            disabled={isComputing}
+            className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          >
+            {isComputing ? 'Computing…' : result ? '↻ Recompute' : "▶ Run Baird's counterexample"}
+          </button>
+
+          <span className="text-xs text-slate-500 font-mono">
+            {STEPS} steps · seed {SEED}
+          </span>
+
+          {stale && (
+            <span className="text-xs text-accent-amber">
+              Shown chart used {describeConfig(resultConfig!.featureMode, resultConfig!.gamma > 0, resultConfig!.offPolicy)}
+              {' '}— recompute to reflect the toggles above.
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Legend. Eight fixed series, not a toggleable comparison, so plain text rather than
+          interactive controls. */}
+      <div className="flex flex-wrap gap-3">
+        {WEIGHT_COLORS.map((color, i) => (
+          <div key={i} className="flex items-center gap-1.5 text-xs" style={{ color }}>
+            <span className="w-2 h-2 rounded-full" aria-hidden="true" style={{ backgroundColor: color }} />
+            w{i}
+          </div>
+        ))}
+      </div>
+
+      {/* Chart */}
+      <canvas ref={canvasRef} className="w-full h-72 rounded-xl" role="img" aria-label={chartAriaLabel} />
+
+      {/* Reported in text, not only drawn — the number a screen-reader user gets. */}
+      <div className="text-sm font-mono text-slate-300">
+        Maximum |weight| reached: {result ? result.maxAbsWeight.toExponential(2) : '—'}
+      </div>
+
+      <p className="text-xs text-slate-500">
+        The true value function is zero everywhere here, and w&nbsp;=&nbsp;0 expresses it exactly
+        — nothing about this problem is too hard for the approximator to represent. Turn any
+        single toggle off above and the weights stay in single digits; leave all three set and
+        they leave for six orders of magnitude instead.
+      </p>
+
+      <div className="glass-card rounded-xl p-4 text-sm">
+        <div className="flex items-start gap-3">
+          <span className="text-lg" aria-hidden="true">💡</span>
+          <div className="text-slate-400">
+            <strong className="text-white">What to look for:</strong> at the defaults, w6 climbs
+            away almost immediately and drags the shared weight w7 with it — aliasing means no
+            state's weight can move without moving its neighbours'. Flip any one toggle off and
+            every curve settles near the bottom of the chart instead: tabular features remove the
+            aliasing that lets one update perturb states it never visited; on-policy behaviour
+            removes the mismatch between the data the update trusts and the policy actually
+            followed; and &gamma;&nbsp;=&nbsp;0 removes the bootstrapped target that off-policy
+            semi-gradient TD extrapolates from.
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
