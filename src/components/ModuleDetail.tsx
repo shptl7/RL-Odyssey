@@ -22,6 +22,7 @@ const FunctionApprox = lazy(() => import('./FunctionApprox'));
 const PolicyGradient = lazy(() => import('./PolicyGradient'));
 const MDPVisualizer = lazy(() => import('./MDPVisualizer'));
 const EligibilityTraces = lazy(() => import('./EligibilityTraces'));
+const SarsaLambda = lazy(() => import('./SarsaLambda'));
 const DQNVisualizer = lazy(() => import('./DQNVisualizer'));
 const ActorCriticDiagram = lazy(() => import('./ActorCriticDiagram'));
 const CartPole = lazy(() => import('./CartPole'));
@@ -53,6 +54,7 @@ const visualizationMap: Record<string, React.ComponentType> = {
   mc: BlackjackMC,
   planning: DynaMaze,
   fa: FunctionApprox,
+  traces: EligibilityTraces,
   pg: PolicyGradient,
 };
 
@@ -68,7 +70,6 @@ const extraVisualizations: Record<string, { title: string; component: React.Comp
     { title: 'Bellman Expectation & Optimality Backup Trees', component: BackupTreeVisualizer },
   ],
   td: [
-    { title: 'Eligibility Traces (TD(0) vs TD(λ) vs n-step)', component: EligibilityTraces },
     { title: 'Learning Curves Comparison', component: AlgorithmComparison },
     { title: 'Backup Tree Dynamics', component: BackupTreeVisualizer },
   ],
@@ -79,6 +80,9 @@ const extraVisualizations: Record<string, { title: string; component: React.Comp
     { title: 'Deep Q-Network (DQN) Forward Pass & Replay', component: DQNVisualizer },
     { title: 'CartPole-v1 Physics Environment', component: CartPole },
     { title: 'MountainCar-v0 Momentum Environment', component: MountainCar },
+  ],
+  traces: [
+    { title: 'SARSA(λ) on Cliff Walking', component: SarsaLambda },
   ],
   pg: [
     { title: 'PPO Clipped Surrogate Objective Visualizer', component: PPOVisualizer },
