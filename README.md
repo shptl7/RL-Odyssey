@@ -1,7 +1,7 @@
 # RL Odyssey
 
 An interactive visual guide to reinforcement learning, following *Reinforcement Learning: An
-Introduction* by Sutton & Barto (2nd edition). Eight curriculum modules, twenty-two simulation
+Introduction* by Sutton & Barto (2nd edition). Nine curriculum modules, twenty-three simulation
 labs, and a guided theory narrative for each chapter with the maths introduced where it is
 motivated rather than listed.
 
@@ -55,7 +55,7 @@ src/
                 useProgress (single source of truth), useDialog (focus trap),
                 useModuleRoute (hash routing), useActiveSection (scroll spy)
   utils/        chart.ts (plot primitives), scroll.ts (reduced-motion aware)
-  components/   Page sections + 20 lab components (22 lab slots across modules —
+  components/   Page sections + 21 lab components (23 lab slots across modules —
                   BackupTreeVisualizer is reused in three), lazy-loaded per module
   data/         curriculum.ts — module content, formulas, resources
 ```
@@ -76,7 +76,7 @@ inputs. `src/rl/random.ts` provides a seeded RNG for anything that needs reprodu
 
 Two layers, because they catch different things:
 
-- **`npm test`** — 183 Vitest tests, 166 of them over `src/rl/`. These assert *behaviour*, not just types:
+- **`npm test`** — 200 Vitest tests, 183 of them over `src/rl/`. These assert *behaviour*, not just types:
   the optimal Cliff Walking path returns exactly −13; SARSA's online return beats
   Q-Learning's (the signature result of Example 6.6); policy iteration and value iteration
   converge to the same value function; Dyna-Q+ ends ahead of Dyna-Q on cumulative reward on
@@ -116,10 +116,9 @@ bug lived in the components.
 
 ## Not yet covered
 
-The curriculum spans chapters 2–6, 8–10 and 13. Notable gaps:
+The curriculum spans chapters 2–6, 8–10, 12 and 13. Notable gaps:
 
 - **Chapter 11** — off-policy methods with function approximation (the deadly triad).
-- **Chapter 12** — eligibility traces exist as a lab, but not as a module.
 
 Chapter 8 covers Dyna-Q and Dyna-Q+; prioritised sweeping (8.4), expected vs sample updates
 (8.5), trajectory sampling (8.6) and decision-time planning / MCTS (8.8–8.11) are not covered.

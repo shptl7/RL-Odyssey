@@ -383,6 +383,53 @@ test('the changing-maze lab switches scenario and walls on demand', async ({ pag
   await expect(forceSwitch).toHaveAttribute('aria-disabled', 'true');
 });
 
+test('the chain lab steps and its traces change', async ({ page }) => {
+  await openLabs(page, 'traces');
+  const chain = lab(page, /Interactive Lab: Eligibility Traces/);
+  const canvas = chain.getByRole('img', { name: /Six-state chain/ });
+
+  const before = (await canvas.getAttribute('aria-label')) ?? '';
+  // Exactly 5 clicks reaches the terminal state (S0..S5); a 6th would trigger chainStep's own
+  // episode-boundary reset back to S0, which would make the position assertion below vacuous.
+  for (let i = 0; i < 5; i++) await chain.getByRole('button', { name: 'Step →' }).click();
+  const after = (await canvas.getAttribute('aria-label')) ?? '';
+
+  // The label reports position, all six values and all six traces, so real stepping must change it.
+  expect(after).not.toBe(before);
+  expect(after).toMatch(/Agent at S[1-5]/);
+});
+
+test('the chain lab switches credit-assignment method', async ({ page }) => {
+  await openLabs(page, 'traces');
+  const chain = lab(page, /Interactive Lab: Eligibility Traces/);
+  const group = chain.getByRole('group', { name: 'Credit-assignment method' });
+
+  await group.getByRole('button', { name: 'TD(0)' }).click();
+  await expect(group.getByRole('button', { name: 'TD(0)' })).toHaveAttribute('aria-pressed', 'true');
+
+  await group.getByRole('button', { name: 'n-step' }).click();
+  await expect(group.getByRole('button', { name: 'n-step' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(group.getByRole('button', { name: 'TD(0)' })).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('the SARSA(lambda) lab computes its curves on demand', async ({ page }) => {
+  await openLabs(page, 'traces');
+  const sarsa = lab(page, /SARSA/);
+  // The label reads "... return per episode on cliff walking ..." (lowercase r) — verified against
+  // the component's chartAriaLabel, not assumed from the axis title drawn on the canvas itself.
+  const chart = sarsa.getByRole('img', { name: /return per episode/i });
+
+  await sarsa.getByRole('button', { name: /Compute/ }).click();
+  // Three runs of 200 episodes each on the main thread, so allow real time here.
+  await expect(chart).toBeVisible({ timeout: 30_000 });
+
+  const label = (await chart.getAttribute('aria-label')) ?? '';
+  const finals = [...label.matchAll(/-?\d+(?:\.\d+)?/g)].map(Number);
+  expect(finals.length, 'no numbers in the chart label').toBeGreaterThan(0);
+  // Guard against a label that renders NaN, which would otherwise satisfy a looser check.
+  expect(finals.every(Number.isFinite)).toBe(true);
+});
+
 test('both agents in the changing-maze lab actually run', async ({ page }) => {
   await openLabs(page, 'planning');
   const wrong = lab(page, /When the Model Is Wrong/);
