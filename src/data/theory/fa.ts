@@ -56,5 +56,9 @@ The lesson is about scaling rather than about one basis being better. A Fourier 
 The failure modes also become harder to notice. Divergence is loud — the weights blow up and the prediction is visibly nonsense. Poor generalisation is quiet: the agent trains without complaint, the error settles at some unremarkable value, and nothing indicates that your features have merged two situations requiring different actions. The second failure is far more common than the first, and the only reliable way to find it is to look at what the learned function actually does across the state space rather than at whether training completed.
 
 There is also a shift in where effort goes. The error a method converges to is now mostly a property of the features, so tuning the learning rule matters less than designing the representation. Deep reinforcement learning is the natural next step — learn the features too, instead of hand-designing them — but it is worth seeing clearly that this does not solve the problem so much as relocate it. The representation still determines what can be generalised; it is now shaped by optimisation rather than by you, and correspondingly harder to inspect when it goes wrong.`,
+    lab: {
+      moduleId: 'triad',
+      note: 'Chapter 11 makes this concrete: a problem whose answer is representable, where the weights leave anyway.',
+    },
   },
 ];
