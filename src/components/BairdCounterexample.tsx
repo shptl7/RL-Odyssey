@@ -30,8 +30,8 @@ const COMPUTE_DEFER_MS = 0;
 
 /**
  * Eight colours for the eight weights, one categorical slot each. Chosen and validated (adjacent
- * CVD ΔE, dark-surface contrast) rather than picked by eye; see the design-system note in
- * src/utils/chart.ts's neighbours for why that matters at eight simultaneous series.
+ * CVD ΔE, dark-surface contrast) rather than picked by eye — it matters more here than on most
+ * charts in this project, since every series is on screen simultaneously at eight-wide.
  */
 const WEIGHT_COLORS = [
   '#3987e5', // w0
@@ -62,6 +62,15 @@ function formatLogTick(v: number): string {
   const magnitude = Math.pow(10, v) - 1;
   return magnitude < 1 ? magnitude.toFixed(1) : magnitude.toExponential(0);
 }
+
+/**
+ * A fixed ceiling, not the divergent run's own peak: the axis must stay put across all four
+ * configurations, or a control that stays bounded just shrinks the axis around itself and every
+ * curve looks the same height regardless of what actually happened. 1e7 comfortably covers the
+ * divergent run's measured range (seed 1, 5000 steps tops out around 6.6e6); anything that ever
+ * cleared it would be clamped in the series below rather than widening the axis again.
+ */
+const MAX_LOG_Y = logAbsWeight(1e7);
 
 function describeConfig(featureMode: FeatureMode, bootstrap: boolean, offPolicy: boolean): string {
   return (
@@ -120,18 +129,18 @@ export default function BairdCounterexample() {
 
   const PADDING = { top: 40, right: 20, bottom: 40, left: 52 };
 
-  // Per-weight series, each already transformed to log10(1 + |w|) — the chart never plots a raw
-  // weight, so a linear axis is never accidentally reintroduced downstream.
+  // Per-weight series, each already transformed to log10(1 + |w|) and clamped to the fixed axis
+  // ceiling — the chart never plots a raw weight, so a linear axis is never accidentally
+  // reintroduced downstream, and a run that ever cleared MAX_LOG_Y would flatten at the top of the
+  // plot instead of forcing the axis to widen around it.
   const series = useMemo(() => {
     if (!result) return null;
     const perWeight: number[][] = Array.from({ length: NUM_WEIGHTS }, () => []);
     for (const step of result.history) {
-      for (let i = 0; i < NUM_WEIGHTS; i++) perWeight[i].push(logAbsWeight(step[i]));
+      for (let i = 0; i < NUM_WEIGHTS; i++) perWeight[i].push(Math.min(MAX_LOG_Y, logAbsWeight(step[i])));
     }
     return perWeight;
   }, [result]);
-
-  const maxLogY = result ? logAbsWeight(result.maxAbsWeight) * 1.08 || 1 : 1;
 
   const canvasRef = useCanvas((ctx, size) => {
     drawBackground(ctx, size);
@@ -148,7 +157,7 @@ export default function BairdCounterexample() {
       return;
     }
 
-    const plot = makePlot(size, PADDING, 0, maxLogY);
+    const plot = makePlot(size, PADDING, 0, MAX_LOG_Y);
 
     drawHorizontalGrid(ctx, plot, 4, { format: formatLogTick });
     drawXTicks(ctx, plot, STEPS);
@@ -228,7 +237,11 @@ export default function BairdCounterexample() {
               &gamma; = 0 makes the agent myopic — which changes the problem in general —
               but not on this one: every reward here is zero, so the correct value function is
               zero whichever &gamma; you pick. This toggle removes bootstrapping without changing
-              what the right answer is.
+              what the right answer is. The general way to remove bootstrapping without going
+              myopic is a complete return — Monte Carlo or a long n-step — but neither is
+              available here: this task never terminates, so there is no episode to take a return
+              over, and an n-step return is inert off-policy anyway, since the importance ratio
+              zeroes out every dashed action it would need to survive.
             </p>
           </div>
         </div>
@@ -301,8 +314,8 @@ export default function BairdCounterexample() {
       <p className="text-xs text-slate-500">
         The true value function is zero everywhere here, and w&nbsp;=&nbsp;0 expresses it exactly
         — nothing about this problem is too hard for the approximator to represent. Turn any
-        single toggle off above and the weights stay in single digits; leave all three set and
-        they leave for six orders of magnitude instead.
+        single toggle off above and no weight ever climbs above 10 in magnitude — w6's own starting
+        value; leave all three set and they leave for six orders of magnitude instead.
       </p>
 
       <div className="glass-card rounded-xl p-4 text-sm">
