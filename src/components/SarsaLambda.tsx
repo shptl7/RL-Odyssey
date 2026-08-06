@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { runSarsaLambda } from '../rl/traces';
 import { DEFAULT_CONFIG, OPTIMAL_RETURN, runAveraged } from '../rl/tabular';
 import { useCanvas } from '../hooks/useCanvas';
+import { useDeferredCompute } from '../hooks/useDeferredCompute';
 import {
   drawAxisTitles,
   drawBackground,
@@ -58,42 +59,30 @@ interface Curve {
 export default function SarsaLambda() {
   const [alpha, setAlpha] = useState(STABLE_ALPHA);
 
-  // Computed only by computeCurves, below — never during render or on a slider tick.
-  const [curves, setCurves] = useState<Curve[] | null>(null);
-  const [curvesAlpha, setCurvesAlpha] = useState<number | null>(null);
-  const [isComputing, setIsComputing] = useState(false);
-  const computeTimeoutRef = useRef<number | null>(null);
-
-  useEffect(
-    () => () => {
-      if (computeTimeoutRef.current !== null) window.clearTimeout(computeTimeoutRef.current);
-    },
-    []
-  );
-
-  const computeCurves = useCallback(() => {
-    setIsComputing(true);
-    if (computeTimeoutRef.current !== null) window.clearTimeout(computeTimeoutRef.current);
-    // Deferred one tick: without this, "Computing…" and the block below would commit to the DOM
-    // in the same paint, and the browser would never actually show the pending state.
-    computeTimeoutRef.current = window.setTimeout(() => {
-      const next = LAMBDAS.map(l => {
+  // Computed only by computeCurves, below — never during render or on a slider tick. Deferred one
+  // tick (see useDeferredCompute) so "Computing…" actually paints before the main thread blocks.
+  const computeCurvesResult = useCallback(
+    (a: number) =>
+      LAMBDAS.map(l => {
         const result = runAveraged(
           cfg => runSarsaLambda({ ...cfg, lambda: l.lambda }),
-          { ...DEFAULT_CONFIG, alpha },
+          { ...DEFAULT_CONFIG, alpha: a },
           CHART_RUNS
         );
         return { ...l, curve: runningAverage(result.returns, SMOOTHING) };
-      });
-      setCurves(next);
-      setCurvesAlpha(alpha);
-      setIsComputing(false);
-      computeTimeoutRef.current = null;
-    }, 0);
-  }, [alpha]);
+      }),
+    []
+  );
 
-  // True once the slider has moved past whatever alpha the shown curves were computed at.
-  const curvesStale = curves !== null && curvesAlpha !== null && curvesAlpha !== alpha;
+  const alphaStale = useCallback((resultAlpha: number, current: number) => resultAlpha !== current, []);
+
+  const {
+    result: curves,
+    resultConfig: curvesAlpha,
+    isComputing,
+    compute: computeCurves,
+    stale: curvesStale,
+  } = useDeferredCompute<number, Curve[]>(alpha, computeCurvesResult, alphaStale);
 
   const PADDING = { top: 40, right: 20, bottom: 40, left: 52 };
 
