@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   ALPHA,
   DEFAULT_TRIAD_CONFIG,
@@ -9,6 +9,7 @@ import {
   type TriadConfig,
 } from '../rl/baird';
 import { useCanvas } from '../hooks/useCanvas';
+import { useDeferredCompute } from '../hooks/useDeferredCompute';
 import { drawAxisTitles, drawBackground, drawHorizontalGrid, drawSeries, drawTitle, drawXTicks, makePlot, withClip } from '../utils/chart';
 
 /**
@@ -93,41 +94,30 @@ export default function BairdCounterexample() {
   );
 
   // Computed only by compute, below — never during render or on a toggle click, so a run over
-  // 5000 steps never blocks the click that changed a toggle.
-  const [result, setResult] = useState<Result | null>(null);
-  const [resultConfig, setResultConfig] = useState<TriadConfig | null>(null);
-  const [isComputing, setIsComputing] = useState(false);
-  const computeTimeoutRef = useRef<number | null>(null);
+  // 5000 steps never blocks the click that changed a toggle. Deferred (see useDeferredCompute) so
+  // "Computing…" actually paints before the main thread blocks. runBaird is deterministic given
+  // (config, steps, seed) — no Math.random() reaches this updater.
+  const computeResult = useCallback((cfg: TriadConfig): Result => {
+    const { history, maxAbsWeight, updates } = runBaird(cfg, STEPS, SEED);
+    return { history, maxAbsWeight, updates };
+  }, []);
 
-  useEffect(
-    () => () => {
-      if (computeTimeoutRef.current !== null) window.clearTimeout(computeTimeoutRef.current);
-    },
+  // True once a toggle has moved past whatever config the shown chart was computed with.
+  const configStale = useCallback(
+    (resultConfig: TriadConfig, current: TriadConfig) =>
+      resultConfig.featureMode !== current.featureMode ||
+      resultConfig.gamma !== current.gamma ||
+      resultConfig.offPolicy !== current.offPolicy,
     []
   );
 
-  const compute = useCallback(() => {
-    setIsComputing(true);
-    if (computeTimeoutRef.current !== null) window.clearTimeout(computeTimeoutRef.current);
-    // Deferred one tick: without this, "Computing…" and the chart below would commit to the DOM
-    // in the same paint, and the browser would never actually show the pending state. runBaird is
-    // deterministic given (config, steps, seed) — no Math.random() reaches this updater.
-    computeTimeoutRef.current = window.setTimeout(() => {
-      const { history, maxAbsWeight, updates } = runBaird(config, STEPS, SEED);
-      setResult({ history, maxAbsWeight, updates });
-      setResultConfig(config);
-      setIsComputing(false);
-      computeTimeoutRef.current = null;
-    }, COMPUTE_DEFER_MS);
-  }, [config]);
-
-  // True once a toggle has moved past whatever config the shown chart was computed with.
-  const stale =
-    result !== null &&
-    resultConfig !== null &&
-    (resultConfig.featureMode !== config.featureMode ||
-      resultConfig.gamma !== config.gamma ||
-      resultConfig.offPolicy !== config.offPolicy);
+  const {
+    result,
+    resultConfig,
+    isComputing,
+    compute,
+    stale,
+  } = useDeferredCompute<TriadConfig, Result>(config, computeResult, configStale, COMPUTE_DEFER_MS);
 
   const PADDING = { top: 40, right: 20, bottom: 40, left: 52 };
 
