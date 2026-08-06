@@ -11,6 +11,7 @@ import {
   type DynaState,
 } from '../rl/dyna';
 import { useCanvas } from '../hooks/useCanvas';
+import { useDeferredCompute } from '../hooks/useDeferredCompute';
 import { useRunLoop } from '../hooks/useRunLoop';
 import {
   drawAxisTitles,
@@ -134,43 +135,43 @@ export default function DynaMaze() {
   // The Figure 8.2 comparison is expensive (measured at ~1-2.5s for three curves) and must never
   // run during render or on mount, or opening this lab would visibly freeze the module dialog.
   // It only runs from the "compute" button below, and the heavy work is deferred one tick so the
-  // "computing" state actually paints before the synchronous simulation blocks the main thread.
-  const [curves, setCurves] = useState<CurveResult[] | null>(null);
-  const [curvesConfig, setCurvesConfig] = useState<{ alpha: number; epsilon: number } | null>(null);
-  const [isComputingCurves, setIsComputingCurves] = useState(false);
-  const computeTimeoutRef = useRef<number | null>(null);
+  // "computing" state actually paints before the synchronous simulation blocks the main thread
+  // (see useDeferredCompute). Only alpha and epsilon matter to the curves — each curve overrides
+  // planningSteps with one of CURVES' own values — so that is all the staleness config tracks; a
+  // planningSteps-only slider move never marks the chart stale.
+  const curveConfig = useMemo(() => ({ alpha, epsilon }), [alpha, epsilon]);
 
-  useEffect(
-    () => () => {
-      if (computeTimeoutRef.current !== null) window.clearTimeout(computeTimeoutRef.current);
-    },
-    []
-  );
-
-  const computeCurves = useCallback(() => {
-    setIsComputingCurves(true);
-    if (computeTimeoutRef.current !== null) window.clearTimeout(computeTimeoutRef.current);
-    computeTimeoutRef.current = window.setTimeout(() => {
-      const next = CURVES.map(curve => ({
+  const computeCurvesResult = useCallback(
+    (cfg: { alpha: number; epsilon: number }) =>
+      CURVES.map(curve => ({
         ...curve,
         data: runDynaAveraged(
           DYNA_MAZE,
-          { ...config, planningSteps: curve.planningSteps },
+          { ...DEFAULT_DYNA_CONFIG, ...cfg, planningSteps: curve.planningSteps },
           CHART_EPISODES,
           CHART_RUNS
         ).stepsPerEpisode,
-      }));
-      setCurves(next);
-      setCurvesConfig({ alpha: config.alpha, epsilon: config.epsilon });
-      setIsComputingCurves(false);
-      computeTimeoutRef.current = null;
-    }, 0);
-  }, [config]);
+      })),
+    []
+  );
 
-  const curvesStale =
-    curves !== null &&
-    curvesConfig !== null &&
-    (curvesConfig.alpha !== alpha || curvesConfig.epsilon !== epsilon);
+  const curveConfigStale = useCallback(
+    (resultConfig: { alpha: number; epsilon: number }, current: { alpha: number; epsilon: number }) =>
+      resultConfig.alpha !== current.alpha || resultConfig.epsilon !== current.epsilon,
+    []
+  );
+
+  const {
+    result: curves,
+    resultConfig: curvesConfig,
+    isComputing: isComputingCurves,
+    compute: computeCurves,
+    stale: curvesStale,
+  } = useDeferredCompute<{ alpha: number; epsilon: number }, CurveResult[]>(
+    curveConfig,
+    computeCurvesResult,
+    curveConfigStale
+  );
 
   const chartRef = useCanvas((ctx, size) => {
     drawBackground(ctx, size);
