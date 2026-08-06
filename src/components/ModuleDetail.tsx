@@ -8,7 +8,7 @@ import { useDialog } from '../hooks/useDialog';
 
 /**
  * Labs are code-split. Only the theory tab is needed to open a module, and the simulations
- * are by far the bulk of the bundle — loading all twenty-two lab slots up front meant every
+ * are by far the bulk of the bundle — loading all twenty-two lab components up front meant every
  * visitor paid for twenty-one labs they hadn't opened.
  */
 const BanditSimulator = lazy(() => import('./BanditSimulator'));
