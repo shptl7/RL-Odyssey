@@ -9,7 +9,7 @@ import {
   type TriadConfig,
 } from '../rl/baird';
 import { useCanvas } from '../hooks/useCanvas';
-import { drawAxisTitles, drawBackground, drawHorizontalGrid, drawSeries, drawTitle, drawXTicks, makePlot } from '../utils/chart';
+import { drawAxisTitles, drawBackground, drawHorizontalGrid, drawSeries, drawTitle, drawXTicks, makePlot, withClip } from '../utils/chart';
 
 /**
  * Baird's counterexample — Sutton & Barto ch. 11, Figure 11.2. Three independent legs, each
@@ -66,9 +66,11 @@ function formatLogTick(v: number): string {
 /**
  * A fixed ceiling, not the divergent run's own peak: the axis must stay put across all four
  * configurations, or a control that stays bounded just shrinks the axis around itself and every
- * curve looks the same height regardless of what actually happened. 1e7 comfortably covers the
- * divergent run's measured range (seed 1, 5000 steps tops out around 6.6e6); anything that ever
- * cleared it would be clamped in the series below rather than widening the axis again.
+ * curve looks the same height regardless of what actually happened. 1e7 is chosen for SEED = 1,
+ * the seed this lab actually runs (5000 steps tops out around 6.6e6) — it is not a ceiling for
+ * every seed. Seed 4, for instance, peaks around 1.047e7, above it. Anything that clears it is
+ * clamped in the series below rather than widening the axis again, so making the seed
+ * configurable later would need this ceiling revisited, not just carried over.
  */
 const MAX_LOG_Y = logAbsWeight(1e7);
 
@@ -163,9 +165,13 @@ export default function BairdCounterexample() {
     drawXTicks(ctx, plot, STEPS);
     drawAxisTitles(ctx, size, 'Step', 'log₁₀(1 + |weight|) — log scale of absolute weight');
 
-    for (let i = 0; i < NUM_WEIGHTS; i++) {
-      drawSeries(ctx, plot, series[i], { color: WEIGHT_COLORS[i], width: 1.5 });
-    }
+    // Clipped: a clamped sample sits exactly on plot.top, and drawSeries strokes at width 1.5
+    // centred on that point, so half the stroke would otherwise spill into the padding above.
+    withClip(ctx, plot, () => {
+      for (let i = 0; i < NUM_WEIGHTS; i++) {
+        drawSeries(ctx, plot, series[i], { color: WEIGHT_COLORS[i], width: 1.5 });
+      }
+    });
 
     drawTitle(ctx, `Baird's counterexample — ${STEPS} steps, seed ${SEED}`, PADDING.left, 25);
   });
@@ -304,6 +310,10 @@ export default function BairdCounterexample() {
       </div>
 
       {/* Chart */}
+      <p className="text-xs text-slate-500">
+        The vertical axis is held fixed across all four configurations below, so a bounded run
+        shows it by staying low — not by the axis shrinking to fit around it.
+      </p>
       <canvas ref={canvasRef} className="w-full h-72 rounded-xl" role="img" aria-label={chartAriaLabel} />
 
       {/* Reported in text, not only drawn — the number a screen-reader user gets. */}
