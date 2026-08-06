@@ -241,25 +241,48 @@ describe('cited figures', () => {
  * actually owns.
  */
 describe('bare figures in the body', () => {
-  const NOTATION_EXEMPT = /TD\(0\)/g;
+  /**
+   * Keyed by chapter, not applied globally. A global strip would silently exempt any future
+   * chapter that happened to write the same characters meaning something else, which is a hole
+   * that widens quietly — an exemption should have to be claimed by the chapter that needs it.
+   */
+  const NOTATION_EXEMPT: Record<string, RegExp> = {
+    traces: /TD\(0\)/g,
+  };
 
-  function digitRuns(body: string): string[] {
-    return [...body.replace(NOTATION_EXEMPT, '').matchAll(/-?\d+(?:\.\d+)?/g)].map(m => m[0]);
+  function digitRuns(id: string, body: string): string[] {
+    const exempt = NOTATION_EXEMPT[id];
+    const scanned = exempt ? body.replace(exempt, '') : body;
+    return [...scanned.matchAll(/-?\d+(?:\.\d+)?/g)].map(m => m[0]);
   }
 
   it('finds digit runs to check', () => {
     // Guards the guard: if this regex stopped matching, every section below would compare an
     // empty list against an empty list and the rule would pass having checked nothing.
-    const total = allSections.reduce((sum, { section }) => sum + digitRuns(section.body).length, 0);
+    const total = allSections.reduce(
+      (sum, { id, section }) => sum + digitRuns(id, section.body).length,
+      0
+    );
     expect(total).toBeGreaterThan(5);
   });
 
   it('backs every digit run in the body with a citation for that section', () => {
     for (const { id, index, section } of allSections) {
       const cited = new Set((section.cites ?? []).map(cite => cite.value));
-      for (const run of digitRuns(section.body)) {
+      for (const run of digitRuns(id, section.body)) {
         expect(cited.has(run), `${id}[${index}] body states "${run}" with no cites entry for it`).toBe(true);
       }
+    }
+  });
+
+  it('keeps no exemption that its chapter has stopped needing', () => {
+    // An exemption outlives the prose that justified it. Without this, a chapter could drop the
+    // notation and leave behind a standing licence to write that figure uncited.
+    for (const [id, pattern] of Object.entries(NOTATION_EXEMPT)) {
+      const chapter = allSections.filter(s => s.id === id);
+      expect(chapter.length, `exemption for unknown chapter "${id}"`).toBeGreaterThan(0);
+      const used = chapter.some(({ section }) => new RegExp(pattern.source).test(section.body));
+      expect(used, `chapter "${id}" no longer contains ${pattern.source}; drop the exemption`).toBe(true);
     }
   });
 });
