@@ -1,7 +1,7 @@
 # RL Odyssey
 
 An interactive visual guide to reinforcement learning, following *Reinforcement Learning: An
-Introduction* by Sutton & Barto (2nd edition). Nine curriculum modules, twenty-three simulation
+Introduction* by Sutton & Barto (2nd edition). Ten curriculum modules, twenty-four simulation
 labs, and a guided theory narrative for each chapter with the maths introduced where it is
 motivated rather than listed.
 
@@ -55,7 +55,7 @@ src/
                 useProgress (single source of truth), useDialog (focus trap),
                 useModuleRoute (hash routing), useActiveSection (scroll spy)
   utils/        chart.ts (plot primitives), scroll.ts (reduced-motion aware)
-  components/   Page sections + 21 lab components (23 lab slots across modules —
+  components/   Page sections + 22 lab components (24 lab slots across modules —
                   BackupTreeVisualizer is reused in three), lazy-loaded per module
   data/         curriculum.ts — module content, formulas, resources
 ```
@@ -76,14 +76,16 @@ inputs. `src/rl/random.ts` provides a seeded RNG for anything that needs reprodu
 
 Two layers, because they catch different things:
 
-- **`npm test`** — 200 Vitest tests, 183 of them over `src/rl/`. These assert *behaviour*, not just types:
+- **`npm test`** — 212 Vitest tests, 195 of them over `src/rl/`. These assert *behaviour*, not just types:
   the optimal Cliff Walking path returns exactly −13; SARSA's online return beats
   Q-Learning's (the signature result of Example 6.6); policy iteration and value iteration
   converge to the same value function; Dyna-Q+ ends ahead of Dyna-Q on cumulative reward on
   both changing mazes of Examples 8.2 and 8.3; the Bellman optimality equation holds at every
-  decision state; `argmaxRandomTies` is uniform over ties. The theory narratives are checked the
-  same way: every figure the prose quotes is declared against the constant `src/rl/` owns, so
-  retuning a lab reddens the suite rather than quietly falsifying a paragraph.
+  decision state; `argmaxRandomTies` is uniform over ties; Baird's counterexample diverges with
+  all three legs of the deadly triad present and stays bounded with any one removed. The theory
+  narratives are checked the same way: every figure the prose quotes is declared against the
+  constant `src/rl/` owns, so retuning a lab reddens the suite rather than quietly falsifying a
+  paragraph.
 - **`npm run test:e2e`** — Playwright tests over the real app: routing, dialog focus
   behaviour, progress persistence, an accessibility audit (every slider and canvas labelled,
   every grouped toggle exposing `aria-pressed`), and a mobile-overflow check at 390×844.
@@ -116,12 +118,9 @@ bug lived in the components.
 
 ## Not yet covered
 
-The curriculum spans chapters 2–6, 8–10, 12 and 13. Notable gaps:
-
-- **Chapter 11** — off-policy methods with function approximation (the deadly triad).
-
-Chapter 8 covers Dyna-Q and Dyna-Q+; prioritised sweeping (8.4), expected vs sample updates
-(8.5), trajectory sampling (8.6) and decision-time planning / MCTS (8.8–8.11) are not covered.
+The curriculum spans chapters 2–13. Chapter 8 covers Dyna-Q and Dyna-Q+; prioritised sweeping
+(8.4), expected vs sample updates (8.5), trajectory sampling (8.6) and decision-time planning /
+MCTS (8.8–8.11) are not covered.
 
 ## Licence
 

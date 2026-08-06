@@ -189,6 +189,65 @@ test('function approximation learns, and reports divergence instead of hiding it
   await expect(fa.getByRole('img', { name: /diverged/i })).toBeVisible({ timeout: 30_000 });
 });
 
+test('the triad lab diverges by default and each toggle stops it', async ({ page }) => {
+  await openLabs(page, 'triad');
+  const baird = lab(page, /Interactive Lab: The Deadly Triad/);
+  const chart = baird.getByRole('img');
+  // Button reads "▶ Run Baird's counterexample" before the first run and "↻ Recompute" after,
+  // since the component switches label once `result` is set — a single /Run/ regex, matching
+  // the brief's draft, stops matching after the first click.
+  const runButton = () => baird.getByRole('button', { name: /Run Baird|Recompute/ });
+
+  // Read the maximum weight the run reached out of the live label, which the lab also shows on
+  // screen. The aria-label reads "...currently set to <config>. Maximum absolute weight reached:
+  // 6.60e+6." — the number follows "reached:", not "weight" directly.
+  const peak = async () => {
+    const label = (await chart.getAttribute('aria-label')) ?? '';
+    const match = label.match(/maximum absolute weight reached: ([\d.]+e[+-]?\d+|[\d.]+)/i);
+    expect(match, `no peak in label: ${label}`).not.toBeNull();
+    const parsed = Number(match![1]);
+    expect(Number.isFinite(parsed), `unparseable peak: ${match![1]}`).toBe(true);
+    return parsed;
+  };
+
+  await runButton().click();
+  await expect(chart).toHaveAttribute('aria-label', /maximum absolute weight/i, { timeout: 30_000 });
+  const diverged = await peak();
+  expect(diverged, 'default configuration should diverge').toBeGreaterThan(1e4);
+
+  // Removing any one ingredient must bring it back to single digits (measured: 1.00e+1).
+  await baird.getByRole('button', { name: 'Tabular' }).click();
+  await runButton().click();
+  await expect.poll(peak, { timeout: 30_000 }).toBeLessThan(100);
+});
+
+test('the triad lab exposes each leg as a pressed toggle', async ({ page }) => {
+  await openLabs(page, 'triad');
+  const baird = lab(page, /Interactive Lab: The Deadly Triad/);
+
+  // Group names come from each toggle's aria-label in BairdCounterexample.tsx: "Feature
+  // representation", "Bootstrapping" and "Behaviour policy" — not the shorthand column labels
+  // ("Features", "Behaviour") the brief guessed. The default-active button in each group is the
+  // one that reproduces the divergent configuration (DEFAULT_TRIAD_CONFIG).
+  const legs: [RegExp, string][] = [
+    [/Feature representation/, 'Aliased'],
+    [/Bootstrapping/, 'On ('],
+    [/Behaviour policy/, 'Off-policy'],
+  ];
+
+  for (const [groupName, activeName] of legs) {
+    const group = baird.getByRole('group', { name: groupName });
+    await expect(group, `no group matching ${groupName}`).toBeVisible();
+    expect(await group.getByRole('button').count()).toBe(2);
+    // Direct pressed-state check on the button that is actually active, replacing the brief's
+    // deliberately loose `.filter({ has: ... })` locator, which never asserted anything.
+    await expect(group.getByRole('button', { name: activeName })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+  }
+});
+
 test('the policy landscape is operable by keyboard and climbs J', async ({ page }) => {
   await openLabs(page, 'pg');
   const land = lab(page, /2D Non-Convex/);
