@@ -57,9 +57,9 @@ describe('the true value function', () => {
 
 describe('off-policy semi-gradient TD on Baird', () => {
   it('diverges with all three ingredients present', () => {
-    // The anchor. Measured before this plan: 3.0e6 to 5.9e6 over these seeds. The bound is set an
-    // order of magnitude below the smallest measurement, so it fails loudly if divergence stops
-    // without being so tight that ordinary variation trips it.
+    // The anchor. Measured on this machine: 6.6e6, 1.6e6, 6.8e6, 1.0e7, 6.2e6 over seeds 1-5. The
+    // bound is set an order of magnitude below the smallest measurement, so it fails loudly if
+    // divergence stops without being so tight that ordinary variation trips it.
     for (const seed of SEEDS) {
       const { maxAbsWeight } = runBaird(DEFAULT_TRIAD_CONFIG, STEPS, seed);
       expect(maxAbsWeight, `seed ${seed}`).toBeGreaterThan(1e5);
