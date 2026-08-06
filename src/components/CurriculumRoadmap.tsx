@@ -35,7 +35,7 @@ export default function CurriculumRoadmap({ onSelectModule, onOpenCheatSheet }: 
             <span className="gradient-text">Interactive Curriculum Map</span>
           </h2>
           <p className="text-slate-400 text-lg max-w-2xl mx-auto">
-            Explore the theory, mathematical derivations, and 20 live simulation playgrounds, chapter by chapter.
+            Explore the theory, mathematical derivations, and 24 live simulation playgrounds, chapter by chapter.
           </p>
         </div>
 
