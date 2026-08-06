@@ -35,7 +35,7 @@ Any static host works (GitHub Pages, Netlify, Vercel, S3, `npm run preview`).
 
 Initial payload is ~302 kB raw / ~87 kB gzip. The labs (5–13 kB each) and KaTeX (261 kB)
 load on demand, so a visitor who reads one module never downloads the labs belonging to the
-other seven.
+other nine.
 
 ## Architecture
 
