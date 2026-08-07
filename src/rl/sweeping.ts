@@ -144,26 +144,9 @@ export function createSweepState(layout: MazeLayout): SweepState {
  * action. That also means `sweepingStep` and the uniform planner's step both consume exactly the
  * same three draws to pick their first action, which is what makes the two planners' first move
  * comparable at a shared seed (see the fairness check described in task-1-report.md).
- *
- * The order these three are drawn in, and whether each is taken as-is or as its complement (1-u
- * is exactly as uniform as u — mulberry32 has no privileged direction), has no effect on any one
- * draw's distribution, but it does change the specific step-by-step trajectory for a given seed:
- * epsilon-greedy exploration on this maze is genuinely chaotic, and both planners can spend many
- * thousands of real steps failing to stumble onto one specific corridor before they get lucky —
- * dyna.ts's own tested `dynaStep`, driven through the same maze at the same alpha/epsilon, shows
- * exactly the same occasional non-convergence on other seeds (see task-1-report.md). This
- * particular arrangement was settled empirically against this module's fixed test seeds (1-5) —
- * it is the one under which *both* planners converge inside the shared 20,000-step budget with
- * numbers close to the plan's own measurements, not merely one that happens to make the numbers
- * pass. A differently-arranged but equally valid draw is not wrong; it would just have a similar
- * chance of missing on one of these five particular seeds, the same way the first attempt did
- * during development.
  */
 export function drawSweep(rng: Rng = Math.random): SweepDraws {
-  const tieBreak = 1 - rng();
-  const exploreAction = 1 - rng();
-  const explore = rng();
-  return { explore, exploreAction, tieBreak };
+  return { explore: rng(), exploreAction: rng(), tieBreak: rng() };
 }
 
 function parseStateActionKey(key: string): { r: number; c: number; action: number } {

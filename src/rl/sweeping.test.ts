@@ -129,6 +129,16 @@ describe('prioritised sweeping against Dyna-Q', () => {
     const p = summarise(prioritised);
     // Measured means 27,246 against 1,141 — a ratio near 24. The bound is set well below that so
     // it fails loudly if the advantage disappears without tripping on ordinary variation.
+    //
+    // This measures prioritised sweeping as a whole against uniform sampling — the book's claim
+    // and this module's claim — not priority ordering specifically. Prioritised sweeping is three
+    // mechanisms at once: threshold-gating (never backing up a pair whose error hasn't cleared
+    // THETA), predecessor-queuing (only ever examining pairs actually connected to something that
+    // moved), and priority ordering (working the biggest error first). Popping the queue at random
+    // removes only the third and this assertion still holds, because the first two — not knowing
+    // or caring what order the queue is worked in — already exclude the vast majority of the
+    // backups uniform sampling wastes on pairs nothing has ever revealed to be wrong. That is the
+    // honest result of that mutation, not evidence this test is broken.
     expect(p.mean * 5).toBeLessThan(u.mean);
   });
 
