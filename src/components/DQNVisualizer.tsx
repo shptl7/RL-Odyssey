@@ -4,7 +4,20 @@ import { useCanvas } from '../hooks/useCanvas';
 import { createMlp, forward } from '../rl/mlp';
 import { fromVector, initCartPole, stepCartPole, toVector } from '../rl/cartpole';
 import { argmax } from '../rl/random';
-import { ACCENT, FONT_BODY, FONT_DATA, HEAT, INK, INK_FAINT, INK_SOFT, PAPER, PAPER_SUNK, withAlpha } from '../utils/palette';
+import {
+  ACCENT,
+  FONT_BODY,
+  FONT_DATA,
+  HEAT,
+  HEAT_TEXT,
+  INK,
+  INK_FAINT,
+  INK_SOFT,
+  PAPER,
+  PAPER_SUNK,
+  heatStep,
+  withAlpha,
+} from '../utils/palette';
 
 const SIZES = [4, 8, 8, 4];
 const LAYER_LABELS = ['State', 'Hidden 1 (ReLU)', 'Hidden 2 (ReLU)', 'Q-Values'];
@@ -132,19 +145,30 @@ export default function DQNVisualizer() {
           ctx.fill();
         }
 
+        /**
+         * The body carries the activation as a plate of the heat ramp. It used to be a near-black
+         * disc lightened by a hair — 28,28,48 to 73,73,93 — which was a dark theme's subtle glow
+         * and, on paper, an ink blot with black text printed on it.
+         *
+         * The ring is ink on every neuron rather than the layer's colour. The palette gives the
+         * hottest plate the accent and gave hidden neurons an accent ring, so a strongly activated
+         * hidden neuron drew its own outline in its own fill and lost it. Which layer a neuron is in
+         * is already said twice, by the label under the layer and by the halo behind it.
+         */
+        const step = heatStep(magnitude * active);
+
         ctx.beginPath();
         ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
-        const shade = Math.round(28 + magnitude * active * 45);
-        ctx.fillStyle = isSelected ? PAPER_SUNK : `rgb(${shade},${shade},${shade + 20})`;
+        ctx.fillStyle = isSelected ? PAPER_SUNK : HEAT[step];
         ctx.fill();
-        ctx.strokeStyle = isSelected ? INK : isOutput ? HEAT[3] : ACCENT;
-        ctx.lineWidth = isSelected ? 3 : 2;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = isSelected ? 3 : 1;
         ctx.stroke();
 
         // Real activation value on every neuron, not just the ends.
         if (active > 0.4) {
           ctx.font = FONT_DATA(8);
-          ctx.fillStyle = value === 0 ? INK_FAINT : INK;
+          ctx.fillStyle = isSelected ? INK : HEAT_TEXT[step];
           ctx.textAlign = 'center';
           ctx.fillText(value.toFixed(2), pos.x, pos.y + 3);
         }
@@ -306,8 +330,10 @@ export default function DQNVisualizer() {
         <div className="glass-card rounded-xl p-4">
           <div className="text-accent-cyan font-bold mb-1">🧠 Neural Network</div>
           <div className="text-slate-400 text-xs">
-            Approximates Q(s,a) for all actions in one pass. Cyan edges are positive weights,
-            pink negative; brightness is |activation × weight|.
+            {/* There is no cyan and no pink any more. The sign is carried by how deep the edge is
+                drawn, which is what the one-hue palette leaves to separate two series. */}
+            Approximates Q(s,a) for all actions in one pass. Deep edges are positive weights and
+            pale ones negative; how solid an edge is, is |activation × weight|.
           </div>
         </div>
         <div className="glass-card rounded-xl p-4">

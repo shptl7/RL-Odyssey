@@ -2,7 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRunLoop } from '../hooks/useRunLoop';
 import { useCanvas } from '../hooks/useCanvas';
 import { argmaxRandomTies } from '../rl/random';
-import { FONT_BODY, FONT_DATA, INK, INK_FAINT, PAPER, PAPER_SUNK } from '../utils/palette';
+import {
+  FONT_BODY,
+  FONT_DATA,
+  HEAT,
+  HEAT_TEXT,
+  INK_FAINT,
+  PAPER_SUNK,
+  heatStep,
+} from '../utils/palette';
 
 /**
  * Blackjack as set up in Sutton & Barto Example 5.1.
@@ -277,19 +285,17 @@ export default function BlackjackMC() {
         const count = learning.vCount.get(key) ?? 0;
         const value = count > 0 ? (learning.vSum.get(key) ?? 0) / count : 0;
 
-        if (count === 0) {
-          ctx.fillStyle = PAPER_SUNK;
-        } else {
-          const t = (value + 1) / 2;
-          const r = Math.round(251 * (1 - t) + 52 * t);
-          const g = Math.round(113 * (1 - t) + 211 * t);
-          const b = Math.round(133 * (1 - t) + 153 * t);
-          ctx.fillStyle = `rgb(${r},${g},${b})`;
-        }
+        // A state value runs -1 to +1, so it maps onto the ramp at (v + 1) / 2 — a state the player
+        // loses from every time lands on the coldest plate, one they always win from on the hottest.
+        // Five plates, not a rose-to-emerald interpolation: the estimates are noisy early on, and a
+        // continuous ramp renders that noise as detail it does not have.
+        const step = heatStep((value + 1) / 2);
+
+        ctx.fillStyle = count === 0 ? PAPER_SUNK : HEAT[step];
         ctx.fillRect(left + col * cellW, top + row * cellH, cellW - 1, cellH - 1);
 
         if (count > 10) {
-          ctx.fillStyle = value > 0 ? PAPER : INK;
+          ctx.fillStyle = HEAT_TEXT[step];
           ctx.font = FONT_DATA(8);
           ctx.textAlign = 'center';
           ctx.fillText(value.toFixed(1), left + (col + 0.5) * cellW, top + row * cellH + cellH / 2 + 3);

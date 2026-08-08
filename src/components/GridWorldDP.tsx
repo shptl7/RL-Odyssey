@@ -14,7 +14,7 @@ import {
   valueIterationStep,
   type DpState,
 } from '../rl/gridworld';
-import { ACCENT, INK, withAlpha } from '../utils/palette';
+import { HEAT, HEAT_TEXT, INK, heatStep, withAlpha } from '../utils/palette';
 
 type Mode = 'value' | 'policy';
 
@@ -59,13 +59,16 @@ export default function GridWorldDP() {
   const minVal = Math.min(...cellValues, 0);
   const maxVal = Math.max(...cellValues, 0.01);
 
-  function getCellColor(v: number): string {
-    if (maxVal === minVal) return withAlpha(ACCENT, 0.1);
-    const t = (v - minVal) / (maxVal - minVal);
-    const r = Math.round(251 * (1 - t));
-    const g = Math.round(113 * (1 - t) + 212 * t);
-    const b = Math.round(133 * (1 - t) + 255 * t);
-    return `rgba(${r},${g},${b},${0.15 + t * 0.4})`;
+  /**
+   * Which plate of the heat ramp a cell's value lands on, normalised over the range currently on
+   * screen so the field stays readable while the sweeps are still converging.
+   *
+   * Discrete, not interpolated. This used to mix a continuous rose-to-cyan ramp — two hues from the
+   * palette this project no longer has — and read as a smear; five steps read as a value function.
+   */
+  function cellStep(v: number): number {
+    if (maxVal === minVal) return 0;
+    return heatStep((v - minVal) / (maxVal - minVal));
   }
 
   return (
@@ -131,16 +134,22 @@ export default function GridWorldDP() {
             Array.from({ length: COLS }).map((_, c) => {
               const wall = isWall(r, c);
               const goal = isGoal(r, c);
+              const step = cellStep(values[r][c]);
 
               return (
                 <div
                   key={`${r}-${c}`}
-                  className={`w-14 h-14 sm:w-20 sm:h-20 rounded-lg flex flex-col items-center justify-center relative transition-all duration-500 ${
+                  /* The hairline is what keeps the grid a grid: the coldest plate is the paper
+                     itself, so without an edge the lowest-valued cells would simply not be there. */
+                  className={`w-14 h-14 sm:w-20 sm:h-20 rounded-lg flex flex-col items-center justify-center relative transition-all duration-500 border border-rule ${
                     wall ? 'bg-dark-600' : goal ? 'ring-2 ring-accent-teal/50' : ''
                   }`}
                   style={
                     !wall
-                      ? { backgroundColor: goal ? withAlpha(INK, 0.2) : getCellColor(values[r][c]) }
+                      ? goal
+                        ? { backgroundColor: withAlpha(INK, 0.2) }
+                        : // Paired, so the arrow and the value hold contrast at every plate.
+                          { backgroundColor: HEAT[step], color: HEAT_TEXT[step] }
                       : undefined
                   }
                 >
@@ -153,14 +162,16 @@ export default function GridWorldDP() {
                     </>
                   ) : (
                     <>
-                      <span className="text-lg text-white/70">{ARROWS[policy[r][c]]}</span>
-                      <span className="text-[10px] font-mono text-slate-400 mt-0.5">
+                      {/* No colour class on any of these: they inherit the plate's paired text
+                          colour from the cell, which is the only way contrast holds on all five. */}
+                      <span className="text-lg">{ARROWS[policy[r][c]]}</span>
+                      <span className="text-[10px] font-mono mt-0.5">
                         {values[r][c].toFixed(2)}
                       </span>
                     </>
                   )}
 
-                  <span className="absolute top-0.5 left-1 text-[8px] text-slate-600 font-mono">
+                  <span className="absolute top-0.5 left-1 text-[8px] font-mono">
                     {r},{c}
                   </span>
                 </div>
@@ -181,11 +192,18 @@ export default function GridWorldDP() {
           <span>Goal (+1)</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded" style={{ backgroundColor: getCellColor(maxVal) }} />
+          <div
+            className="w-3 h-3 rounded border border-rule"
+            style={{ backgroundColor: HEAT[cellStep(maxVal)] }}
+          />
           <span>High value</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded" style={{ backgroundColor: getCellColor(minVal) }} />
+          {/* Bordered for the same reason as the cells: the coldest plate is the page. */}
+          <div
+            className="w-3 h-3 rounded border border-rule"
+            style={{ backgroundColor: HEAT[cellStep(minVal)] }}
+          />
           <span>Low value</span>
         </div>
       </div>

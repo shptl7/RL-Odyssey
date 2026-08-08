@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRunLoop } from '../hooks/useRunLoop';
 import { useCanvas } from '../hooks/useCanvas';
 import MathBlock from './MathBlock';
-import { ACCENT, FONT_DATA, INK, withAlpha } from '../utils/palette';
+import { ACCENT, FONT_DATA, HEAT, INK, heatStep, withAlpha } from '../utils/palette';
 
 interface TrajectoryPoint {
   theta1: number;
@@ -171,12 +171,18 @@ export default function PolicyLandscape2D() {
         const t2 = MAX_VAL - (py / h) * (MAX_VAL - MIN_VAL);
         const j = performanceLandscape(t1, t2);
 
+        /**
+         * The objective as a contour plate. It was a navy-to-purple ramp at 85% alpha, which under
+         * this palette is a dark field on cream with the trajectory lost inside it; in fourteen-pixel
+         * blocks the surface was already quantised, so stepping the colour too simply says what the
+         * blocks were always saying.
+         *
+         * Capped at the fourth plate rather than the fifth. The fifth is the accent, and the accent
+         * belongs to the thing that moves — a peak painted in it would swallow the agent standing on
+         * it, which is exactly where the agent ends up.
+         */
         const norm = Math.max(0, Math.min(1, (j + 0.3) / 2.3));
-        const r = Math.round(15 + norm * 180);
-        const g = Math.round(20 + norm * 80);
-        const b = Math.round(40 + (1 - norm) * 160 + norm * 80);
-
-        c.fillStyle = `rgba(${r}, ${g}, ${b}, 0.85)`;
+        c.fillStyle = HEAT[Math.min(heatStep(norm), 3)];
         c.fillRect(px, py, stepSize, stepSize);
       }
     }
@@ -211,7 +217,7 @@ export default function PolicyLandscape2D() {
       c.fillStyle = INK;
       c.fill();
 
-      c.font = '9px JetBrains Mono, monospace';
+      c.font = FONT_DATA(9);
       c.fillStyle = INK;
       c.textAlign = 'center';
       c.fillText(`${p.label} (${p.j.toFixed(2)})`, px, py - 9);
@@ -441,7 +447,9 @@ export default function PolicyLandscape2D() {
           )}. Arrow keys move the agent; Enter starts and stops the ascent.`}
         />
         <div className="absolute bottom-3 right-4 text-[10px] text-slate-400 font-mono bg-paper-sunk px-2 py-1 rounded">
-          Heatmap: Bright = Higher J(θ) | Vectors: ∇_θ J(θ)
+          {/* "Bright = higher" was true of the old dark field and is the opposite of true now: on
+              paper the objective rises into the warm plates and falls towards the page. */}
+          Heatmap: warmer = higher J(θ) | Vectors: ∇_θ J(θ)
         </div>
       </div>
 

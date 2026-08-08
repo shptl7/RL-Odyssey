@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as palette from './palette';
 
@@ -83,6 +83,88 @@ describe('the canvas palette mirrors the stylesheet', () => {
   it('leaves no declared colour without a constant', () => {
     const unmapped = [...declared.keys()].filter(name => !(name in EXPECTED));
     expect(unmapped, 'colour properties in index.css with no constant in palette.ts').toEqual([]);
+  });
+});
+
+/**
+ * The rule the phases above were meant to establish: `palette.ts` and `index.css` are the only two
+ * files in `src/` allowed to contain a colour.
+ *
+ * It was established by hand and it drifted by hand. The canvas conversion left four components
+ * interpolating the previous palette in `rgb()` — a rose-to-cyan value ramp, a rose-to-emerald one,
+ * and two fields that went on painting near-black on cream — and nothing failed, because the rule
+ * lived in a document rather than in the suite. Every other invariant in this project that is
+ * derived from source has held; this is the one that was not.
+ *
+ * The rule is also why a canvas font must go through the three role helpers: a computed number set
+ * in the body face breaks the one typographic rule the design calls load-bearing.
+ */
+describe('nothing outside the palette holds a colour', () => {
+  const root = join(process.cwd(), 'src');
+
+  function sources(dir: string): string[] {
+    return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) return sources(path);
+      if (!/\.tsx?$/.test(entry.name)) return [];
+      // Tests quote literals in order to assert against them, and the palette is the one place a
+      // colour is allowed to be spelled out.
+      if (entry.name.endsWith('.test.ts') || entry.name.endsWith('.test.tsx')) return [];
+      if (path === join(root, 'utils', 'palette.ts')) return [];
+      return [path];
+    });
+  }
+
+  /**
+   * `★` and the glyphs `EligibilityTraces` draws are outside the Latin subset the self-hosted faces
+   * ship, so those two sites fall back to a generic family on purpose rather than render a
+   * missing-glyph box. Recorded here so the exception stays deliberate and countable.
+   */
+  const GENERIC_FONT_EXCEPTIONS = new Set([
+    join('components', 'EligibilityTraces.tsx'),
+    join('utils', 'mazeCanvas.ts'),
+  ]);
+
+  const files = sources(root);
+
+  it('finds the files it is scanning', () => {
+    // Guards the guard: a restructured tree could make every assertion below scan nothing.
+    expect(files.length, 'no source files found under src/').toBeGreaterThan(25);
+  });
+
+  it('spells no hex or rgb() colour anywhere else', () => {
+    const offences: string[] = [];
+
+    for (const file of files) {
+      const source = readFileSync(file, 'utf8');
+      const found = [
+        ...source.matchAll(/#[0-9a-fA-F]{3,8}\b/g),
+        ...source.matchAll(/\brgba?\(/g),
+      ];
+      for (const match of found) {
+        const line = source.slice(0, match.index).split('\n').length;
+        offences.push(`${relative(process.cwd(), file)}:${line} ${match[0]}`);
+      }
+    }
+
+    expect(offences, 'colour literals outside palette.ts and index.css').toEqual([]);
+  });
+
+  it('sets every canvas font through a role helper', () => {
+    const offences: string[] = [];
+
+    for (const file of files) {
+      const relativePath = relative(root, file);
+      const source = readFileSync(file, 'utf8');
+
+      for (const match of source.matchAll(/\.font\s*=\s*[`'"]([^`'"]*)[`'"]/g)) {
+        const line = source.slice(0, match.index).split('\n').length;
+        if (GENERIC_FONT_EXCEPTIONS.has(relativePath) && /sans-serif/.test(match[1])) continue;
+        offences.push(`${relative(process.cwd(), file)}:${line} ${match[0]}`);
+      }
+    }
+
+    expect(offences, 'canvas fonts not going through FONT_VOICE/FONT_BODY/FONT_DATA').toEqual([]);
   });
 });
 
