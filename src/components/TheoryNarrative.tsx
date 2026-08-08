@@ -36,7 +36,7 @@ export default function TheoryNarrative({ sections }: TheoryNarrativeProps) {
             {section.formula && (
               <figure className="bg-paper-sunk rounded-lg p-5 mt-5">
                 <figcaption className="t-caption mb-3">{section.formula.name}</figcaption>
-                <div className="overflow-x-auto py-1">
+                <div className="overflow-x-auto py-1" tabIndex={0}>
                   <MathBlock latex={section.formula.latex} display />
                 </div>
               </figure>

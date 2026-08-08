@@ -605,19 +605,27 @@ body::after {
   /**
    * The chapter ring, in the structure ink.
    *
-   * Present only on the cold plate. From step 1 the fill is doing the work and a ring around it
-   * competes rather than marks — which is also why the ring can be blue at all: on paper it reads
-   * as a drawn edge, and over a tint it would read as a second colour nobody asked for.
+   * Present on the two palest plates only. From step 2 the fill is doing the work and a ring around
+   * it competes rather than marks — which is also why the ring can be blue at all: on paper and on a
+   * pale tint it reads as a drawn edge, and over a dense one it would read as a second colour nobody
+   * asked for.
+   *
+   * Step 0 alone would have meant never. Gamma 0.85 across an 8x5 grid has a longest path of eleven
+   * steps, so the lowest value anywhere is 0.167 — above the 0.15 threshold — and no tile on this map
+   * is ever step 0. Including step 1 is what gives the chapters a rest state and gives the hover row
+   * of the state table something to act on.
    */
   .gw-tile--chapter {
     text-decoration: none;
   }
 
-  .gw-tile--chapter[data-step='0'] {
+  .gw-tile--chapter[data-step='0'],
+  .gw-tile--chapter[data-step='1'] {
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--second-ink) 25%, transparent);
   }
 
-  .gw-tile--chapter[data-step='0']:hover {
+  .gw-tile--chapter[data-step='0']:hover,
+  .gw-tile--chapter[data-step='1']:hover {
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--second-ink) 60%, transparent);
   }
 

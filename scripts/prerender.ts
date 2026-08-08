@@ -151,7 +151,7 @@ function chapterPage(mod: Module, stylesheet: string): string {
                 (formula, i) =>
                   `<figure><figcaption class="t-caption mb-3">eq. ${number}.${i + 1} — ${escape(
                     formula.name
-                  )}</figcaption><div class="bg-paper-sunk rounded-lg p-5 overflow-x-auto">${math(
+                  )}</figcaption><div class="bg-paper-sunk rounded-lg p-5 overflow-x-auto" tabindex="0">${math(
                     formula.latex
                   )}</div></figure>`
               )

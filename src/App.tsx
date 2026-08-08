@@ -144,7 +144,8 @@ export default function App() {
                   eq. {String(i + 1).padStart(2, '0')} — {eq.module.toLowerCase()}
                 </figcaption>
                 <h3 className="t-h3 mb-4">{eq.name}</h3>
-                <div className="bg-paper-sunk rounded-lg p-5 overflow-x-auto">
+                {/* A wide formula scrolls sideways, and a region that scrolls has to be reachable by keyboard — axe calls this scrollable-region-focusable, and it is the one violation the audit found. */}
+                <div className="bg-paper-sunk rounded-lg p-5 overflow-x-auto" tabIndex={0}>
                   <div className="min-w-0">
                     <MathBlock latex={eq.latex} display />
                   </div>

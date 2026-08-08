@@ -211,7 +211,7 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
                     <figcaption className="t-caption mb-3">
                       eq. {number}.{i + 1} — {formula.name}
                     </figcaption>
-                    <div className="bg-paper-sunk rounded-lg p-5 overflow-x-auto">
+                    <div className="bg-paper-sunk rounded-lg p-5 overflow-x-auto" tabIndex={0}>
                       <div className="min-w-0">
                         <MathBlock latex={formula.latex} display />
                       </div>
