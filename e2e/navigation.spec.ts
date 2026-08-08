@@ -18,7 +18,10 @@ test('landing page renders', async ({ page }) => {
 
 test('opening a module puts it in the URL and Back closes it', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Multi-Armed Bandits — open module' }).click();
+  // A chapter is reached by a real anchor now, not a button with a click handler — Figure 1's tiles
+  // are written into the markup as <a href="#/module/...">. Located by role and title rather than by
+  // the grid, so this keeps testing the same thing once the sub-640px list replaces the grid.
+  await page.getByRole('link', { name: /Multi-Armed Bandits/ }).first().click();
 
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
@@ -26,6 +29,20 @@ test('opening a module puts it in the URL and Back closes it', async ({ page }) 
 
   await page.goBack();
   await expect(dialog).toBeHidden();
+});
+
+test('Escape unwinds the entry a tile pushed rather than adding another', async ({ page }) => {
+  // Anchors navigate without going through openModule, so the hook infers the push from the
+  // hashchange itself. If it did not, closing would append '#/' and Back would reopen the module.
+  await page.goto('/');
+  await page.getByRole('link', { name: /Temporal-Difference Learning/ }).first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toBeHidden();
 });
 
 test('a module is deep-linkable', async ({ page }) => {
@@ -117,7 +134,9 @@ test('resetting progress requires confirmation', async ({ page }) => {
 
 test('the cheat sheet opens and closes on Escape', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Cheat Sheet/ }).first().click();
+  // It lives in the resources section now: Figure 1 replaced the roadmap toolbar it used to sit in,
+  // and a reference document belongs with the references. The sheet itself is untouched.
+  await page.getByRole('button', { name: /cheat sheet/i }).first().click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText('RL Master Cheat Sheet');

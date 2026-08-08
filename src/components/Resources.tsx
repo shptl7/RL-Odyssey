@@ -1,6 +1,10 @@
 import { resources } from '../data/curriculum';
 
-export default function Resources() {
+interface Props {
+  onOpenCheatSheet: () => void;
+}
+
+export default function Resources({ onOpenCheatSheet }: Props) {
   return (
     <section className="py-24 px-6 scroll-mt-20" id="resources">
       <div className="max-w-7xl mx-auto">
@@ -11,6 +15,18 @@ export default function Resources() {
           <p className="text-slate-400 text-lg max-w-2xl mx-auto">
             The best lectures, code repositories, libraries, and papers to supplement your RL journey.
           </p>
+        </div>
+
+        {/* The one reference that is not a link off the site. It used to sit in the roadmap's
+            toolbar, which Figure 1 replaced; nothing about the sheet itself changed. */}
+        <div className="border-t border-rule pt-4 mb-8 flex flex-wrap items-baseline gap-x-5 gap-y-1">
+          <button
+            onClick={onOpenCheatSheet}
+            className="t-label text-accent hover:text-accent-deep transition-colors cursor-pointer"
+          >
+            open the cheat sheet
+          </button>
+          <span className="t-caption">every equation on the site, on one page</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">

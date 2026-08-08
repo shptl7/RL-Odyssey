@@ -20,15 +20,19 @@ function parseHash(validIds: readonly string[]): string | null {
 export function useModuleRoute(validIds: readonly string[]) {
   const [moduleId, setModuleId] = useState<string | null>(() => parseHash(validIds));
 
-  // Whether the current module entry is one we pushed, so closing can just go Back and
-  // leave no dangling history entries. False when the user arrived via a deep link.
+  // Whether the current module entry was reached from inside the page, so closing can just go Back
+  // and leave no dangling history entries. False when the user arrived via a deep link.
   const pushedRef = useRef(false);
 
   useEffect(() => {
     const onHashChange = () => {
       const next = parseHash(validIds);
       setModuleId(next);
-      if (next === null) pushedRef.current = false;
+      // A hashchange only fires on a navigation made while the page was already open, so reaching a
+      // module this way always leaves an entry to go back to. That includes Figure 1's tiles, which
+      // are real anchors and never call openModule — before this, closing one of those pushed a
+      // second entry instead of unwinding the first.
+      pushedRef.current = next !== null;
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);

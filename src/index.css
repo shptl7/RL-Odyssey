@@ -268,6 +268,15 @@ body {
     color: var(--ink-faint);
   }
 
+  /* The tile's two texts. Neither pins a colour: on the gridworld both inherit the heat step's
+     paired text colour, which is what keeps contrast holding at every tint. */
+  .t-tile-label {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    line-height: 1.2;
+    font-weight: 500;
+  }
+
   .t-tile-value {
     font-family: var(--font-mono);
     font-size: 11px;
@@ -303,6 +312,75 @@ body {
     .t-body {
       font-size: 15px;
     }
+  }
+}
+
+/**
+ * Figure 1 — the gridworld.
+ *
+ * Geometry only; every colour on a tile comes from the heat step, which the component sets as
+ * `var(--heat-N)` / `var(--heat-N-text)` on the element. The column count is set inline from
+ * `GRID.cols` so the data model stays the single source of the grid's shape.
+ *
+ * The two inset rings are the only `box-shadow` the design permits. They carry no blur, so "shadows:
+ * none" still holds — they are hairlines drawn inside the tile rather than depth. Their colour is
+ * mixed from `--ink` rather than spelled as an rgba literal, which keeps every colour in the
+ * codebase resolving to a token and gives exactly the rgba(26, 26, 24, .16) the spec asks for.
+ */
+@layer components {
+  .gw-grid {
+    display: grid;
+    gap: 5px;
+    /* Phase 4's trail overlay and agent are positioned against this box. */
+    position: relative;
+  }
+
+  .gw-row {
+    display: grid;
+    gap: 5px;
+  }
+
+  /* A chapter's cell holds the anchor rather than being it, so the tile is one element deeper than
+     the others. min-width: 0 keeps a long slug from widening its column. */
+  .gw-cell {
+    display: flex;
+    min-width: 0;
+  }
+
+  .gw-tile {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 56px;
+    padding: 6px;
+    border-radius: 4px;
+    /* Only background-color and color are animated, so a heat repaint of forty tiles cannot move
+       anything. Nothing here changes a dimension. */
+    transition:
+      background-color 180ms cubic-bezier(0.4, 0, 0.2, 1),
+      color 180ms cubic-bezier(0.4, 0, 0.2, 1);
+    /* Below ~500px the tile is narrower than the widest slug, and text spilling out of forty tiles
+       would take the whole document sideways. Phase 6 replaces the grid at that width rather than
+       shrinking it; until then the tile simply holds its own edge. */
+    overflow: hidden;
+  }
+
+  .gw-tile--wall {
+    background-color: var(--wall);
+    color: var(--wall-glyph);
+    align-items: center;
+    justify-content: center;
+  }
+
+  .gw-tile--chapter {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent);
+    text-decoration: none;
+  }
+
+  .gw-tile--chapter:hover {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 50%, transparent);
   }
 }
 

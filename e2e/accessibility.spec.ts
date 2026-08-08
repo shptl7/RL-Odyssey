@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { MODULE_IDS, openLabs } from './helpers';
+import { MODULE_IDS, openLabs, resolveToken } from './helpers';
 
 /**
  * These assertions exist because labelling is exactly the kind of thing that rots: a new
@@ -71,26 +71,6 @@ test('the landing page draws nothing decorative', async ({ page }) => {
   await expect(page.locator('canvas')).toHaveCount(0);
 });
 
-/**
- * Resolves a CSS custom property to the `rgb(...)` string `getComputedStyle` reports for a colour,
- * so the focus-ring tests below compare against the live token instead of a transcribed literal.
- *
- * They used to hard-code rgb(0, 212, 255). That passed for exactly as long as the palette held
- * still, and broke the moment it changed — the same drift that stale README counts and uncited
- * figures in prose used to have, both of which are now derived from source for the same reason.
- * A hard-coded value here tests the palette; the token tests the rule.
- */
-async function resolveToken(page: import('@playwright/test').Page, token: string): Promise<string> {
-  return page.evaluate(name => {
-    const probe = document.createElement('span');
-    probe.style.color = `var(${name})`;
-    document.body.appendChild(probe);
-    const resolved = getComputedStyle(probe).color;
-    probe.remove();
-    return resolved;
-  }, token);
-}
-
 test('keyboard focus is visible against the page background', async ({ page }) => {
   /**
    * Chrome's default `outline: auto` takes its colour from the element's text colour, so before the
@@ -126,27 +106,36 @@ test('keyboard focus is visible against the page background', async ({ page }) =
   }
 });
 
-test('the stretched roadmap card outlines the card, not just its title', async ({ page }) => {
-  // The card's only interactive element is the title button, with a stretched ::after covering the
-  // whole card. A ring on the title alone would not show which card is selected, so the button
-  // suppresses its own outline and the overlay carries it.
+test('every chapter is reachable by a real anchor', async ({ page }) => {
+  /**
+   * This replaces the old assertion about the roadmap card's stretched ::after overlay. The cards
+   * are gone; chapters are tiles on Figure 1 now, and Ruling 1 in the design spec turns on their
+   * being genuine anchors written into the markup rather than divs with click handlers — that is
+   * what makes them keyboard-reachable, right-clickable and deep-linkable on a site with one route.
+   *
+   * Deliberately not scoped to the grid: below 640px Figure 1 becomes a list, and every chapter
+   * still has to be one href away.
+   */
+  await page.goto('/');
+
+  for (const id of MODULE_IDS) {
+    const anchor = page.locator(`a[href="#/module/${id}"]`).first();
+    await expect(anchor, `no anchor for ${id}`).toHaveCount(1);
+  }
+});
+
+test('a chapter anchor takes the pinned focus ring', async ({ page }) => {
   await page.goto('/');
 
   const ring = await page.evaluate(() => {
-    const button = [...document.querySelectorAll('h3 button')].find(b =>
-      b.textContent?.includes('Multi-Armed')
-    ) as HTMLElement | undefined;
-    if (!button) return null;
-    button.focus();
-    return {
-      self: getComputedStyle(button).outlineStyle,
-      overlayWidth: parseFloat(getComputedStyle(button, '::after').outlineWidth),
-      overlayColor: getComputedStyle(button, '::after').outlineColor,
-    };
+    const anchor = document.querySelector<HTMLElement>('a[href="#/module/bandits"]');
+    if (!anchor) return null;
+    anchor.focus();
+    const style = getComputedStyle(anchor);
+    return { width: parseFloat(style.outlineWidth), color: style.outlineColor };
   });
 
-  expect(ring, 'roadmap card button not found').not.toBeNull();
-  expect(ring!.self).toBe('none');
-  expect(ring!.overlayWidth).toBeGreaterThanOrEqual(2);
-  expect(ring!.overlayColor).toBe(await resolveToken(page, '--ink'));
+  expect(ring, 'chapter anchor not found').not.toBeNull();
+  expect(ring!.width).toBeGreaterThanOrEqual(2);
+  expect(ring!.color).toBe(await resolveToken(page, '--ink'));
 });

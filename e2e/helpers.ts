@@ -20,6 +20,26 @@ export async function openModule(page: Page, moduleId: ModuleId) {
  * "t = N" counter or a "Step →" button, so unscoped locators pick the wrong widget — a mistake
  * worth designing out of the helpers.
  */
+/**
+ * Resolves a CSS custom property to the `rgb(...)` string `getComputedStyle` reports for a colour,
+ * so tests compare against the live token instead of a transcribed literal.
+ *
+ * The focus-ring tests used to hard-code rgb(0, 212, 255). That passed for exactly as long as the
+ * palette held still, and broke the moment it changed — the same drift that stale README counts and
+ * uncited figures in prose used to have, both of which are now derived from source for the same
+ * reason. A hard-coded value here tests the palette; the token tests the rule.
+ */
+export async function resolveToken(page: Page, token: string): Promise<string> {
+  return page.evaluate(name => {
+    const probe = document.createElement('span');
+    probe.style.color = `var(${name})`;
+    document.body.appendChild(probe);
+    const resolved = getComputedStyle(probe).color;
+    probe.remove();
+    return resolved;
+  }, token);
+}
+
 export function lab(page: Page, headingText: string | RegExp) {
   return page
     .locator('div.glass-card')

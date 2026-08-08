@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Hero from './components/Hero';
-import CurriculumRoadmap from './components/CurriculumRoadmap';
+import Gridworld from './components/Gridworld';
 import ProgressDashboard from './components/ProgressDashboard';
 import ModuleDetail from './components/ModuleDetail';
 import Resources from './components/Resources';
@@ -73,10 +73,7 @@ export default function App() {
 
       <Hero />
 
-      <CurriculumRoadmap
-        onSelectModule={openModule}
-        onOpenCheatSheet={() => setShowCheatSheet(true)}
-      />
+      <Gridworld />
 
       <ProgressDashboard onSelectModule={openModule} />
 
@@ -110,7 +107,9 @@ export default function App() {
         </div>
       </section>
 
-      <Resources />
+      {/* The cheat sheet moved here when the roadmap's card grid became Figure 1. It is a reference
+          document, and this is the reference section — the header's "about" link. */}
+      <Resources onOpenCheatSheet={() => setShowCheatSheet(true)} />
 
       {/* Closing action: one button, one line beside it. */}
       <section className="px-6 pb-24">
