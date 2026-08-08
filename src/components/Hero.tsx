@@ -111,7 +111,7 @@ export default function Hero({ onExplore }: { onExplore: () => void }) {
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" aria-hidden="true" />
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-dark-900/50 to-dark-900" aria-hidden="true" />
+      <div className="absolute inset-0" aria-hidden="true" />
       
       <div className="relative z-10 text-center px-6 max-w-5xl mx-auto">
         <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card text-sm text-slate-400 mb-8">

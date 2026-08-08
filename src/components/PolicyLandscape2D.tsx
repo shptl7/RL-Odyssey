@@ -442,7 +442,7 @@ export default function PolicyLandscape2D() {
             3
           )}. Arrow keys move the agent; Enter starts and stops the ascent.`}
         />
-        <div className="absolute bottom-3 right-4 text-[10px] text-slate-400 font-mono bg-dark-900/80 px-2 py-1 rounded backdrop-blur-sm">
+        <div className="absolute bottom-3 right-4 text-[10px] text-slate-400 font-mono bg-paper-sunk px-2 py-1 rounded">
           Heatmap: Bright = Higher J(θ) | Vectors: ∇_θ J(θ)
         </div>
       </div>

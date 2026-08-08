@@ -61,7 +61,7 @@ export default function CheatSheetModal({ onClose }: Props) {
       onMouseDown={e => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 overflow-auto bg-dark-900/95 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 focus:outline-none"
+      className="fixed inset-0 z-50 overflow-auto bg-paper flex items-center justify-center p-4 sm:p-6 focus:outline-none"
     >
       <div className="glass-card rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col border border-white/10 shadow-2xl">
         {/* Modal Header */}

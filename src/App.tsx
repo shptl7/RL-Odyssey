@@ -41,7 +41,7 @@ export default function App() {
   const completion = completionPercentage(modules.length);
 
   return (
-    <div className="min-h-screen bg-dark-900 text-slate-200">
+    <div className="min-h-screen bg-paper text-ink">
       <a
         href="#curriculum"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-accent-cyan focus:text-dark-900 focus:font-bold"

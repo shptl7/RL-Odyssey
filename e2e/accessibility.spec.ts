@@ -61,17 +61,39 @@ test('decorative hero canvas is hidden from assistive tech', async ({ page }) =>
   await expect(page.locator('section canvas').first()).toHaveAttribute('aria-hidden', 'true');
 });
 
-test('keyboard focus is visible against the dark background', async ({ page }) => {
+/**
+ * Resolves a CSS custom property to the `rgb(...)` string `getComputedStyle` reports for a colour,
+ * so the focus-ring tests below compare against the live token instead of a transcribed literal.
+ *
+ * They used to hard-code rgb(0, 212, 255). That passed for exactly as long as the palette held
+ * still, and broke the moment it changed — the same drift that stale README counts and uncited
+ * figures in prose used to have, both of which are now derived from source for the same reason.
+ * A hard-coded value here tests the palette; the token tests the rule.
+ */
+async function resolveToken(page: import('@playwright/test').Page, token: string): Promise<string> {
+  return page.evaluate(name => {
+    const probe = document.createElement('span');
+    probe.style.color = `var(${name})`;
+    document.body.appendChild(probe);
+    const resolved = getComputedStyle(probe).color;
+    probe.remove();
+    return resolved;
+  }, token);
+}
+
+test('keyboard focus is visible against the page background', async ({ page }) => {
   /**
    * Chrome's default `outline: auto` takes its colour from the element's text colour, so before the
-   * explicit rule in index.css the ring on dark-text controls resolved to rgb(16, 16, 16) against a
-   * #0a0a0f body — present, and invisible. This walks real Tab stops and requires each ring to be
-   * the pinned accent colour rather than whatever the text happens to be.
+   * explicit rule in index.css the ring on dark-text controls resolved to rgb(16, 16, 16) against
+   * the then-#0a0a0f body — present, and invisible. The palette is paper now, but the hazard is the
+   * same in reverse, so the rule still pins one colour and this walks real Tab stops to require it.
    *
    * The waits matter: Tailwind v4's `transition-colors` includes outline-color, so an immediate read
    * catches the interpolation from currentColor rather than the settled value.
    */
   await page.goto('/');
+
+  const expected = await resolveToken(page, '--ink');
 
   for (let i = 0; i < 5; i++) {
     await page.keyboard.press('Tab');
@@ -90,9 +112,7 @@ test('keyboard focus is visible against the dark background', async ({ page }) =
 
     expect(ring, `tab stop ${i + 1} focused nothing`).not.toBeNull();
     expect(ring!.width, `${ring!.label}: ring too thin`).toBeGreaterThanOrEqual(2);
-    expect(ring!.color, `${ring!.label}: ring is not the pinned accent colour`).toBe(
-      'rgb(0, 212, 255)'
-    );
+    expect(ring!.color, `${ring!.label}: ring is not the pinned ink colour`).toBe(expected);
   }
 });
 
@@ -118,5 +138,5 @@ test('the stretched roadmap card outlines the card, not just its title', async (
   expect(ring, 'roadmap card button not found').not.toBeNull();
   expect(ring!.self).toBe('none');
   expect(ring!.overlayWidth).toBeGreaterThanOrEqual(2);
-  expect(ring!.overlayColor).toBe('rgb(0, 212, 255)');
+  expect(ring!.overlayColor).toBe(await resolveToken(page, '--ink'));
 });
