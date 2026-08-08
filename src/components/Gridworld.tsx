@@ -1,3 +1,4 @@
+import { useCallback, useMemo, useState } from 'react';
 import { modules } from '../data/curriculum';
 import {
   GOAL,
@@ -7,50 +8,124 @@ import {
   chapterNumber,
   formatValue,
   isWall,
+  tileCoords,
+  tileKey,
   tileRows,
   valueFrom,
   type TileKey,
 } from '../data/grid';
 import { labCount } from './labRegistry';
 import { heatStep } from '../utils/palette';
+import { useGridworldAgent, type Point } from '../hooks/useGridworldAgent';
 
 /**
  * Figure 1 — the syllabus as a state space.
  *
  * The ten chapters sit on an 8x5 grid and the tint behind them is a real value function: BFS graph
  * distance from a source tile, discounted at gamma 0.85, bucketed into the five print steps of the
- * heat ramp. Rooted at the goal it reads as "how far is this chapter from the end of the book",
- * which is a true statement about the curriculum and not a decoration.
+ * heat ramp. Pointing at a tile re-roots that source, so the map answers "how far is everything from
+ * here" for any here. Clicking a chapter sends the agent walking to it along a real shortest path,
+ * and the ink it leaves behind accumulates for the session.
  *
- * This phase is deliberately inert. There is no state, no handler and no effect here: the heat is
- * computed once at module scope and the tiles are plain anchors, so the navigation works exactly as
- * a link list before a single byte of interaction is added. Hover re-rooting, selection, the walking
- * agent and the overprint trail arrive in Phase 4 on top of this markup, not instead of it.
+ * The navigation is therefore a working demonstration of the first three chapters of the book, which
+ * is the whole reason it exists rather than a list of cards.
+ *
+ * One decision the spec leaves ambiguous, resolved here: a click selects a chapter and walks to it,
+ * it does not open the chapter. The spec's own page architecture puts a detail panel below the grid
+ * that updates "on tile selection", and a click that opened the dialog would mean nothing ever
+ * reached that panel. Enter does exactly what a click does, because a keyboard and a mouse must not
+ * disagree. The tiles stay genuine anchors, so ctrl-click, middle-click and "open in new tab" still
+ * go straight to the chapter — and so does the page with JavaScript unavailable.
  */
 
-const VALUES = valueFrom(GOAL);
 const TITLE_BY_ID = new Map(modules.map(mod => [mod.id, mod.title]));
 
-/** The shared tile shell — geometry and the heat step's paired background and text colours. */
-function tileStyle(tile: TileKey): React.CSSProperties {
-  const step = heatStep(VALUES.get(tile) ?? 0);
-  return {
-    backgroundColor: `var(--heat-${step})`,
-    color: `var(--heat-${step}-text)`,
-  };
+/** What the status line calls the tile the value function is currently rooted at. */
+function sourceName(tile: TileKey): string {
+  if (tile === GOAL) return 'the frontier';
+  if (tile === START) return 'start';
+
+  const chapter = chapterAt(tile);
+  if (chapter) return chapter.id;
+
+  const { col, row } = tileCoords(tile);
+  return `(${col}, ${row})`;
 }
 
-function TileValue({ tile }: { tile: TileKey }) {
-  // aria-hidden because announcing forty floats on the way to a chapter is hostile. The number is
-  // for the eye; the tile's accessible name carries what a listener actually needs.
-  return (
-    <span className="t-tile-value self-end" aria-hidden="true">
-      {formatValue(VALUES.get(tile))}
-    </span>
-  );
-}
+const ARROW_STEPS: Record<string, [number, number]> = {
+  ArrowRight: [1, 0],
+  ArrowLeft: [-1, 0],
+  ArrowDown: [0, 1],
+  ArrowUp: [0, -1],
+};
 
 export default function Gridworld() {
+  const {
+    gridRef,
+    registerTile,
+    focusTile,
+    centres,
+    size,
+    agentPoint,
+    trail,
+    walkTo,
+    resetToStart,
+  } = useGridworldAgent();
+
+  // Where the value function is rooted. Hover wins over focus so that reaching for the mouse while
+  // a tile is focused does what it looks like it does, and letting go of both falls back to the goal.
+  const [hovered, setHovered] = useState<TileKey | null>(null);
+  const [focused, setFocused] = useState<TileKey | null>(null);
+  const [selected, setSelected] = useState<TileKey | null>(null);
+
+  // The roving tabindex's holder: exactly one tile is in the tab order, and the arrow keys move
+  // which one. Forty tab stops in the middle of a page is not navigation, it is an obstacle.
+  const [activeTile, setActiveTile] = useState<TileKey>(START);
+
+  const source = hovered ?? focused ?? GOAL;
+  const values = useMemo(() => valueFrom(source), [source]);
+
+  const select = useCallback(
+    (tile: TileKey) => {
+      setSelected(tile);
+      walkTo(tile);
+    },
+    [walkTo]
+  );
+
+  const onKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (event.key === 'Home' || event.key === 'End') {
+        event.preventDefault();
+        focusTile(event.key === 'Home' ? START : GOAL);
+        return;
+      }
+
+      const step = ARROW_STEPS[event.key];
+      if (!step) return;
+
+      event.preventDefault();
+      const [dCol, dRow] = step;
+      let { col, row } = tileCoords(activeTile);
+
+      // Walls are skipped rather than stopped at: an arrow key that sometimes does nothing reads as
+      // a broken control, and there is always another tile behind the wall.
+      for (;;) {
+        col += dCol;
+        row += dRow;
+        if (col < 0 || col >= GRID.cols || row < 0 || row >= GRID.rows) return;
+        const candidate = tileKey(col, row);
+        if (!isWall(candidate)) {
+          focusTile(candidate);
+          return;
+        }
+      }
+    },
+    [activeTile, focusTile]
+  );
+
+  const selectedChapter = selected ? chapterAt(selected) : undefined;
+
   return (
     <section id="curriculum" className="px-6 pb-24 scroll-mt-8">
       <div className="max-w-[960px] mx-auto">
@@ -62,17 +137,66 @@ export default function Gridworld() {
         <figure>
           <figcaption className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 border-b border-rule pb-3 mb-5">
             <span className="t-caption">fig. 1 — the syllabus as a state space</span>
-            {/* Phase 4 re-roots this on hover; rooted at the goal it reads "the frontier". */}
-            <span className="t-caption">value estimated from the frontier</span>
+            {/* Not a live region. The heat re-roots on every tile the pointer crosses, and narrating
+                that would bury everything else the reader is trying to hear. */}
+            <span className="t-caption">value estimated from {sourceName(source)}</span>
           </figcaption>
 
           <div
+            ref={gridRef}
             role="grid"
             aria-label="Course chapters arranged as a state space"
             aria-rowcount={GRID.rows}
             aria-colcount={GRID.cols}
             className="gw-grid"
+            onKeyDown={onKeyDown}
+            onMouseLeave={() => setHovered(null)}
+            onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setFocused(null);
+            }}
           >
+            {/**
+             * The overprint layer, and the grid's first child so that tile text — which is
+             * positioned, and later in the document — paints over it rather than under it.
+             *
+             * Multiply rather than a flat translucent coral: 45% coral over five heat steps gives
+             * five muddy pinks, where multiplying darkens each tile in its own hue. The trail then
+             * reads as deep rust where the agent crossed high-value territory and pale tan where it
+             * crossed cold paper, which is information the line would otherwise not carry.
+             *
+             * One polyline per walk, not one for the session. They composite against each other
+             * inside this overlay before it blends, so an edge the agent takes twice is visibly
+             * darker than one it takes once.
+             */}
+            {size.width > 0 && (
+              <svg
+                className="gw-trail"
+                aria-hidden="true"
+                focusable="false"
+                viewBox={`0 0 ${size.width} ${size.height}`}
+                preserveAspectRatio="none"
+              >
+                {trail.map((segment, index) => (
+                  <polyline
+                    key={index}
+                    points={segment
+                      .map(tile => centres.get(tile))
+                      .filter((point): point is Point => point !== undefined)
+                      .map(point => `${point.x},${point.y}`)
+                      .join(' ')}
+                  />
+                ))}
+              </svg>
+            )}
+
+            {agentPoint && (
+              <div
+                className="gw-agent"
+                aria-hidden="true"
+                style={{ left: `${agentPoint.x}px`, top: `${agentPoint.y}px` }}
+              />
+            )}
+
             {tileRows().map((row, rowIndex) => (
               <div
                 key={rowIndex}
@@ -105,6 +229,22 @@ export default function Gridworld() {
                     );
                   }
 
+                  const step = heatStep(values.get(tile) ?? 0);
+                  const heat = {
+                    backgroundColor: `var(--heat-${step})`,
+                    color: `var(--heat-${step}-text)`,
+                  };
+                  // Focus is the single source of truth for both the roving tabindex and the heat's
+                  // root, so every path that moves focus updates both without having to remember to.
+                  const shared = {
+                    tabIndex: tile === activeTile ? 0 : -1,
+                    onMouseEnter: () => setHovered(tile),
+                    onFocus: () => {
+                      setFocused(tile);
+                      setActiveTile(tile);
+                    },
+                  };
+
                   if (chapter) {
                     const number = String(chapterNumber(chapter.id)).padStart(2, '0');
                     const title = TITLE_BY_ID.get(chapter.id) ?? chapter.id;
@@ -124,16 +264,30 @@ export default function Gridworld() {
                         key={tile}
                         role="gridcell"
                         aria-colindex={colIndexAttr}
+                        aria-selected={selected === tile}
                         className="gw-cell"
                       >
                         <a
+                          {...shared}
+                          ref={element => {
+                            registerTile(tile, element);
+                          }}
                           href={`#/module/${chapter.id}`}
                           aria-label={`Chapter ${number}, ${title}, ${labs} ${labs === 1 ? 'lab' : 'labs'}`}
-                          className="gw-tile gw-tile--chapter"
-                          style={tileStyle(tile)}
+                          onClick={event => {
+                            // Modified clicks are the reader asking the browser for the URL, not
+                            // asking the agent to walk. Those are left alone.
+                            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                            event.preventDefault();
+                            select(tile);
+                          }}
+                          className={`gw-tile gw-tile--chapter${selected === tile ? ' gw-tile--selected' : ''}`}
+                          style={heat}
                         >
                           <span className="t-tile-label">{chapter.id}</span>
-                          <TileValue tile={tile} />
+                          <span className="t-tile-value self-end" aria-hidden="true">
+                            {formatValue(values.get(tile))}
+                          </span>
                         </a>
                       </div>
                     );
@@ -141,17 +295,23 @@ export default function Gridworld() {
 
                   return (
                     <div
+                      {...shared}
                       key={tile}
+                      ref={element => {
+                        registerTile(tile, element);
+                      }}
                       role="gridcell"
                       aria-colindex={colIndexAttr}
                       className="gw-tile"
-                      style={tileStyle(tile)}
+                      style={heat}
                     >
                       {/* Only the start is named. The goal is the hottest tile on the map and the
                           caption above already calls it the frontier, so a label there would be the
                           third time the page says the same thing. */}
                       <span className="t-tile-label">{tile === START ? 'start' : ''}</span>
-                      <TileValue tile={tile} />
+                      <span className="t-tile-value self-end" aria-hidden="true">
+                        {formatValue(values.get(tile))}
+                      </span>
                     </div>
                   );
                 })}
@@ -159,6 +319,23 @@ export default function Gridworld() {
             ))}
           </div>
         </figure>
+
+        <div className="mt-5 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3">
+          <button
+            onClick={resetToStart}
+            className="t-label text-accent hover:text-accent-deep transition-colors cursor-pointer"
+          >
+            walk from the start
+          </button>
+
+          {/* Selection is the one thing on this figure worth announcing. The heat is not: it
+              re-roots continuously, and narrating it would drown out everything else. */}
+          <p aria-live="polite" className="t-caption">
+            {selectedChapter
+              ? `chapter ${String(chapterNumber(selectedChapter.id)).padStart(2, '0')} — ${TITLE_BY_ID.get(selectedChapter.id)}`
+              : 'no chapter selected'}
+          </p>
+        </div>
       </div>
     </section>
   );

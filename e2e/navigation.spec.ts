@@ -16,12 +16,17 @@ test('landing page renders', async ({ page }) => {
   ).toBeVisible();
 });
 
+/**
+ * Opened from the progress list rather than from Figure 1. A click on a tile selects the chapter and
+ * sends the agent walking to it — the grid is the map, not the door — so these two assertions, which
+ * are about routing and history rather than about the map, use the other way in.
+ */
+const openBandits = (page: import('@playwright/test').Page) =>
+  page.locator('#progress').getByRole('button', { name: /Multi-Armed Bandits/ }).click();
+
 test('opening a module puts it in the URL and Back closes it', async ({ page }) => {
   await page.goto('/');
-  // A chapter is reached by a real anchor now, not a button with a click handler — Figure 1's tiles
-  // are written into the markup as <a href="#/module/...">. Located by role and title rather than by
-  // the grid, so this keeps testing the same thing once the sub-640px list replaces the grid.
-  await page.getByRole('link', { name: /Multi-Armed Bandits/ }).first().click();
+  await openBandits(page);
 
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
@@ -31,11 +36,12 @@ test('opening a module puts it in the URL and Back closes it', async ({ page }) 
   await expect(dialog).toBeHidden();
 });
 
-test('Escape unwinds the entry a tile pushed rather than adding another', async ({ page }) => {
-  // Anchors navigate without going through openModule, so the hook infers the push from the
-  // hashchange itself. If it did not, closing would append '#/' and Back would reopen the module.
+test('Escape unwinds the entry that opened the module rather than adding another', async ({ page }) => {
+  // The hook infers the push from the hashchange itself rather than from openModule having been
+  // called, so any route in behaves the same. Without that, closing appends '#/' and Back reopens
+  // the module the reader just dismissed.
   await page.goto('/');
-  await page.getByRole('link', { name: /Temporal-Difference Learning/ }).first().click();
+  await openBandits(page);
   await expect(page.getByRole('dialog')).toBeVisible();
 
   await page.keyboard.press('Escape');

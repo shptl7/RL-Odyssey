@@ -156,6 +156,46 @@ export function distancesFrom(
 }
 
 /**
+ * A shortest path from `from` to `to`, both ends included, or an empty array if no path exists.
+ *
+ * This is what the agent walks. It searches from the agent's current tile rather than from START,
+ * so a reader who opens Chapter 6 and then Chapter 7 sees the agent cross between them instead of
+ * teleporting home and setting out again — the trail that leaves behind is a record of the route the
+ * reader actually took through the syllabus.
+ *
+ * Ties are broken by `neighbours`' order, which makes the route deterministic: the same two tiles
+ * always produce the same path, so a trail is reproducible rather than a different scribble each run.
+ */
+export function pathBetween(from: TileKey, to: TileKey): TileKey[] {
+  if (isWall(from) || isWall(to)) return [];
+  if (from === to) return [from];
+
+  const cameFrom = new Map<TileKey, TileKey>();
+  const seen = new Set<TileKey>([from]);
+  const queue: TileKey[] = [from];
+
+  for (let head = 0; head < queue.length; head++) {
+    const current = queue[head];
+    for (const neighbour of neighbours(current)) {
+      if (seen.has(neighbour)) continue;
+      seen.add(neighbour);
+      cameFrom.set(neighbour, current);
+      queue.push(neighbour);
+    }
+  }
+
+  if (!cameFrom.has(to)) return [];
+
+  const path: TileKey[] = [to];
+  let cursor = to;
+  while (cursor !== from) {
+    cursor = cameFrom.get(cursor)!;
+    path.push(cursor);
+  }
+  return path.reverse();
+}
+
+/**
  * `V(s) = gamma^d(s)` for every tile reachable from `source`. Unreachable tiles are absent from the
  * map rather than present as zero — the difference between "far" and "no path" is the one thing a
  * value function on a walled grid has to keep, and `formatValue` renders the absence as an em dash.

@@ -16,6 +16,10 @@ import { MODULE_IDS, resolveToken } from './helpers';
 
 const GRID = 'div[role="grid"]';
 
+/** The live status line in Figure 1's caption row, which names the tile the heat is rooted at. */
+const status = (page: import('@playwright/test').Page) =>
+  page.locator('#curriculum figcaption span').nth(1);
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await page.locator(GRID).scrollIntoViewIfNeeded();
@@ -106,7 +110,7 @@ test('tints each tile by its heat step, in discrete steps of the ramp', async ({
     );
     return {
       // Top-right corner: the goal, which is this phase's source, so V = 1.
-      goal: read('div[role="row"]:first-child [role="gridcell"]:last-child'),
+      goal: read('div[role="row"] [role="gridcell"]:last-child'),
       chapterFour: read('a[href="#/module/mc"]'),
       chapterOne: read('a[href="#/module/bandits"]'),
       count: tiles.length,
@@ -142,6 +146,198 @@ test('walls are scenery: hidden, unfocusable, and never a link', async ({ page }
         .length
   );
   expect(focusable, 'a wall is reachable').toBe(0);
+});
+
+test('re-roots the value function on whatever the pointer is over', async ({ page }) => {
+  const rooted = status(page);
+  await expect(rooted).toHaveText('value estimated from the frontier');
+
+  await page.locator('a[href="#/module/planning"]').hover();
+  await expect(rooted).toHaveText('value estimated from planning');
+
+  // The tile the reader is pointing at is by definition zero steps from itself.
+  await expect(page.locator('a[href="#/module/planning"] .t-tile-value')).toHaveText('1.00');
+  const heat4 = await resolveToken(page, '--heat-4');
+  await expect(page.locator('a[href="#/module/planning"]')).toHaveCSS('background-color', heat4);
+
+  // Off the map, and it falls back to the goal.
+  await page.mouse.move(5, 5);
+  await expect(rooted).toHaveText('value estimated from the frontier');
+  await expect(page.locator('a[href="#/module/planning"] .t-tile-value')).toHaveText('0.38');
+});
+
+test('names unlabelled tiles by their coordinates', async ({ page }) => {
+  const rooted = status(page);
+
+  await page.locator('div[role="row"]').nth(1).locator('[role="gridcell"]').nth(3).hover();
+  await expect(rooted).toHaveText('value estimated from (3, 1)');
+});
+
+test('puts one tile in the tab order and moves it with the arrow keys', async ({ page }) => {
+  // A roving tabindex: forty tab stops in the middle of a page is an obstacle, not navigation.
+  await expect(page.locator(`${GRID} [tabindex="0"]`)).toHaveCount(1);
+
+  const focusedTile = () =>
+    page.evaluate(() => {
+      const active = document.activeElement as HTMLElement | null;
+      const label = active?.getAttribute('aria-label');
+      return label ?? active?.textContent?.trim() ?? null;
+    });
+
+  await page.locator(`${GRID} [tabindex="0"]`).focus();
+  expect(await focusedTile()).toContain('start');
+
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  expect(await focusedTile()).toBe('Chapter 01, Multi-Armed Bandits, 2 labs');
+
+  // Still exactly one tab stop, and it followed focus.
+  await expect(page.locator(`${GRID} [tabindex="0"]`)).toHaveCount(1);
+
+  // End jumps to the goal, which carries no label — so what is focused is the tile now reading
+  // 1.00, because focusing it made it the source.
+  await page.keyboard.press('End');
+  expect(await focusedTile()).toBe('1.00');
+
+  await page.keyboard.press('Home');
+  expect(await focusedTile()).toContain('start');
+});
+
+test('arrow keys step over walls rather than stopping at them', async ({ page }) => {
+  // Row 2 has a wall at column 2, between chapters 07 and 06. Arrowing right from 07 must land on
+  // 06: a key that sometimes does nothing reads as a broken control.
+  await page.locator('a[href="#/module/fa"]').focus();
+  await page.keyboard.press('ArrowRight');
+
+  const label = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  expect(label).toBe('Chapter 06, Planning & Learning, 2 labs');
+});
+
+test('keyboard focus re-roots the heat exactly as hover does', async ({ page }) => {
+  await page.locator('a[href="#/module/td"]').focus();
+  await expect(status(page)).toHaveText('value estimated from td');
+  await expect(page.locator('a[href="#/module/td"] .t-tile-value')).toHaveText('1.00');
+});
+
+test('selects a chapter instead of opening it, and Enter agrees with the click', async ({ page }) => {
+  /**
+   * The tiles are real anchors, and a plain click deliberately does not follow them: the spec puts a
+   * detail panel below the grid that updates on selection, which nothing would ever reach if a click
+   * opened the dialog. What matters is that the keyboard and the pointer do the same thing.
+   */
+  await page.locator('a[href="#/module/dp"]').click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  expect(page.url()).not.toContain('#/module/');
+  await expect(page.locator('[aria-selected="true"] a')).toHaveAttribute(
+    'aria-label',
+    'Chapter 03, Dynamic Programming, 2 labs'
+  );
+
+  await page.locator('a[href="#/module/traces"]').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.locator('[aria-selected="true"]')).toHaveCount(1);
+  await expect(page.locator('[aria-selected="true"] a')).toHaveAttribute(
+    'aria-label',
+    'Chapter 09, Eligibility Traces, 2 labs'
+  );
+});
+
+test('walks the agent one tile at a time rather than teleporting it', async ({ page }) => {
+  /**
+   * Recorded in-page with a MutationObserver rather than sampled from outside. An external poll
+   * measures how fast the test can ask, not how fast the page moved — the repo has been bitten by
+   * exactly that before, in a lab test that only passed because a backdrop-filter made the page slow.
+   */
+  await page.evaluate(() => {
+    const stamps: number[] = [];
+    (window as unknown as { __steps: number[] }).__steps = stamps;
+    const observer = new MutationObserver(records => {
+      for (const record of records) {
+        if (record.type === 'attributes' && record.attributeName === 'points') {
+          stamps.push(performance.now());
+        }
+      }
+    });
+    observer.observe(document.querySelector('.gw-grid')!, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['points'],
+    });
+  });
+
+  await page.locator('a[href="#/module/pg"]').click();
+  await page.waitForFunction(
+    () => (window as unknown as { __steps: number[] }).__steps.length >= 8,
+    null,
+    { timeout: 15_000 }
+  );
+  await page.waitForTimeout(400);
+
+  const stamps = await page.evaluate(() => (window as unknown as { __steps: number[] }).__steps);
+  const elapsed = stamps[stamps.length - 1] - stamps[0];
+
+  // Nine steps from the corner at 170ms each. Generous bounds: this asserts the walk is paced, not
+  // that the browser hit a frame budget.
+  expect(stamps.length).toBeGreaterThanOrEqual(8);
+  expect(elapsed).toBeGreaterThan(170 * (stamps.length - 1) * 0.6);
+
+  const agent = await page.locator('.gw-agent').boundingBox();
+  const target = await page.locator('a[href="#/module/pg"]').boundingBox();
+  expect(Math.abs(agent!.x + agent!.width / 2 - (target!.x + target!.width / 2))).toBeLessThan(4);
+  expect(Math.abs(agent!.y + agent!.height / 2 - (target!.y + target!.height / 2))).toBeLessThan(4);
+});
+
+test('leaves one overprinted segment per walk, and never fades them', async ({ page }) => {
+  const trail = page.locator('.gw-trail');
+  await expect(trail).toHaveCSS('mix-blend-mode', 'multiply');
+  await expect(trail).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.locator('.gw-trail polyline')).toHaveCount(0);
+
+  for (const id of ['bandits', 'td', 'triad']) {
+    await page.locator(`a[href="#/module/${id}"]`).click();
+    // Longer than the longest walk on this grid: eleven steps at 170ms.
+    await page.waitForTimeout(2200);
+  }
+
+  // One per walk, not one for the session: they composite against each other inside the overlay, so
+  // an edge taken twice is visibly darker than one taken once. A single polyline cannot do that.
+  await expect(page.locator('.gw-trail polyline')).toHaveCount(3);
+
+  const opacity = await page.evaluate(
+    () => getComputedStyle(document.querySelector('.gw-trail polyline')!).strokeOpacity
+  );
+  expect(Number(opacity)).toBeCloseTo(0.45, 2);
+
+  // Walking home does not draw a line home: the reset teleports, so the next walk starts a segment.
+  const before = await page.locator('.gw-trail polyline').count();
+  await page.getByRole('button', { name: 'walk from the start' }).click();
+  await page.waitForTimeout(300);
+  expect(await page.locator('.gw-trail polyline').count()).toBe(before);
+});
+
+test('hides the trail where a second ink pass has no meaning', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await expect(page.locator('.gw-trail')).toBeHidden();
+
+  await page.emulateMedia({ forcedColors: 'none' });
+  await page.setViewportSize({ width: 500, height: 900 });
+  await expect(page.locator('.gw-trail')).toBeHidden();
+});
+
+test('teleports the agent and draws the whole route when motion is reduced', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+
+  const started = Date.now();
+  await page.locator('a[href="#/module/pg"]').click();
+  await expect(page.locator('.gw-trail polyline')).toHaveCount(1);
+
+  // The entire route lands in one update. Nine stepped tiles would take a second and a half.
+  const points = await page.evaluate(
+    () => document.querySelector('.gw-trail polyline')!.getAttribute('points')!.split(' ').length
+  );
+  expect(points).toBeGreaterThan(5);
+  expect(Date.now() - started).toBeLessThan(900);
 });
 
 test('draws no shadow and no gradient anywhere on the map', async ({ page }) => {

@@ -1,0 +1,185 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { START, pathBetween, type TileKey } from '../data/grid';
+
+/** The agent's step. Exactly 170ms, linear — it is a discrete transition, not an ease. */
+export const STEP_MS = 170;
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * The agent that walks Figure 1, and the ink it leaves behind.
+ *
+ * Two things live here that the rendering component should not have to think about. The first is
+ * geometry: the trail is an SVG in the grid's pixel space and the agent is absolutely positioned in
+ * it, so both need tile centres measured from the laid-out DOM rather than derived from the data
+ * model — the grid is fluid, and a computed centre would drift from the real one at every width.
+ * Tiles register themselves and a ResizeObserver re-measures.
+ *
+ * The second is the walk. The path is BFS from the agent's *current* tile, stepped at 170ms per
+ * tile; an in-flight walk is cancelled before a new one starts, so clicking three chapters quickly
+ * leaves one agent walking to the third rather than three overlapping schedules fighting over the
+ * same position.
+ *
+ * The trail is kept as one array of tiles per walk rather than one long path. That is what makes a
+ * revisited edge read as more visited: the segments composite against each other inside the multiply
+ * overlay, so a second crossing genuinely deepens. It also means "walk from the start", which
+ * teleports, does not draw a line across the map from wherever the agent happened to be.
+ */
+export function useGridworldAgent() {
+  const gridRef = useRef<HTMLDivElement | null>(null);
+  const tileElements = useRef(new Map<TileKey, HTMLElement>());
+
+  const [centres, setCentres] = useState<Map<TileKey, Point>>(new Map());
+  const [size, setSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
+  const [agentTile, setAgentTile] = useState<TileKey>(START);
+  const [walking, setWalking] = useState(false);
+  const [trail, setTrail] = useState<TileKey[][]>([]);
+
+  const agentTileRef = useRef<TileKey>(START);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const registerTile = useCallback((tile: TileKey, element: HTMLElement | null) => {
+    if (element) tileElements.current.set(tile, element);
+    else tileElements.current.delete(tile);
+  }, []);
+
+  /**
+   * Moves real focus, rather than tracking a "focused" index and hoping the two agree. The roving
+   * tabindex and the heat's source both follow from where focus actually is, so this is the only
+   * thing the arrow keys need to do.
+   */
+  const focusTile = useCallback((tile: TileKey) => {
+    tileElements.current.get(tile)?.focus();
+  }, []);
+
+  /**
+   * Centres relative to the grid box. `offsetLeft`/`offsetTop` rather than `getBoundingClientRect`
+   * because the rows are unpositioned, so every tile's offset parent is the grid itself — which is
+   * the coordinate space the overlay and the agent both live in, and unlike client rects it owes
+   * nothing to how far the page happens to be scrolled.
+   */
+  const measure = useCallback(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+
+    const next = new Map<TileKey, Point>();
+    for (const [tile, element] of tileElements.current) {
+      next.set(tile, {
+        x: element.offsetLeft + element.offsetWidth / 2,
+        y: element.offsetTop + element.offsetHeight / 2,
+      });
+    }
+    setCentres(next);
+    setSize({ width: grid.offsetWidth, height: grid.offsetHeight });
+  }, []);
+
+  useLayoutEffect(() => {
+    measure();
+  }, [measure]);
+
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid || typeof ResizeObserver === 'undefined') return;
+
+    // Observing the grid rather than the window catches every reflow that moves a tile, including
+    // the one the font swap causes when the self-hosted faces finish loading.
+    const observer = new ResizeObserver(measure);
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, [measure]);
+
+  const cancelWalk = useCallback(() => {
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => cancelWalk, [cancelWalk]);
+
+  const settle = useCallback((tile: TileKey) => {
+    agentTileRef.current = tile;
+    setAgentTile(tile);
+  }, []);
+
+  const walkTo = useCallback(
+    (target: TileKey) => {
+      cancelWalk();
+
+      const path = pathBetween(agentTileRef.current, target);
+      if (path.length < 2) {
+        setWalking(false);
+        return;
+      }
+
+      if (prefersReducedMotion()) {
+        // No animation at all: the whole route is laid down and the agent is already there. The
+        // reader still gets the information the walk carries — which way it went — without the
+        // motion.
+        setTrail(segments => [...segments, path]);
+        settle(target);
+        setWalking(false);
+        return;
+      }
+
+      setTrail(segments => [...segments, [path[0]]]);
+      setWalking(true);
+
+      let step = 1;
+      const advance = () => {
+        // Read the tile out before scheduling anything. A state updater is a closure React runs
+        // when it renders, not when it is called, and `step` has already been incremented by then —
+        // the first cut appended `path[step + 1]` and finished each walk by appending undefined,
+        // which silently shortened every segment by a tile at both ends.
+        const tile = path[step];
+
+        settle(tile);
+        // Appending in step with the agent is what keeps the line under it rather than ahead of it.
+        setTrail(segments => {
+          const next = segments.slice();
+          next[next.length - 1] = [...next[next.length - 1], tile];
+          return next;
+        });
+
+        step += 1;
+        if (step < path.length) {
+          timerRef.current = setTimeout(advance, STEP_MS);
+        } else {
+          timerRef.current = null;
+          setWalking(false);
+        }
+      };
+
+      timerRef.current = setTimeout(advance, STEP_MS);
+    },
+    [cancelWalk, settle]
+  );
+
+  /** Back to the corner, instantly, with no line drawn across the map to get there. */
+  const resetToStart = useCallback(() => {
+    cancelWalk();
+    setWalking(false);
+    settle(START);
+  }, [cancelWalk, settle]);
+
+  return {
+    gridRef,
+    registerTile,
+    focusTile,
+    centres,
+    size,
+    agentTile,
+    agentPoint: centres.get(agentTile),
+    trail,
+    walking,
+    walkTo,
+    resetToStart,
+  };
+}

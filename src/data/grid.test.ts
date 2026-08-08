@@ -14,6 +14,7 @@ import {
   formatValue,
   isWall,
   neighbours,
+  pathBetween,
   tileKey,
   tileRows,
   valueFrom,
@@ -105,6 +106,50 @@ describe('the tile graph', () => {
     // A source inside the blocked set still searches; otherwise the teaching-order invariant would
     // pass vacuously the moment a chapter was blocked as "later than itself".
     expect(distancesFrom('0,0', new Set(['0,0'])).size).toBe(open.size);
+  });
+});
+
+describe('the path the agent walks', () => {
+  it('returns a route the agent can actually take', () => {
+    const path = pathBetween(START, GOAL);
+    expect(path[0]).toBe(START);
+    expect(path[path.length - 1]).toBe(GOAL);
+    // A shortest path has one more tile than it has steps.
+    expect(path).toHaveLength(distancesFrom(START).get(GOAL)! + 1);
+
+    for (let i = 0; i < path.length - 1; i++) {
+      expect(isWall(path[i]), `${path[i]} is a wall`).toBe(false);
+      expect(neighbours(path[i]), `${path[i]} does not touch ${path[i + 1]}`).toContain(path[i + 1]);
+    }
+  });
+
+  it('detours around a wall rather than through it', () => {
+    // '4,0' is a wall, so crossing the top row has to drop into row 1 and come back up.
+    const path = pathBetween('3,0', '5,0');
+    expect(path).not.toContain('4,0');
+    expect(path).toHaveLength(5);
+  });
+
+  it('stands still when it is already there', () => {
+    expect(pathBetween(GOAL, GOAL)).toEqual([GOAL]);
+  });
+
+  it('refuses to route into or out of a wall', () => {
+    expect(pathBetween(START, WALLS[0])).toEqual([]);
+    expect(pathBetween(WALLS[0], START)).toEqual([]);
+  });
+
+  it('is deterministic, so a trail is reproducible', () => {
+    expect(pathBetween(START, GOAL)).toEqual(pathBetween(START, GOAL));
+  });
+
+  it('reaches every chapter from every other', () => {
+    const tiles = CHAPTER_TILES.map(chapter => chapter.tile);
+    for (const from of tiles) {
+      for (const to of tiles) {
+        expect(pathBetween(from, to).length, `${from} cannot reach ${to}`).toBeGreaterThan(0);
+      }
+    }
   });
 });
 

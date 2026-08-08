@@ -58,8 +58,12 @@
   --heat-2-text: #712b13;
   --heat-3: #f0997b;
   --heat-3-text: #4a1b0c;
+  /* Step 4's text is ink rather than the warm brown the other hot step uses. Measured, not chosen:
+     #4a1b0c on #d85a30 is 3.73:1, and the tile texts are 11px, so AA wants 4.5:1. Ink lands on
+     exactly 4.50:1. It matters more than it looks — hovering a chapter makes that chapter's own
+     tile the source, so its slug is set on step 4 every time a reader points at it. */
   --heat-4: #d85a30;
-  --heat-4-text: #4a1b0c;
+  --heat-4-text: #1a1a18;
 
   --wall: #ede6d8;
   --wall-glyph: #bdb4a0;
@@ -331,8 +335,12 @@ body {
   .gw-grid {
     display: grid;
     gap: 5px;
-    /* Phase 4's trail overlay and agent are positioned against this box. */
+    /* The trail overlay and the agent are positioned against this box. */
     position: relative;
+    /* Confines the trail's multiply to the tiles. Without it the overlay would blend against
+       whatever the page happens to put behind the grid, which is a different picture at every
+       scroll position and not one anybody designed. */
+    isolation: isolate;
   }
 
   .gw-row {
@@ -381,6 +389,112 @@ body {
 
   .gw-tile--chapter:hover {
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 50%, transparent);
+  }
+
+  /* The hover rule above carries a pseudo-class and would otherwise outrank this, leaving the
+     selected chapter looking merely hovered while the pointer is on it. */
+  .gw-tile--chapter.gw-tile--selected,
+  .gw-tile--chapter.gw-tile--selected:hover {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+
+  /* Tile text sits above the trail. Both are at z-index 1 in the grid's stacking context and the
+     spans come later in the document, so the overlay has nothing but tile backgrounds beneath it to
+     multiply against — which is exactly what should be darkened, and the numbers are as legible
+     under a crossing as beside one. */
+  .gw-tile > span {
+    position: relative;
+    z-index: 1;
+  }
+
+  /**
+   * The overprint layer.
+   *
+   * Multiply, not rgba: a flat 45% coral over five heat steps produces five muddy pinks, whereas
+   * multiplying darkens each tile within its own hue. The line therefore reads as deep rust where
+   * the agent crossed high-value ground and pale tan where it crossed cold paper — the route is
+   * encoded twice, once as position and once as weight, for no extra ink.
+   *
+   * This is the only `mix-blend-mode` in the codebase and the only place translucency is permitted.
+   * It is print translucency: a second pass of the same plate.
+   */
+  .gw-trail {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+  }
+
+  .gw-trail polyline {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 7;
+    stroke-opacity: 0.45;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  /* Where multiply is unavailable the stroke has to survive on opacity alone, and 45% of a solid
+     coral over a light tile is heavier than the design wants. */
+  @supports not (mix-blend-mode: multiply) {
+    .gw-trail polyline {
+      stroke-opacity: 0.28;
+    }
+  }
+
+  @media (max-width: 899px) {
+    .gw-trail polyline {
+      stroke-width: 5;
+    }
+  }
+
+  /* Below 640px the design abandons the grid for a list, and a trail across a list is nothing. */
+  @media (max-width: 639px) {
+    .gw-trail {
+      display: none;
+    }
+  }
+
+  /* A forced-colours palette has no notion of a second ink pass; the trail would come through as a
+     flat system colour laid over the tiles, hiding them. */
+  @media (forced-colors: active) {
+    .gw-trail {
+      display: none;
+    }
+  }
+
+  /**
+   * The agent. A ring rather than a shadow: `outline` draws outside the box without entering
+   * layout, so the design's "no shadows" rule is kept rather than argued around.
+   *
+   * The step is 170ms linear because it is a discrete transition between two states, not a physical
+   * movement — easing it would imply momentum the model does not have. Under reduced motion the
+   * global transition reset in this file makes it instant, and the walk skips its schedule entirely.
+   *
+   * The hairline edge is not decoration. The palette assigns `--accent` to both the agent and the
+   * hottest heat step, and those meet constantly: clicking a chapter focuses it, which roots the
+   * value function there, which paints that tile step 4 — precisely the tile the agent is walking
+   * to. Without an edge the agent arrives and vanishes into the fill. This is the same collision
+   * that merged two series in three of the labs, caught here before it shipped.
+   */
+  .gw-agent {
+    position: absolute;
+    z-index: 2;
+    box-sizing: border-box;
+    width: 13px;
+    height: 13px;
+    margin: -6.5px 0 0 -6.5px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 1px solid var(--accent-deep);
+    outline: 3px solid var(--paper);
+    pointer-events: none;
+    transition:
+      left 170ms linear,
+      top 170ms linear;
   }
 }
 

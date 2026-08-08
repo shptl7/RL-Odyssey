@@ -42,7 +42,9 @@ export const HEAT_TEXT = [
   '#993c1d',
   '#712b13',
   '#4a1b0c',
-  '#4a1b0c',
+  // Ink, not the warm brown step 3 uses: #4a1b0c on #d85a30 measures 3.73:1 against AA's 4.5:1 for
+  // text this size, and ink on the same fill is exactly 4.50:1. See the note in index.css.
+  INK,
 ] as const;
 
 /** Bucket a 0..1 value into a heat step. Thresholds are the spec's, not interpolated. */
