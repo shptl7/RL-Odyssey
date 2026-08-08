@@ -242,7 +242,7 @@ export default function ModelIsWrong() {
         <button
           onClick={() => setIsRunning(r => !r)}
           disabled={steps >= cap}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-dark-900 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>

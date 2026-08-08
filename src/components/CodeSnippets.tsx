@@ -342,7 +342,7 @@ export default function CodeSnippets() {
             key={s.id}
             onClick={() => setSelectedSnippet(s.id)}
             aria-pressed={selectedSnippet === s.id}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
               selectedSnippet === s.id
                 ? 'bg-accent-cyan/20 text-accent-cyan'
                 : 'glass-card text-slate-400 hover:text-white'
@@ -355,7 +355,7 @@ export default function CodeSnippets() {
 
       {/* Description */}
       <div className="glass-card rounded-xl p-4">
-        <h3 className="text-lg font-bold text-white mb-1">{snippet.title}</h3>
+        <h3 className="text-lg font-medium text-white mb-1">{snippet.title}</h3>
         <p className="text-sm text-slate-400">{snippet.description}</p>
       </div>
 

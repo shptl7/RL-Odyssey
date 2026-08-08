@@ -288,7 +288,7 @@ export default function ActorCriticDiagram() {
         <button
           onClick={runAnimation}
           disabled={isAnimating}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-dark-900 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
         >
           {isAnimating ? 'Animating…' : '▶ Run Data Flow'}
         </button>
@@ -342,20 +342,20 @@ export default function ActorCriticDiagram() {
         {scene.stages.map((s, i) => (
           <div
             key={s.label}
-            className="glass-card rounded-xl p-3 transition-all"
+            className="glass-card rounded-xl p-3 transition-colors"
             style={{
               boxShadow: i === activeStage && progress < 1 ? `0 0 0 2px ${s.color}` : undefined,
             }}
           >
             <div className="flex items-center gap-2 mb-1">
               <span
-                className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold text-dark-900 shrink-0"
+                className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-medium text-dark-900 shrink-0"
                 style={{ backgroundColor: s.color }}
                 aria-hidden="true"
               >
                 {i + 1}
               </span>
-              <span className="text-xs font-bold text-white">{s.label}</span>
+              <span className="text-xs font-medium text-white">{s.label}</span>
             </div>
             <p className="text-xs text-slate-500">{s.desc}</p>
           </div>
@@ -369,7 +369,7 @@ export default function ActorCriticDiagram() {
             mode === 'ac' ? 'border-accent-amber' : 'border-white/10 opacity-50'
           }`}
         >
-          <h4 className="text-sm font-bold text-accent-amber mb-2">One-step Actor-Critic</h4>
+          <h4 className="text-sm font-medium text-accent-amber mb-2">One-step Actor-Critic</h4>
           <ul className="text-xs text-slate-400 space-y-1">
             <li>• Critic signal: δ = r + γV(s′) − V(s)</li>
             <li>• One transition per update — highest bias, lowest variance</li>
@@ -382,7 +382,7 @@ export default function ActorCriticDiagram() {
             mode === 'a2c' ? 'border-accent-purple' : 'border-white/10 opacity-50'
           }`}
         >
-          <h4 className="text-sm font-bold text-accent-purple mb-2">A2C</h4>
+          <h4 className="text-sm font-medium text-accent-purple mb-2">A2C</h4>
           <ul className="text-xs text-slate-400 space-y-1">
             <li>• Critic signal: Â = Σₖ γᵏrₖ + γⁿV(s₊ₙ) − V(s)</li>
             <li>• n = {nSteps} real rewards before bootstrapping — less bias</li>

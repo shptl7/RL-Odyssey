@@ -322,7 +322,7 @@ export default function MDPVisualizer() {
       <div className="flex items-center gap-4 flex-wrap">
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-dark-900"
         >
           {isRunning ? '⏸ Pause' : '▶ Run VI'}
         </button>
@@ -403,7 +403,7 @@ export default function MDPVisualizer() {
               
               return (
                 <div key={action} className={action === 'a' ? 'text-accent-cyan' : 'text-accent-pink'}>
-                  Q({selectedState}, {action}) = {terms.join(' + ')} = <span className="text-white font-bold">{actionValue.toFixed(2)}</span>
+                  Q({selectedState}, {action}) = {terms.join(' + ')} = <span className="text-white font-medium">{actionValue.toFixed(2)}</span>
                 </div>
               );
             })}

@@ -13,7 +13,7 @@ interface Props {
  */
 export default function Resources({ onOpenCheatSheet }: Props) {
   return (
-    <section className="px-6 pb-24 scroll-mt-8" id="resources">
+    <section className="defer-layout px-6 pb-24 scroll-mt-8" id="resources">
       <div className="max-w-[960px] mx-auto">
         <div className="border-b border-rule pb-3 mb-8 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
           <h2 className="t-caption">further reading</h2>

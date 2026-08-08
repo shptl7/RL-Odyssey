@@ -43,6 +43,14 @@ const TILE_BY_ID = new Map(CHAPTER_TILES.map(chapter => [chapter.id, chapter.til
 
 function chapterPage(mod: Module, stylesheet: string): string {
   const number = chapterNumber(mod.id);
+
+  // The chapters either side, so a reader without JavaScript can still move through the course in
+  // order rather than returning to the index between every one.
+  const before = number > 1 ? modules.find(m => m.id === CHAPTER_TILES[number - 2].id) : undefined;
+  const after =
+    number < CHAPTER_TILES.length
+      ? modules.find(m => m.id === CHAPTER_TILES[number].id)
+      : undefined;
   const tile = TILE_BY_ID.get(mod.id);
   const position = tile ? tileCoords(tile) : null;
   const sections = theoryFor(mod.id) ?? [];
@@ -174,6 +182,11 @@ function chapterPage(mod: Module, stylesheet: string): string {
               .join('\n')}
           </ul>
         </section>
+
+        <nav class="measure border-t border-rule pt-5 mb-11 flex flex-wrap justify-between gap-x-8 gap-y-2" aria-label="Chapters either side">
+          ${before ? `<a class="t-caption" href="../${before.id}/index.html">previous — ${escape(before.title)}</a>` : `<span class="t-caption">this is the first chapter</span>`}
+          ${after ? `<a class="t-caption" href="../${after.id}/index.html">next — ${escape(after.title)}</a>` : `<span class="t-caption">this is the last chapter</span>`}
+        </nav>
 
         <p class="t-caption measure">
           This is the chapter without JavaScript. Its ${mod.vizDescription ? 'interactive labs' : 'labs'}

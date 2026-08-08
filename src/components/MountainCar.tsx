@@ -294,7 +294,7 @@ export default function MountainCar() {
         </div>
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-dark-900"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
@@ -343,7 +343,7 @@ export default function MountainCar() {
           <div className="text-lg font-mono text-white">{state.position.toFixed(3)}</div>
           <div className="mt-2 h-2 bg-dark-700 rounded-full overflow-hidden">
             <div 
-              className="h-full bg-accent-pink transition-all"
+              className="h-full bg-accent-pink transition-[width]"
               style={{ width: `${((state.position - MIN_POS) / (MAX_POS - MIN_POS)) * 100}%` }}
             />
           </div>

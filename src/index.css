@@ -285,6 +285,45 @@ body::after {
 }
 
 /**
+ * The five states, once, for every control on the site.
+ *
+ * §8 wants hover to darken by 6% and active to read as an optical depression, and both are the same
+ * gesture in a paper metaphor: ink laid a little heavier, then the key pressed into the sheet. A
+ * filter rather than a second background token because it composes — the labs alone have four
+ * different button faces, and `brightness(0.94)` is literally "6% darker" against all of them,
+ * where a hardcoded hover colour per face is four more values to keep in step with the palette.
+ *
+ * On the element rather than a class because all 95 controls on the site are real `<button>`s, and a
+ * class would have to be remembered 95 times to say the same thing. `.btn` is there for the case
+ * that is not a button — a link dressed as one — and nothing uses it yet.
+ *
+ * Focus-visible is deliberately absent here: the base ring above already covers every control, and
+ * a control that needed its own would be a control the ring did not fit.
+ */
+@layer components {
+  button,
+  .btn {
+    transition:
+      background-color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+      color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+      filter 160ms cubic-bezier(0.4, 0, 0.2, 1),
+      translate 60ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  button:hover:not(:disabled):not([aria-disabled='true']),
+  .btn:hover:not([aria-disabled='true']) {
+    filter: brightness(0.94);
+  }
+
+  /* 1px, and down. Anything more is a bounce, and a key that bounces is a key that is not pressed. */
+  button:active:not(:disabled):not([aria-disabled='true']),
+  .btn:active:not([aria-disabled='true']) {
+    translate: 0 1px;
+    filter: brightness(0.94);
+  }
+}
+
+/**
  * The type scale, on a 4px baseline unit.
  *
  * Every line-height here is a whole multiple of 4, so a figure or a rule dropped into prose leaves
@@ -877,6 +916,33 @@ body::after {
   .gw-curve polyline,
   .gw-curve circle {
     vector-effect: non-scaling-stroke;
+  }
+
+  /**
+   * Sections the reader has not reached yet.
+   *
+   * The landing page is five screens tall, and the browser was laying out all five before the first
+   * one could paint: a single forced layout of 211 ms on a throttled profile, inside the script that
+   * measures the grid, which is most of the page's blocking time. `content-visibility: auto` lets
+   * the browser skip layout and paint for a subtree until it approaches the viewport, and do it once
+   * the reader gets there instead.
+   *
+   * `contain-intrinsic-size: auto` is the part that makes this safe rather than clever: the section
+   * remembers the height it last rendered at, so the scrollbar does not jump, `#equations` still
+   * scrolls to the right place, and nothing below shifts when it renders for real. Without it these
+   * sections would each be zero tall until visited.
+   *
+   * Not applied above the fold — the hero and Figure 1 have to lay out immediately, and marking them
+   * would only add bookkeeping to work that has to happen anyway.
+   *
+   * One consequence worth knowing: a subtree that has just been scrolled into view needs a frame
+   * before it is rendered, and until then a hit test at a point inside it returns this element
+   * rather than the control there. Real scrolling has frames to spare; a script that scrolls and
+   * clicks in the same tick does not.
+   */
+  .defer-layout {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 720px;
   }
 
   /**

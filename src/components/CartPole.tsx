@@ -203,7 +203,7 @@ export default function CartPole() {
         </div>
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-dark-900"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
@@ -270,7 +270,7 @@ export default function CartPole() {
             {episodeHistory.map((len, i) => (
               <div
                 key={i}
-                className="flex-1 rounded-t transition-all"
+                className="flex-1 rounded-t transition-[height]"
                 style={{
                   height: `${Math.min(100, len / 2)}%`,
                   backgroundColor: len > 100 ? INK : len > 50 ? ACCENT_DEEP : INK_SOFT,

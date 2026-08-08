@@ -98,7 +98,7 @@ export default function GridWorldDP() {
         <button
           onClick={() => setIsRunning(r => !r)}
           disabled={converged}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-dark-900 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
@@ -141,7 +141,7 @@ export default function GridWorldDP() {
                   key={`${r}-${c}`}
                   /* The hairline is what keeps the grid a grid: the coldest plate is the paper
                      itself, so without an edge the lowest-valued cells would simply not be there. */
-                  className={`w-14 h-14 sm:w-20 sm:h-20 rounded-lg flex flex-col items-center justify-center relative transition-all duration-500 border border-rule ${
+                  className={`w-14 h-14 sm:w-20 sm:h-20 rounded-lg flex flex-col items-center justify-center relative transition-colors duration-500 border border-rule ${
                     wall ? 'bg-dark-600' : goal ? 'ring-2 ring-accent-teal/50' : ''
                   }`}
                   style={

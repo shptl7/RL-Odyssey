@@ -148,7 +148,7 @@ export default function BackupTreeVisualizer() {
             key={item.id}
             onClick={() => setSelectedId(item.id)}
             aria-pressed={selectedId === item.id}
-            className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
               selectedId === item.id
                 ? 'bg-accent-cyan/20 text-accent-cyan border border-accent-cyan/40 shadow-sm'
                 : 'glass-card text-slate-400 hover:text-white'
@@ -280,7 +280,7 @@ export default function BackupTreeVisualizer() {
           </div>
 
           <div className="glass-card rounded-2xl p-5 border-l-4 border-accent-cyan">
-            <div className="text-xs font-bold text-accent-cyan mb-1 uppercase tracking-wider">
+            <div className="text-xs font-medium text-accent-cyan mb-1 uppercase tracking-wider">
               Backup Tree Dynamics
             </div>
             <p className="text-sm text-slate-300 leading-relaxed">{current.insight}</p>

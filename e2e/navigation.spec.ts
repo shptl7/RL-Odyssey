@@ -197,7 +197,16 @@ test('every registered theory narrative renders as prose and math', async ({ pag
       continue; // no narrative registered for this chapter yet
     }
 
-    // Math rendered rather than dropped: KaTeX leaves its own markup behind.
+    /**
+     * Math rendered rather than dropped: KaTeX leaves its own markup behind.
+     *
+     * Scrolled to first, because KaTeX is a 254 kB chunk that is now fetched when a formula is
+     * approached rather than on mount — a narrative's first equation usually sits below the fold of
+     * the dialog it opens in, and nothing should be paying for it until the reader gets there. A
+     * reader never sees the gap: the 400px margin renders it before it is on screen.
+     */
+    const math = dialog.locator('.math-block').first();
+    await math.scrollIntoViewIfNeeded();
     await expect(dialog.locator('.katex').first()).toBeVisible();
 
     // Same tree walk as the test above, and for the same reason: KaTeX embeds the TeX source in an

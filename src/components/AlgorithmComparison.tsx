@@ -323,7 +323,7 @@ export default function AlgorithmComparison() {
 
         <button
           onClick={() => setSeedBump(s => s + 1)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform cursor-pointer"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-dark-900 cursor-pointer"
         >
           ↻ Re-run
         </button>
@@ -343,7 +343,7 @@ export default function AlgorithmComparison() {
               })
             }
             aria-pressed={selected.has(s.name)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-2 cursor-pointer ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-2 cursor-pointer ${
               selected.has(s.name) ? '' : 'opacity-40'
             }`}
             style={{ backgroundColor: s.color + '20', color: s.color }}
@@ -393,7 +393,7 @@ export default function AlgorithmComparison() {
       {/* Details for whichever algorithm the cursor is on */}
       {cursor && hoveredDetails && (
         <div className="glass-card rounded-xl p-4 border-l-4" style={{ borderColor: COLORS[cursor.name] }}>
-          <h4 className="font-bold mb-2" style={{ color: COLORS[cursor.name] }}>{cursor.name}</h4>
+          <h4 className="font-medium mb-2" style={{ color: COLORS[cursor.name] }}>{cursor.name}</h4>
           <p className="text-sm text-slate-400 mb-3">{hoveredDetails.description}</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div>

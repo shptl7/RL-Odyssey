@@ -235,7 +235,7 @@ export default function FunctionApprox() {
         <button
           onClick={() => setIsRunning(r => !r)}
           disabled={diverged}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-dark-900 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {isRunning ? '⏸ Pause' : '▶ Train'}
         </button>
@@ -257,21 +257,21 @@ export default function FunctionApprox() {
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="glass-card rounded-xl p-4 text-center">
-          <div className="text-2xl font-black text-white">{step}</div>
+          <div className="text-2xl font-medium text-white">{step}</div>
           <div className="text-xs text-slate-500">Samples</div>
         </div>
         <div className="glass-card rounded-xl p-4 text-center">
-          <div className="text-2xl font-black text-accent-pink">{featureCount(basis, complexity)}</div>
+          <div className="text-2xl font-medium text-accent-pink">{featureCount(basis, complexity)}</div>
           <div className="text-xs text-slate-500">Weights</div>
         </div>
         <div className="glass-card rounded-xl p-4 text-center">
-          <div className="text-2xl font-black text-accent-amber">
+          <div className="text-2xl font-medium text-accent-amber">
             {diverged ? '∞' : mse.toFixed(4)}
           </div>
           <div className="text-xs text-slate-500">MSE (last {MSE_WINDOW})</div>
         </div>
         <div className="glass-card rounded-xl p-4 text-center">
-          <div className="text-2xl font-black text-accent-cyan">
+          <div className="text-2xl font-medium text-accent-cyan">
             {diverged ? '∞' : trueError.toFixed(4)}
           </div>
           <div className="text-xs text-slate-500">True error</div>
@@ -300,7 +300,7 @@ export default function FunctionApprox() {
             return (
               <div
                 key={i}
-                className="flex-1 rounded-t transition-all duration-200"
+                className="flex-1 rounded-t transition-[height] duration-200"
                 style={{
                   height: `${height}%`,
                   backgroundColor: weight >= 0 ? INK : INK_SOFT,

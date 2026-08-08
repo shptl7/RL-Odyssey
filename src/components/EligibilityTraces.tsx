@@ -217,7 +217,7 @@ export default function EligibilityTraces() {
       <div className="flex items-center gap-4">
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-dark-900"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
@@ -259,21 +259,21 @@ export default function EligibilityTraces() {
       {/* Explanation */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className={`glass-card rounded-xl p-4 ${mode === 'td0' ? 'ring-1 ring-accent-amber/30' : ''}`}>
-          <div className="text-sm font-bold text-white mb-2">TD(0)</div>
+          <div className="text-sm font-medium text-white mb-2">TD(0)</div>
           <div className="text-xs text-slate-400">
             Updates only the <em>current</em> state. No eligibility traces — 
             credit is assigned one step at a time.
           </div>
         </div>
         <div className={`glass-card rounded-xl p-4 ${mode === 'tdlambda' ? 'ring-1 ring-accent-amber/30' : ''}`}>
-          <div className="text-sm font-bold text-white mb-2">TD(λ)</div>
+          <div className="text-sm font-medium text-white mb-2">TD(λ)</div>
           <div className="text-xs text-slate-400">
             Maintains <em>eligibility traces</em> that decay by γλ. All visited 
             states get updated, weighted by their trace. λ=0 → TD(0), λ=1 → MC.
           </div>
         </div>
         <div className={`glass-card rounded-xl p-4 ${mode === 'nstep' ? 'ring-1 ring-accent-amber/30' : ''}`}>
-          <div className="text-sm font-bold text-white mb-2">n-step TD</div>
+          <div className="text-sm font-medium text-white mb-2">n-step TD</div>
           <div className="text-xs text-slate-400">
             Waits n steps before updating, using the n-step return. 
             Bridges the gap between TD(0) (n=1) and Monte Carlo (n=∞).

@@ -89,6 +89,9 @@ test('every lab sits in a figure frame, numbered from its chapter', async ({ pag
 
 test('sets prose at the reading measure and lets figures break out', async ({ page }) => {
   await page.goto('/#/module/dp');
+  // The chapter template is a lazy chunk, so the dialog arrives a tick after the page does. Every
+  // other test here waits on a locator and got this for free; this one reaches straight for the DOM.
+  await expect(page.getByRole('dialog')).toBeVisible();
 
   const widths = await page.evaluate(() => {
     const dialog = document.querySelector('[role="dialog"]')!;

@@ -278,7 +278,7 @@ export default function ExplorationShowdown() {
         <button
           onClick={() => setIsRunning(r => !r)}
           disabled={step >= MAX_STEPS}
-          className="px-5 py-2.5 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="px-5 py-2.5 rounded-xl text-sm font-medium bg-accent text-dark-900 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {isRunning ? '⏸ Pause Race' : '▶ Run Exploration Race'}
         </button>
@@ -343,7 +343,7 @@ export default function ExplorationShowdown() {
       <div className="glass-card rounded-xl p-4">
         <div className="text-xs font-mono text-slate-500 mb-3 flex items-center justify-between gap-2 flex-wrap">
           <span>True Arm Payoffs [Bernoulli P(win)]</span>
-          <span className="text-accent-teal font-bold">
+          <span className="text-accent-teal font-medium">
             Optimal: Arm #{arms.findIndex(a => a.trueProb === bestProb) + 1} ({(bestProb * 100).toFixed(0)}%)
           </span>
         </div>
@@ -353,12 +353,12 @@ export default function ExplorationShowdown() {
             return (
               <div
                 key={arm.id}
-                className={`bg-dark-800 rounded-xl p-3 text-center border transition-all ${
+                className={`bg-dark-800 rounded-xl p-3 text-center border transition-colors ${
                   isBest ? 'border-accent' : 'border-white/5'
                 }`}
               >
                 <div className="text-xs font-mono text-slate-400">Arm #{arm.id + 1}</div>
-                <div className={`text-xl font-black my-1 ${isBest ? 'text-accent-teal' : 'text-white'}`}>
+                <div className={`text-xl font-medium my-1 ${isBest ? 'text-accent-teal' : 'text-white'}`}>
                   {(arm.trueProb * 100).toFixed(0)}%
                 </div>
                 <div className="h-1.5 bg-dark-700 rounded-full overflow-hidden">
@@ -390,19 +390,19 @@ export default function ExplorationShowdown() {
           return (
             <div
               key={strategy.id}
-              className={`glass-card rounded-xl p-4 border-t-2 transition-all ${
+              className={`glass-card rounded-xl p-4 border-t-2 transition-colors ${
                 i === leader && step > 0 ? 'ring-1 ring-accent-teal/40' : ''
               }`}
               style={{ borderTopColor: strategy.color }}
             >
               <div className="flex items-center gap-2 mb-2">
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: strategy.color }} />
-                <span className="text-xs font-bold text-white">{strategy.name(params)}</span>
+                <span className="text-xs font-medium text-white">{strategy.name(params)}</span>
               </div>
 
               <div className="flex justify-between items-baseline mb-2">
                 <div className="text-xs text-slate-500 font-mono">Regret:</div>
-                <div className="text-lg font-black font-mono" style={{ color: strategy.color }}>
+                <div className="text-lg font-medium font-mono" style={{ color: strategy.color }}>
                   {agent.currentRegret.toFixed(1)}
                 </div>
               </div>
@@ -456,7 +456,7 @@ export default function ExplorationShowdown() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
         {STRATEGIES.map(s => (
           <div key={s.id} className="glass-card rounded-xl p-4 border-l-4" style={{ borderLeftColor: s.color }}>
-            <h4 className="font-bold mb-1" style={{ color: s.color }}>{s.name(params)}</h4>
+            <h4 className="font-medium mb-1" style={{ color: s.color }}>{s.name(params)}</h4>
             <p className="text-slate-400 leading-relaxed">{s.note(params)}</p>
           </div>
         ))}

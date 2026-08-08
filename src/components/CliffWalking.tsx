@@ -218,7 +218,7 @@ export default function CliffWalking() {
       <div>
         <div className="flex items-center gap-2 mb-3">
           <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: color }} aria-hidden="true" />
-          <span className="text-sm font-bold text-white">{label}</span>
+          <span className="text-sm font-medium text-white">{label}</span>
           <span className="text-xs text-slate-500 font-mono ml-auto">avg: {recentAvg}</span>
         </div>
         <div className="grid gap-0.5" style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}>
@@ -311,7 +311,7 @@ export default function CliffWalking() {
         </div>
         <button
           onClick={() => setIsRunning(r => !r)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform cursor-pointer"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-dark-900 cursor-pointer"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>

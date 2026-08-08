@@ -29,6 +29,17 @@ export interface Point {
  * overlay, so a second crossing genuinely deepens. It also means "walk from the start", which
  * teleports, does not draw a line across the map from wherever the agent happened to be.
  */
+/** Same tiles in the same places, to the pixel. Sub-pixel drift is not worth a re-render. */
+function sameCentres(a: Map<TileKey, Point>, b: Map<TileKey, Point>): boolean {
+  if (a.size !== b.size) return false;
+  for (const [tile, point] of b) {
+    const was = a.get(tile);
+    if (!was || Math.round(was.x) !== Math.round(point.x) || Math.round(was.y) !== Math.round(point.y))
+      return false;
+  }
+  return true;
+}
+
 export function useGridworldAgent() {
   const gridElement = useRef<HTMLDivElement | null>(null);
   const tileElements = useRef(new Map<TileKey, HTMLElement>());
@@ -75,8 +86,18 @@ export function useGridworldAgent() {
         y: element.offsetTop + element.offsetHeight / 2,
       });
     }
-    setCentres(next);
-    setSize({ width: grid.offsetWidth, height: grid.offsetHeight });
+
+    /**
+     * Bail if nothing moved. A fresh Map is a fresh identity, so setting it unconditionally
+     * re-rendered the grid, the trail and the agent on every observer fire — and the observer fires
+     * on each of the three font swaps, none of which move a tile by a whole pixel.
+     */
+    setCentres(previous => (sameCentres(previous, next) ? previous : next));
+    setSize(previous =>
+      previous.width === grid.offsetWidth && previous.height === grid.offsetHeight
+        ? previous
+        : { width: grid.offsetWidth, height: grid.offsetHeight }
+    );
   }, []);
 
   /**
@@ -97,11 +118,23 @@ export function useGridworldAgent() {
       if (!node || typeof ResizeObserver === 'undefined') return;
 
       // Observing the grid rather than the window catches every reflow that moves a tile, including
-      // the one the font swap causes when the self-hosted faces finish loading.
+      // the one the font swap causes when the self-hosted faces finish loading. A ResizeObserver
+      // callback runs after layout, so the offset reads inside it are already paid for.
       const observer = new ResizeObserver(measure);
       observer.observe(node);
       resizeObserver.current = observer;
-      measure();
+
+      /**
+       * The first measure waits for the first paint. Calling it here instead — synchronously, in a
+       * callback ref, during React's commit — reads `offsetLeft` before the browser has ever laid
+       * the page out, which forces it to do the whole thing on the spot: a single 211 ms layout on a
+       * throttled profile, inside the script, where it blocks. Two frames later the layout is done
+       * and the same reads cost nothing.
+       *
+       * Nothing visible waits on this. The agent and its trail are the only things that need
+       * centres, and at first paint the agent is standing still on the start tile.
+       */
+      requestAnimationFrame(() => requestAnimationFrame(measure));
     },
     [measure]
   );

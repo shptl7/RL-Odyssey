@@ -398,8 +398,16 @@ test.describe('touch targets', () => {
     const title = page.locator('#progress button', { hasText: 'Multi-Armed Bandits' }).first();
     const box = (await title.boundingBox())!;
 
-    // The left edge of the title, which is where an overlay from the mark would reach.
-    await page.mouse.click(box.x + 4, box.y + box.height / 2);
+    /**
+     * The left edge of the title, which is where an overlay from the mark would reach.
+     *
+     * `click({ position })` rather than `mouse.click` at the same coordinates: it hit-tests the
+     * point and retries until the element under it is the one being clicked, which is the assertion
+     * this test is making anyway. The raw version had a race — this section is `content-visibility:
+     * auto`, and a subtree that has just scrolled into view needs a frame before it is rendered, so
+     * a click issued in the same frame as the scroll landed on the section instead of the button.
+     */
+    await title.click({ position: { x: 4, y: box.height / 2 } });
     await expect(page.getByRole('dialog')).toBeVisible();
 
     // And the mark itself still toggles rather than opening anything.

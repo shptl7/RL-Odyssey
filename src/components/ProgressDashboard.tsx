@@ -25,7 +25,7 @@ export default function ProgressDashboard({ onSelectModule }: Props) {
   const percentage = completionPercentage(modules.length);
 
   return (
-    <section className="px-6 pb-24 scroll-mt-8" id="progress">
+    <section className="defer-layout px-6 pb-24 scroll-mt-8" id="progress">
       <div className="max-w-[960px] mx-auto">
         <div className="border-b border-rule pb-3 mb-8 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
           <h2 className="t-caption">your progress, in this browser</h2>
@@ -55,7 +55,7 @@ export default function ProgressDashboard({ onSelectModule }: Props) {
           aria-label="Chapters completed"
         >
           <div
-            className="h-full bg-accent transition-all duration-500"
+            className="h-full bg-accent transition-[width] duration-500"
             style={{ width: `${percentage}%` }}
           />
         </div>

@@ -371,7 +371,7 @@ export default function BlackjackMC() {
         </div>
         <button
           onClick={() => setIsRunning(r => !r)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform cursor-pointer"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-dark-900 cursor-pointer"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
@@ -393,23 +393,23 @@ export default function BlackjackMC() {
       {/* Stats */}
       <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
         <div className="glass-card rounded-xl p-4 text-center">
-          <div className="text-2xl font-black text-white">{episodes}</div>
+          <div className="text-2xl font-medium text-white">{episodes}</div>
           <div className="text-xs text-slate-500">Episodes</div>
         </div>
         <div className="glass-card rounded-xl p-4 text-center">
-          <div className="text-2xl font-black text-accent-emerald">{tally.wins}</div>
+          <div className="text-2xl font-medium text-accent-emerald">{tally.wins}</div>
           <div className="text-xs text-slate-500">Wins</div>
         </div>
         <div className="glass-card rounded-xl p-4 text-center">
-          <div className="text-2xl font-black text-accent-rose">{tally.losses}</div>
+          <div className="text-2xl font-medium text-accent-rose">{tally.losses}</div>
           <div className="text-xs text-slate-500">Losses</div>
         </div>
         <div className="glass-card rounded-xl p-4 text-center">
-          <div className="text-2xl font-black text-slate-400">{tally.draws}</div>
+          <div className="text-2xl font-medium text-slate-400">{tally.draws}</div>
           <div className="text-xs text-slate-500">Draws</div>
         </div>
         <div className="glass-card rounded-xl p-4 text-center">
-          <div className="text-2xl font-black text-accent-cyan">{winRate}%</div>
+          <div className="text-2xl font-medium text-accent-cyan">{winRate}%</div>
           <div className="text-xs text-slate-500">Win Rate</div>
         </div>
       </div>
@@ -437,7 +437,7 @@ export default function BlackjackMC() {
                       <span className="text-white">{dealer === '1' ? 'A' : dealer}</span>
                     </div>
                     <span
-                      className={`text-xs font-bold ${
+                      className={`text-xs font-medium ${
                         lastEpisode.actions[i] === 0 ? 'text-accent-teal' : 'text-accent-amber'
                       }`}
                     >
@@ -448,7 +448,7 @@ export default function BlackjackMC() {
                 );
               })}
               <span
-                className={`ml-2 px-2 py-1 rounded text-xs font-bold ${
+                className={`ml-2 px-2 py-1 rounded text-xs font-medium ${
                   lastEpisode.reward === 1
                     ? 'bg-accent-emerald/20 text-accent-emerald'
                     : lastEpisode.reward === -1

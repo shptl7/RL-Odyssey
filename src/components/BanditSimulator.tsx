@@ -188,7 +188,7 @@ export default function BanditSimulator() {
         </div>
         <button
           onClick={() => setIsRunning(r => !r)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform cursor-pointer"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-dark-900 cursor-pointer"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
@@ -218,19 +218,19 @@ export default function BanditSimulator() {
         {arms.map((arm, i) => (
           <div
             key={i}
-            className={`glass-card rounded-xl p-4 text-center transition-all ${
+            className={`glass-card rounded-xl p-4 text-center transition-colors ${
               i === bestArm ? 'ring-1 ring-accent-teal/40' : ''
             }`}
           >
                         <div className="text-xs font-mono text-slate-500 mb-1">Arm {i + 1}</div>
-            <div className="text-sm font-bold mb-1" style={{ color: armColors[i] }}>
+            <div className="text-sm font-medium mb-1" style={{ color: armColors[i] }}>
               Q̂ = {arm.estimatedValue.toFixed(2)}
             </div>
             <div className="text-xs text-slate-600">n = {arm.pulls}</div>
             {/* Estimated value mapped from [-3,3] onto the bar */}
             <div className="mt-2 h-1 bg-dark-700 rounded-full overflow-hidden">
               <div
-                className="h-full rounded-full transition-all duration-300"
+                className="h-full rounded-full transition-[width] duration-300"
                 style={{
                   width: `${Math.max(0, Math.min(100, ((arm.estimatedValue + 3) / 6) * 100))}%`,
                   backgroundColor: armColors[i],
@@ -257,7 +257,7 @@ export default function BanditSimulator() {
           {arms.map((arm, i) => (
             <div
               key={i}
-              className="transition-all duration-300"
+              className="transition-[height] duration-300"
               style={{
                 width: step > 0 ? `${(arm.pulls / step) * 100}%` : '20%',
                 backgroundColor: armColors[i],

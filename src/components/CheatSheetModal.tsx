@@ -70,7 +70,7 @@ export default function CheatSheetModal({ onClose }: Props) {
             <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center text-xl shrink-0" aria-hidden="true">
                           </div>
             <div className="min-w-0">
-              <h2 id="cheat-sheet-title" className="text-lg sm:text-xl font-bold text-white">RL Master Cheat Sheet</h2>
+              <h2 id="cheat-sheet-title" className="text-lg sm:text-xl font-medium text-white">RL Master Cheat Sheet</h2>
               <p className="text-xs text-slate-400 truncate">Quick Reference for Sutton &amp; Barto Theory &amp; Algorithms</p>
             </div>
           </div>
@@ -95,7 +95,7 @@ export default function CheatSheetModal({ onClose }: Props) {
         <div className="p-6 overflow-y-auto space-y-6 text-sm">
           {/* Section 1: Bellman Equations */}
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-accent-cyan uppercase tracking-wider flex items-center gap-2">
+            <h3 className="text-sm font-medium text-accent-cyan uppercase tracking-wider flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-accent-cyan" />
               1. Bellman Equations Summary
             </h3>
@@ -129,7 +129,7 @@ export default function CheatSheetModal({ onClose }: Props) {
 
           {/* Section 2: Algorithm Comparison Matrix */}
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-accent-purple uppercase tracking-wider flex items-center gap-2">
+            <h3 className="text-sm font-medium text-accent-purple uppercase tracking-wider flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-accent-purple" />
               2. RL Algorithm Comparison Matrix
             </h3>
@@ -146,42 +146,42 @@ export default function CheatSheetModal({ onClose }: Props) {
                 </thead>
                 <tbody className="divide-y divide-white/5 text-slate-300">
                   <tr>
-                    <td className="p-3 font-bold text-white">Dynamic Prog.</td>
+                    <td className="p-3 font-medium text-white">Dynamic Prog.</td>
                     <td className="p-3 text-accent-teal">Model-Based</td>
                     <td className="p-3">On-Policy</td>
                     <td className="p-3">Full Expectation</td>
                     <td className="p-3 font-mono text-slate-400">sum_a pi sum_s' p[r + gamma*v]</td>
                   </tr>
                   <tr>
-                    <td className="p-3 font-bold text-white">Monte Carlo</td>
+                    <td className="p-3 font-medium text-white">Monte Carlo</td>
                     <td className="p-3 text-accent-cyan">Model-Free</td>
                     <td className="p-3">On/Off-Policy</td>
                     <td className="p-3">Full Episode Return</td>
                     <td className="p-3 font-mono text-slate-400">G_t (no bootstrap)</td>
                   </tr>
                   <tr>
-                    <td className="p-3 font-bold text-white">SARSA</td>
+                    <td className="p-3 font-medium text-white">SARSA</td>
                     <td className="p-3 text-accent-cyan">Model-Free</td>
                     <td className="p-3 text-accent-pink">On-Policy</td>
                     <td className="p-3">1-Step Sample</td>
                     <td className="p-3 font-mono text-slate-400">R + gamma * Q(S', A')</td>
                   </tr>
                   <tr>
-                    <td className="p-3 font-bold text-white">Q-Learning</td>
+                    <td className="p-3 font-medium text-white">Q-Learning</td>
                     <td className="p-3 text-accent-cyan">Model-Free</td>
                     <td className="p-3 text-accent-amber">Off-Policy</td>
                     <td className="p-3">1-Step Sample</td>
                     <td className="p-3 font-mono text-slate-400">R + gamma * max_a Q(S', a)</td>
                   </tr>
                   <tr>
-                    <td className="p-3 font-bold text-white">REINFORCE</td>
+                    <td className="p-3 font-medium text-white">REINFORCE</td>
                     <td className="p-3 text-accent-cyan">Model-Free</td>
                     <td className="p-3 text-accent-pink">On-Policy</td>
                     <td className="p-3">Episode Sampling</td>
                     <td className="p-3 font-mono text-slate-400">grad ln pi(a|s) * G_t</td>
                   </tr>
                   <tr>
-                    <td className="p-3 font-bold text-white">Actor-Critic</td>
+                    <td className="p-3 font-medium text-white">Actor-Critic</td>
                     <td className="p-3 text-accent-cyan">Model-Free</td>
                     <td className="p-3 text-accent-pink">On-Policy</td>
                     <td className="p-3">TD Bootstrapping</td>
@@ -194,25 +194,25 @@ export default function CheatSheetModal({ onClose }: Props) {
 
           {/* Section 3: Deep RL Taxonomy */}
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-accent-teal uppercase tracking-wider flex items-center gap-2">
+            <h3 className="text-sm font-medium text-accent-teal uppercase tracking-wider flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-accent-teal" />
               3. Deep RL Taxonomy & Modern Extensions
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div className="glass-card rounded-xl p-4">
-                <div className="font-bold text-accent-cyan mb-1">DQN Family</div>
+                <div className="font-medium text-accent-cyan mb-1">DQN Family</div>
                 <p className="text-slate-400">
                   Value-based off-policy with Replay Buffer, Target Network, Double Q, Dueling Architecture, Prioritized Experience Replay.
                 </p>
               </div>
               <div className="glass-card rounded-xl p-4">
-                <div className="font-bold text-accent-pink mb-1">Policy Gradient Family</div>
+                <div className="font-medium text-accent-pink mb-1">Policy Gradient Family</div>
                 <p className="text-slate-400">
                   Direct policy optimization: TRPO (trust regions via KL-divergence), PPO (clipped surrogate objective), A3C/A2C.
                 </p>
               </div>
               <div className="glass-card rounded-xl p-4">
-                <div className="font-bold text-accent-amber mb-1">Continuous Action DRL</div>
+                <div className="font-medium text-accent-amber mb-1">Continuous Action DRL</div>
                 <p className="text-slate-400">
                   Deterministic & Soft Actor-Critic: DDPG (Deep Deterministic Policy Gradient), TD3 (Twin Delayed DDPG), SAC (Maximum Entropy).
                 </p>
@@ -225,7 +225,7 @@ export default function CheatSheetModal({ onClose }: Props) {
         <div className="p-4 border-t border-white/10 bg-dark-800/50 flex justify-end">
           <button
             onClick={onClose}
-            className="px-6 py-2.5 rounded-xl font-bold bg-accent text-dark-900 hover:scale-105 transition-transform"
+            className="px-6 py-2.5 rounded-xl font-medium bg-accent text-dark-900"
           >
             Close Sheet
           </button>

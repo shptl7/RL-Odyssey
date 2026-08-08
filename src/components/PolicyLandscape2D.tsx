@@ -336,7 +336,7 @@ export default function PolicyLandscape2D() {
       <div className="flex items-center gap-4 flex-wrap">
         <button
           onClick={() => setIsAscending(!isAscending)}
-          className="px-5 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform cursor-pointer"
+          className="px-5 py-2 rounded-xl text-sm font-medium bg-accent text-dark-900 cursor-pointer"
         >
           {isAscending ? '⏸ Pause Ascent' : '▶ Ascend Landscape'}
         </button>
@@ -364,7 +364,7 @@ export default function PolicyLandscape2D() {
         <div className="glass-card rounded-xl p-3">
           <div className="flex justify-between text-xs font-mono text-slate-400 mb-1">
             <label htmlFor="pl-lr">Learning Rate (α)</label>
-            <span className="text-accent-cyan font-bold">{learningRate.toFixed(2)}</span>
+            <span className="text-accent-cyan font-medium">{learningRate.toFixed(2)}</span>
           </div>
           <input
             type="range"
@@ -381,7 +381,7 @@ export default function PolicyLandscape2D() {
         <div className="glass-card rounded-xl p-3">
           <div className="flex justify-between text-xs font-mono text-slate-400 mb-1">
             <label htmlFor="pl-momentum">Momentum (β)</label>
-            <span className="text-accent-purple font-bold">{momentum.toFixed(2)}</span>
+            <span className="text-accent-purple font-medium">{momentum.toFixed(2)}</span>
           </div>
           <input
             type="range"
@@ -398,7 +398,7 @@ export default function PolicyLandscape2D() {
         <div className="glass-card rounded-xl p-3">
           <div className="flex justify-between text-xs font-mono text-slate-400 mb-1">
             <label htmlFor="pl-noise">Gradient Noise (σ)</label>
-            <span className="text-accent-pink font-bold">{noiseLevel.toFixed(2)}</span>
+            <span className="text-accent-pink font-medium">{noiseLevel.toFixed(2)}</span>
           </div>
           <input
             type="range"

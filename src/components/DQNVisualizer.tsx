@@ -206,7 +206,7 @@ export default function DQNVisualizer() {
         <button
           onClick={runForwardPass}
           disabled={isAnimating}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-dark-900 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
         >
           {isAnimating ? 'Computing…' : '▶ Forward Pass + Step Env'}
         </button>
@@ -276,12 +276,12 @@ export default function DQNVisualizer() {
         {qValues.map((q, i) => (
           <div
             key={i}
-            className={`glass-card rounded-xl p-4 text-center transition-all ${
+            className={`glass-card rounded-xl p-4 text-center transition-colors ${
               i === bestAction ? 'ring-2 ring-accent-teal bg-accent-teal/10' : ''
             }`}
           >
             <div className="text-xs text-slate-500 mb-1">Q(s, a{i})</div>
-            <div className={`text-lg font-black ${i === bestAction ? 'text-accent-teal' : 'text-white'}`}>
+            <div className={`text-lg font-medium ${i === bestAction ? 'text-accent-teal' : 'text-white'}`}>
               {q.toFixed(3)}
             </div>
             <div className="text-[10px] text-slate-600 mt-1">{ACTION_LABELS[i]}</div>
@@ -328,7 +328,7 @@ export default function DQNVisualizer() {
       {/* Key concepts */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
         <div className="glass-card rounded-xl p-4">
-          <div className="text-accent-cyan font-bold mb-1">Neural network</div>
+          <div className="text-accent-cyan font-medium mb-1">Neural network</div>
           <div className="text-slate-400 text-xs">
             {/* There is no cyan and no pink any more. The sign is carried by how deep the edge is
                 drawn, which is what the one-hue palette leaves to separate two series. */}
@@ -337,14 +337,14 @@ export default function DQNVisualizer() {
           </div>
         </div>
         <div className="glass-card rounded-xl p-4">
-          <div className="text-accent-amber font-bold mb-1">Experience replay</div>
+          <div className="text-accent-amber font-medium mb-1">Experience replay</div>
           <div className="text-slate-400 text-xs">
             Store transitions in a buffer, sample randomly to break the correlation between
             consecutive states.
           </div>
         </div>
         <div className="glass-card rounded-xl p-4">
-          <div className="text-accent-pink font-bold mb-1">Target network</div>
+          <div className="text-accent-pink font-medium mb-1">Target network</div>
           <div className="text-slate-400 text-xs">
             A frozen copy supplies the bootstrap target, so the target doesn't move every
             gradient step.
