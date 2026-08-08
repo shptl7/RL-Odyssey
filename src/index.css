@@ -488,6 +488,12 @@ body {
     stroke-width: 0.75;
   }
 
+  /* "You are here", in the same 1.5px ink the grid uses for a selected tile. */
+  .gw-map-here {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+
   .gw-list-item h3 {
     transition: color 180ms cubic-bezier(0.4, 0, 0.2, 1);
   }

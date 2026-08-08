@@ -46,7 +46,7 @@ test.describe('mobile layout', () => {
     await openLabs(page, 'fa');
 
     const cartpole = page
-      .locator('div.glass-card')
+      .locator('figure.lab-figure')
       .filter({ has: page.getByRole('heading', { name: /CartPole/ }) })
       .first();
     await cartpole.scrollIntoViewIfNeeded();
@@ -238,7 +238,7 @@ test.describe('canvas sizing', () => {
 
     // Give the chart some data so the redraw is visually distinguishable.
     const bandit = page
-      .locator('div.glass-card')
+      .locator('figure.lab-figure')
       .filter({ has: page.getByRole('heading', { name: /Interactive Lab: Multi-Armed Bandits/ }) })
       .first();
     for (let i = 0; i < 5; i++) await bandit.getByRole('button', { name: /Step/ }).click();

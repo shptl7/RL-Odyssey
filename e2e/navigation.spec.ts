@@ -154,8 +154,8 @@ test('the cheat sheet opens and closes on Escape', async ({ page }) => {
 test('no raw LaTeX source leaks into rendered prose', async ({ page }) => {
   await page.goto('/#/module/pg');
 
-  for (const tab of ['Theory & Math', 'Interactive Labs']) {
-    await page.getByRole('tab', { name: new RegExp(tab) }).click();
+  for (const tab of ['theory & math', 'interactive labs']) {
+    await page.getByRole('tab', { name: new RegExp(tab, 'i') }).click();
     await page.waitForTimeout(400);
 
     const leaks = await page.evaluate(() => {

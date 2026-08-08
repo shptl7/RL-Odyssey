@@ -1,15 +1,7 @@
 import { modules } from '../data/curriculum';
-import {
-  CHAPTER_TILES,
-  GOAL,
-  chapterAt,
-  isWall,
-  tileCoords,
-  tileRows,
-  valueFrom,
-} from '../data/grid';
+import { CHAPTER_TILES } from '../data/grid';
+import GridMiniMap from './GridMiniMap';
 import { labCount } from './labRegistry';
-import { heatStep } from '../utils/palette';
 
 /**
  * Figure 1 below 640px: the course as a map, then the course as a list.
@@ -27,20 +19,6 @@ import { heatStep } from '../utils/palette';
 
 const MODULE_BY_ID = new Map(modules.map(mod => [mod.id, mod]));
 
-/** Heat rooted at the goal, exactly as the grid renders it before anyone points at anything. */
-const VALUES = valueFrom(GOAL);
-
-/**
- * The map's geometry, in SVG user units: a 19-unit tile on a 20-unit pitch, so the 1-unit gutter
- * matches the grid's 5px gap at the size this actually renders.
- */
-const CELL = 19;
-const PITCH = 20;
-const MAP = {
-  width: 8 * PITCH - (PITCH - CELL),
-  height: 5 * PITCH - (PITCH - CELL),
-};
-
 export default function ChapterList() {
   return (
     <>
@@ -50,34 +28,10 @@ export default function ChapterList() {
           <span className="t-caption">value estimated from the frontier</span>
         </figcaption>
 
-        <svg
-          viewBox={`0 0 ${MAP.width} ${MAP.height}`}
-          className="gw-map w-full max-w-[280px]"
-          role="img"
-          aria-label="The ten chapters as tiles on an eight by five grid, tinted by how far each one is from the end of the course."
-        >
-          {tileRows()
-            .flat()
-            .map(tile => {
-              const { col, row } = tileCoords(tile);
-              const wall = isWall(tile);
-              return (
-                <rect
-                  key={tile}
-                  x={col * PITCH}
-                  y={row * PITCH}
-                  width={CELL}
-                  height={CELL}
-                  rx={2}
-                  fill={wall ? 'var(--wall)' : `var(--heat-${heatStep(VALUES.get(tile) ?? 0)})`}
-                  /* The chapters are ringed even though nothing is labelled. Without that the map
-                     shows a gradient across a room rather than where the ten chapters sit in it,
-                     which is the one thing it is here to say. */
-                  className={chapterAt(tile) ? 'gw-map-chapter' : undefined}
-                />
-              );
-            })}
-        </svg>
+        <GridMiniMap
+          className="gw-map w-full max-w-[300px]"
+          label="The ten chapters as tiles on an eight by five grid, tinted by how far each one is from the end of the course."
+        />
       </figure>
 
       <ol className="mt-11 border-t border-rule list-none">
