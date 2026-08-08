@@ -196,3 +196,104 @@ test.describe('at a fractional device pixel ratio', () => {
     expect(banding, 'the screen is banding against the device pixel grid').toBeLessThan(12);
   });
 });
+
+test('recesses the panel with an inset ring rather than a border', async ({ page }) => {
+  // A border on a radiused box picks up subpixel artifacts at the corners, and it changes the box
+  // size, which would take the panel off the 4px rhythm. The stock difference alone is too weak to
+  // read at the top edge, where there is nothing above it to compare against.
+  const panel = await page.evaluate(() => {
+    const style = getComputedStyle(document.querySelector('.panel-sunk')!);
+    return { shadow: style.boxShadow, border: style.borderTopWidth, radius: style.borderRadius };
+  });
+
+  expect(panel.shadow).toContain('inset');
+  expect(panel.shadow).toContain('0px 0px 0px 1px');
+  expect(panel.border).toBe('0px');
+  expect(panel.radius).toBe('8px');
+});
+
+test('screens the legend swatches that stand for screened plates', async ({ page }) => {
+  // A legend showing a flat plate where the map shows a screened one is not describing the map.
+  const swatches = await page.evaluate(() =>
+    [...document.querySelectorAll('.gw-swatch')].map(
+      el => getComputedStyle(el).backgroundImage !== 'none'
+    )
+  );
+
+  expect(swatches).toEqual([false, false, false, true, true]);
+});
+
+test('finishes the curve the way it finishes the agent', async ({ page }) => {
+  // Four walks, not one: the raw series needs two points before it is a line at all, and the mean
+  // waits until each bucket holds two samples. One episode draws only the head.
+  for (const id of ['bandits', 'mdps', 'dp', 'mc']) {
+    await page.locator(`a[href="#/module/${id}"]`).click();
+    await page.waitForTimeout(1800);
+  }
+
+  await expect(page.locator('.gw-curve-head')).toHaveCount(1);
+  await expect(page.locator('.gw-curve-raw')).toHaveCount(1);
+
+  const curve = await page.evaluate(() => {
+    const head = getComputedStyle(document.querySelector('.gw-curve-head')!);
+    const raw = getComputedStyle(document.querySelector('.gw-curve-raw')!);
+    const axis = getComputedStyle(document.querySelector('.gw-curve-axis')!);
+    return {
+      headFill: head.fill,
+      headRing: `${head.stroke} ${head.strokeWidth}`,
+      // Thirty jagged points with mitred joins spike past the values they pass through.
+      rawJoin: raw.strokeLinejoin,
+      // --rule, not the structure ink: a darker axis competes with the data.
+      axisStroke: axis.stroke,
+    };
+  });
+
+  expect(curve.headFill).toBe('rgb(214, 101, 53)');
+  expect(curve.headRing).toBe('rgb(250, 246, 238) 2px');
+  expect(curve.rawJoin).toBe('round');
+  expect(curve.axisStroke).toBe('rgb(222, 215, 200)');
+});
+
+test('aligns the axis labels to the axis, not to the figure', async ({ page }) => {
+  // The plot is inset inside its own viewBox, so labels flush to the figure sit outside the line
+  // they are labelling. The inset is a percentage because the SVG scales.
+  const aligned = await page.evaluate(() => {
+    const svg = document.querySelector('.gw-curve')!;
+    const box = svg.getBoundingClientRect();
+    const labels = svg.parentElement!.querySelector('.mt-2')!;
+    const style = getComputedStyle(labels);
+
+    // 8 and 10 user units of a 624-unit viewBox.
+    return {
+      expectedLeft: (8 / 624) * box.width,
+      actualLeft: parseFloat(style.paddingLeft),
+      expectedRight: (10 / 624) * box.width,
+      actualRight: parseFloat(style.paddingRight),
+    };
+  });
+
+  expect(aligned.actualLeft).toBeCloseTo(aligned.expectedLeft, 0);
+  expect(aligned.actualRight).toBeCloseTo(aligned.expectedRight, 0);
+});
+
+test('frames the figures without printing on them', async ({ page }) => {
+  /**
+   * The brief insets the ticks 4px, which assumes a figure box larger than its own content. These
+   * figures are flush — the caption starts at the top-left corner and the axis labels end at the
+   * bottom ones — so an inset tick lands on the text it is meant to frame. Outside the box they
+   * read as marks around the figure, which is what they are for.
+   */
+  const collisions = await page.evaluate(() => {
+    const overlaps = (a: DOMRect, b: DOMRect) =>
+      a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+    const ticks = [...document.querySelectorAll('.fig-tick')].map(t => t.getBoundingClientRect());
+    const text = [...document.querySelectorAll('#curriculum figcaption span, #curriculum .t-caption')]
+      .map(t => t.getBoundingClientRect())
+      .filter(rect => rect.width > 0);
+
+    return ticks.filter(tick => text.some(rect => overlaps(tick, rect))).length;
+  });
+
+  expect(collisions, 'a corner tick is printing on figure text').toBe(0);
+});

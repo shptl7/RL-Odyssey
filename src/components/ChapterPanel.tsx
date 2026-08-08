@@ -27,7 +27,7 @@ export default function ChapterPanel({ chapter, tile, onOpen }: Props) {
   return (
     <div
       aria-live="polite"
-      className="mt-5 bg-paper-sunk border border-rule rounded-lg px-6 py-5 min-h-[136px]"
+      className="panel-sunk mt-5 px-6 py-5 min-h-[136px]"
     >
       {chapter && position ? (
         <div className="max-w-[720px]">

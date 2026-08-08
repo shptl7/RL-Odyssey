@@ -381,9 +381,14 @@ export default function Gridworld({ onOpenModule }: Props) {
                   {HEAT_THRESHOLDS.map((threshold, step) => (
                     <li key={step} className="text-center">
                       {/* The hairline is what makes step 0 exist: its fill is the paper itself, so
-                          without an edge the legend shows four swatches and five numbers. */}
+                          without an edge the legend shows four swatches and five numbers.
+
+                          `data-step` is what carries the screen onto the two dense swatches. A
+                          legend that shows a flat plate where the map shows a screened one is not
+                          describing the map. */}
                       <span
-                        className="block w-9 h-4 rounded-[4px] border border-rule"
+                        className="gw-swatch block w-9 h-4 rounded-[4px] border border-rule"
+                        data-step={step}
                         style={{ backgroundColor: `var(--heat-${step})` }}
                       />
                       <span className="t-caption block mt-1">{threshold}</span>

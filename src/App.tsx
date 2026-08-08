@@ -120,7 +120,7 @@ export default function App() {
        */}
       {unknownId && (
         <section className="px-6 pb-11" role="status">
-          <div className="max-w-[720px] mx-auto bg-paper-sunk border border-rule rounded-lg px-6 py-5">
+          <div className="panel-sunk max-w-[720px] mx-auto px-6 py-5">
             <p className="t-caption mb-2">no such chapter</p>
             <p className="t-body text-ink-soft">
               Nothing here is called <span className="font-mono text-ink">{unknownId}</span>. The ten

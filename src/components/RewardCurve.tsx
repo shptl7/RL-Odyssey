@@ -126,7 +126,21 @@ export default function RewardCurve({ episodes }: Props) {
         )}
       </svg>
 
-      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
+      {/**
+       * Aligned to the ends of the axis, not to the edges of the SVG.
+       *
+       * The plot is inset inside its own viewBox — 8 units at the left, 10 at the right — so labels
+       * flush to the figure sit a few pixels outside the line they are labelling. The inset is a
+       * percentage of the viewBox rather than a pixel value, because the SVG scales and a fixed
+       * padding would drift out of register as the column widens.
+       */}
+      <div
+        className="mt-2 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1"
+        style={{
+          paddingLeft: `${((PAD.left / VIEW.width) * 100).toFixed(3)}%`,
+          paddingRight: `${((PAD.right / VIEW.width) * 100).toFixed(3)}%`,
+        }}
+      >
         <span className="t-caption">episode 0</span>
         {/* Direction rather than an apology: the figure is empty because the reader has not walked
             anywhere yet, and saying so is more use than a placeholder curve. */}

@@ -608,16 +608,20 @@ body::after {
    * a scaled pattern is where moire comes from.
    */
   @media (min-width: 900px) {
-  .gw-tile[data-step='3'] {
+  .gw-tile[data-step='3'],
+  .gw-swatch[data-step='3'] {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Crect width='6' height='6' fill='%23faf6ee'/%3E%3Cg fill='%23d66535'%3E%3Ccircle cx='1.5' cy='1.5' r='2.1'/%3E%3Ccircle cx='1.5' cy='7.5' r='2.1'/%3E%3Ccircle cx='7.5' cy='1.5' r='2.1'/%3E%3Ccircle cx='7.5' cy='7.5' r='2.1'/%3E%3Ccircle cx='-1.5' cy='-1.5' r='2.1'/%3E%3Ccircle cx='-1.5' cy='4.5' r='2.1'/%3E%3Ccircle cx='4.5' cy='-1.5' r='2.1'/%3E%3Ccircle cx='4.5' cy='4.5' r='2.1'/%3E%3C/g%3E%3C/svg%3E");
   }
 
-  .gw-tile[data-step='4'] {
+  .gw-tile[data-step='4'],
+  .gw-swatch[data-step='4'] {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Crect width='6' height='6' fill='%23faf6ee'/%3E%3Cg fill='%23d66535'%3E%3Ccircle cx='1.5' cy='1.5' r='2.7'/%3E%3Ccircle cx='1.5' cy='7.5' r='2.7'/%3E%3Ccircle cx='7.5' cy='1.5' r='2.7'/%3E%3Ccircle cx='7.5' cy='7.5' r='2.7'/%3E%3Ccircle cx='-1.5' cy='-1.5' r='2.7'/%3E%3Ccircle cx='-1.5' cy='4.5' r='2.7'/%3E%3Ccircle cx='4.5' cy='-1.5' r='2.7'/%3E%3Ccircle cx='4.5' cy='4.5' r='2.7'/%3E%3C/g%3E%3C/svg%3E");
   }
 
     .gw-tile[data-step='3'],
-    .gw-tile[data-step='4'] {
+    .gw-tile[data-step='4'],
+    .gw-swatch[data-step='3'],
+    .gw-swatch[data-step='4'] {
       background-size: 6px 6px;
     }
 
@@ -833,10 +837,33 @@ body::after {
    * stated width as the viewBox scales, which is what stops the hairline axis from thickening on a
    * wide screen and disappearing on a narrow one.
    */
+  /* `fill: none` is for the lines only. The head is a filled dot, and grouping it here made it an
+     unfilled one in a paper-coloured ring — invisible on paper, which is where it sits. */
   .gw-curve path,
   .gw-curve polyline {
     fill: none;
+  }
+
+  /* Every stroke keeps its stated width as the viewBox scales, which is what stops the hairline axis
+     thickening on a wide screen and the head's ring going with it. */
+  .gw-curve path,
+  .gw-curve polyline,
+  .gw-curve circle {
     vector-effect: non-scaling-stroke;
+  }
+
+  /**
+   * The recessed panel.
+   *
+   * An inset ring rather than a border: a border on a radiused box picks up subpixel artifacts at
+   * the corners, and it changes the box size, which would take the panel off the 4px rhythm. The
+   * stock difference alone is too weak to read at the top edge, where there is nothing above it to
+   * compare against.
+   */
+  .panel-sunk {
+    background: var(--paper-sunk);
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px var(--rule);
   }
 
   .gw-curve-axis {
@@ -847,6 +874,9 @@ body::after {
   .gw-curve-raw {
     stroke: var(--heat-3);
     stroke-width: 1;
+    /* Thirty jagged points with mitred joins spike well past the values they pass through, which
+       reads as data rather than as a rendering artefact. */
+    stroke-linejoin: round;
   }
 
   .gw-curve-mean {
@@ -856,8 +886,12 @@ body::after {
     stroke-linejoin: round;
   }
 
+  /* The head of the mean takes the treatment the agent has — a filled dot inside a paper ring —
+     because it is the same thing in a different figure: where the walker currently stands. */
   .gw-curve-head {
     fill: var(--accent);
+    stroke: var(--paper);
+    stroke-width: 2;
   }
 
   .gw-agent {
@@ -948,9 +982,17 @@ body::after {
     position: relative;
   }
 
+  /**
+   * Six pixels outside the figure rather than four inside it.
+   *
+   * An inset tick assumes a figure box larger than its own content. These figures are flush — the
+   * caption starts at the top-left corner and the axis labels end at the bottom ones — so an inset
+   * tick prints on the text it is meant to frame. Outside, they read as marks around the figure,
+   * which is what they are for, and nothing collides.
+   */
   .fig-ticks {
     position: absolute;
-    inset: 0;
+    inset: -6px;
     pointer-events: none;
   }
 
@@ -961,29 +1003,29 @@ body::after {
   }
 
   .fig-tick--tl {
-    top: 4px;
-    left: 4px;
+    top: 0;
+    left: 0;
     border-top: 0.75px solid var(--second-ink);
     border-left: 0.75px solid var(--second-ink);
   }
 
   .fig-tick--tr {
-    top: 4px;
-    right: 4px;
+    top: 0;
+    right: 0;
     border-top: 0.75px solid var(--second-ink);
     border-right: 0.75px solid var(--second-ink);
   }
 
   .fig-tick--bl {
-    bottom: 4px;
-    left: 4px;
+    bottom: 0;
+    left: 0;
     border-bottom: 0.75px solid var(--second-ink);
     border-left: 0.75px solid var(--second-ink);
   }
 
   .fig-tick--br {
-    bottom: 4px;
-    right: 4px;
+    bottom: 0;
+    right: 0;
     border-bottom: 0.75px solid var(--second-ink);
     border-right: 0.75px solid var(--second-ink);
   }
