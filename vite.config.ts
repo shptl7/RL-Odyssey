@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { assertGridInvariants } from "./src/data/grid";
+import { prerenderChapters } from "./scripts/prerender";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -28,7 +29,7 @@ function gridworldInvariants(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), gridworldInvariants()],
+  plugins: [react(), tailwindcss(), gridworldInvariants(), prerenderChapters()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),
