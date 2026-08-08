@@ -46,7 +46,7 @@ const EXPECTED: Record<string, string> = {
   '--paper-sunk': palette.PAPER_SUNK,
   '--ink': palette.INK,
   '--ink-soft': palette.INK_SOFT,
-  '--ink-faint': palette.INK_FAINT,
+  '--second-ink': palette.SECOND_INK,
   '--rule': palette.RULE,
   '--accent': palette.ACCENT,
   '--accent-deep': palette.ACCENT_DEEP,
@@ -228,8 +228,8 @@ describe('the derived helpers', () => {
   });
 
   it('appends alpha as a hex byte', () => {
-    expect(palette.withAlpha(palette.ACCENT, 1)).toBe('#d85a30ff');
-    expect(palette.withAlpha(palette.ACCENT, 0)).toBe('#d85a3000');
+    expect(palette.withAlpha(palette.ACCENT, 1)).toBe('#d66535ff');
+    expect(palette.withAlpha(palette.ACCENT, 0)).toBe('#d6653500');
     expect(palette.withAlpha(palette.INK, 0.5)).toBe('#1a1a1880');
     // Out-of-range alphas clamp rather than producing a malformed colour canvas silently ignores.
     expect(palette.withAlpha(palette.INK, 2)).toBe('#1a1a18ff');

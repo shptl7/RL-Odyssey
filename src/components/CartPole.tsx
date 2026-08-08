@@ -10,7 +10,7 @@ import {
   stepCartPole as step,
   type CartPoleState,
 } from '../rl/cartpole';
-import { ACCENT_DEEP, FONT_BODY, FONT_DATA, INK, INK_FAINT, INK_SOFT, PAPER, PAPER_SUNK, RULE, withAlpha } from '../utils/palette';
+import { ACCENT_DEEP, FONT_BODY, FONT_DATA, INK, SECOND_INK, INK_SOFT, PAPER, PAPER_SUNK, RULE, withAlpha } from '../utils/palette';
 
 /**
  * Bang-bang controller: push the cart *under* the pole. If the pole leans right (θ > 0) the
@@ -168,7 +168,7 @@ export default function CartPole() {
     ctx.fillText('CartPole-v1', 15, 25);
     
     ctx.font = FONT_DATA(10);
-    ctx.fillStyle = INK_FAINT;
+    ctx.fillStyle = SECOND_INK;
     ctx.textAlign = 'right';
     ctx.fillText(`Step: ${stepCount}`, w - 15, 20);
     ctx.fillText(`Episode: ${episode}`, w - 15, 35);

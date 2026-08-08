@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import HoldButton from './HoldButton';
 import { useRunLoop } from '../hooks/useRunLoop';
 import { useCanvas } from '../hooks/useCanvas';
-import { FONT_BODY, FONT_DATA, HEAT, INK, INK_FAINT, INK_SOFT, PAPER, PAPER_SUNK, RULE } from '../utils/palette';
+import { FONT_BODY, FONT_DATA, HEAT, INK, SECOND_INK, INK_SOFT, PAPER, PAPER_SUNK, RULE } from '../utils/palette';
 // Mountain Car physics
 const MIN_POS = -1.2;
 const MAX_POS = 0.6;
@@ -244,7 +244,7 @@ export default function MountainCar() {
     ctx.fillText('MountainCar-v0', 15, 25);
     
     ctx.font = FONT_DATA(10);
-    ctx.fillStyle = INK_FAINT;
+    ctx.fillStyle = SECOND_INK;
     ctx.textAlign = 'right';
     ctx.fillText(`Step: ${stepCount}/${MAX_EPISODE_STEPS}`, w - 15, 20);
     ctx.fillText(`Return: ${totalReward}`, w - 15, 35);

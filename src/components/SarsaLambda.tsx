@@ -16,7 +16,7 @@ import {
   runningAverage,
   withClip,
 } from '../utils/chart';
-import { ACCENT_DEEP, FONT_BODY, INK, INK_FAINT, INK_SOFT } from '../utils/palette';
+import { ACCENT_DEEP, FONT_BODY, INK, SECOND_INK, INK_SOFT } from '../utils/palette';
 
 const SMOOTHING = 10;
 /**
@@ -99,7 +99,7 @@ export default function SarsaLambda() {
 
     if (!curves || !range) {
       ctx.font = FONT_BODY(12);
-      ctx.fillStyle = INK_FAINT;
+      ctx.fillStyle = SECOND_INK;
       ctx.textAlign = 'center';
       ctx.fillText(
         isComputing ? 'Computing learning curves…' : 'Press "Compute learning curves" below',
@@ -122,7 +122,7 @@ export default function SarsaLambda() {
 
     if (range.clipped) {
       ctx.font = FONT_BODY(9);
-      ctx.fillStyle = INK_FAINT;
+      ctx.fillStyle = SECOND_INK;
       ctx.textAlign = 'left';
       ctx.fillText('↓ first episodes run off-scale', plot.left + 4, plot.top + plot.height - 6);
     }

@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react';
 
 import { useRunLoop } from '../hooks/useRunLoop';
 import { useCanvas } from '../hooks/useCanvas';
-import { ACCENT, ACCENT_DEEP, FONT_BODY, FONT_DATA, HEAT, INK, INK_FAINT, INK_SOFT, PAPER, PAPER_SUNK, RULE, withAlpha } from '../utils/palette';
+import { ACCENT, ACCENT_DEEP, FONT_BODY, FONT_DATA, HEAT, INK, SECOND_INK, INK_SOFT, PAPER, PAPER_SUNK, RULE, withAlpha } from '../utils/palette';
 interface State {
   id: string;
   x: number;
@@ -155,7 +155,7 @@ export default function MDPVisualizer() {
       ctx.beginPath();
       ctx.moveTo(from.x, from.y);
       ctx.quadraticCurveTo(ctrlX, ctrlY, to.x, to.y);
-      ctx.strokeStyle = actionColors[t.action] || INK_FAINT;
+      ctx.strokeStyle = actionColors[t.action] || SECOND_INK;
       ctx.lineWidth = 2;
       ctx.stroke();
 
@@ -170,12 +170,12 @@ export default function MDPVisualizer() {
       ctx.lineTo(arrowX - arrowLen * Math.cos(angle - 0.4), arrowY - arrowLen * Math.sin(angle - 0.4));
       ctx.lineTo(arrowX - arrowLen * Math.cos(angle + 0.4), arrowY - arrowLen * Math.sin(angle + 0.4));
       ctx.closePath();
-      ctx.fillStyle = actionColors[t.action] || INK_FAINT;
+      ctx.fillStyle = actionColors[t.action] || SECOND_INK;
       ctx.fill();
 
       // Draw probability label
       ctx.font = FONT_DATA(10);
-      ctx.fillStyle = INK_FAINT;
+      ctx.fillStyle = SECOND_INK;
       ctx.fillText(`${t.probability}`, ctrlX - 10, ctrlY - 5);
     }
 
@@ -236,7 +236,7 @@ export default function MDPVisualizer() {
     ctx.fillText('● action a', 20, 25);
     ctx.fillStyle = HEAT[3];
     ctx.fillText('● action b', 100, 25);
-    ctx.fillStyle = INK_FAINT;
+    ctx.fillStyle = SECOND_INK;
     ctx.fillText(`γ = ${GAMMA}`, w - 60, 25);
   });
 

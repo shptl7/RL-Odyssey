@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useCanvas } from '../hooks/useCanvas';
 import MathBlock from './MathBlock';
-import { ACCENT, ACCENT_DEEP, FONT_BODY, FONT_DATA, HEAT, INK, INK_FAINT, INK_SOFT, PAPER, PAPER_SUNK, RULE, withAlpha } from '../utils/palette';
+import { ACCENT, ACCENT_DEEP, FONT_BODY, FONT_DATA, HEAT, INK, SECOND_INK, INK_SOFT, PAPER, PAPER_SUNK, RULE, withAlpha } from '../utils/palette';
 
 export default function PPOVisualizer() {
   const [advantage, setAdvantage] = useState<number>(1.0); // positive or negative advantage
@@ -46,7 +46,7 @@ export default function PPOVisualizer() {
       ctx.stroke();
 
       ctx.font = FONT_DATA(10);
-      ctx.fillStyle = INK_FAINT;
+      ctx.fillStyle = SECOND_INK;
       ctx.textAlign = 'center';
       ctx.fillText(r.toFixed(1), x, h - pad.bottom + 16);
     }

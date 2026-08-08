@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useRunLoop } from '../hooks/useRunLoop';
 import { useCanvas } from '../hooks/useCanvas';
-import { ACCENT_DEEP, FONT_BODY, FONT_DATA, HEAT, INK, INK_FAINT, INK_SOFT, PAPER, RULE, withAlpha } from '../utils/palette';
+import { ACCENT_DEEP, FONT_BODY, FONT_DATA, HEAT, INK, SECOND_INK, INK_SOFT, PAPER, RULE, withAlpha } from '../utils/palette';
 // Simple 1D continuous action policy gradient demo
 // Task: Learn to output the optimal action (target value) given a state
 // Policy: Gaussian with learnable mean and fixed std
@@ -189,7 +189,7 @@ export default function PolicyGradient() {
     }
 
     // Labels
-    ctx.fillStyle = INK_FAINT;
+    ctx.fillStyle = SECOND_INK;
     ctx.font = FONT_DATA(10);
     ctx.fillText(minA.toFixed(1), pad - 5, pad + plotH + 15);
     ctx.fillText(maxA.toFixed(1), w - pad - 10, pad + plotH + 15);
@@ -228,7 +228,7 @@ export default function PolicyGradient() {
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
-    ctx.strokeStyle = INK_FAINT;
+    ctx.strokeStyle = SECOND_INK;
     ctx.lineWidth = 2;
     ctx.stroke();
 
@@ -258,12 +258,12 @@ export default function PolicyGradient() {
     ctx.fill();
 
     // Labels
-    ctx.fillStyle = INK_FAINT;
+    ctx.fillStyle = SECOND_INK;
     ctx.font = FONT_BODY(9);
     ctx.fillText('E[R]', 5, pad + plotH / 2);
     ctx.fillText('θ', w / 2, h - 3);
 
-    ctx.fillStyle = INK_FAINT;
+    ctx.fillStyle = SECOND_INK;
     ctx.fillText('● Expected Return', w - 95, 15);
     ctx.fillStyle = ACCENT_DEEP;
     ctx.fillText('● θ trajectory', w - 95, 28);

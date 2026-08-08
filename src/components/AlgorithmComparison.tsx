@@ -14,7 +14,7 @@ import {
   runningAverage,
   withClip,
 } from '../utils/chart';
-import { ACCENT, ACCENT_DEEP, FONT_BODY, HEAT, INK, INK_FAINT, PAPER_SUNK, withAlpha } from '../utils/palette';
+import { ACCENT, ACCENT_DEEP, FONT_BODY, HEAT, INK, SECOND_INK, PAPER_SUNK, withAlpha } from '../utils/palette';
 
 const RUNS = 10;
 const SMOOTHING = 10;
@@ -106,7 +106,7 @@ export default function AlgorithmComparison() {
 
     if (visible.length === 0) {
       ctx.font = FONT_BODY(11);
-      ctx.fillStyle = INK_FAINT;
+      ctx.fillStyle = SECOND_INK;
       ctx.textAlign = 'center';
       ctx.fillText('Select at least one algorithm', size.width / 2, size.height / 2);
       return;
@@ -133,7 +133,7 @@ export default function AlgorithmComparison() {
 
     if (range.clipped) {
       ctx.font = FONT_BODY(9);
-      ctx.fillStyle = INK_FAINT;
+      ctx.fillStyle = SECOND_INK;
       ctx.textAlign = 'left';
       ctx.fillText('↓ first episodes run off-scale', plot.left + 4, plot.top + plot.height - 6);
     }

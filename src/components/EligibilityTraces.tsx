@@ -9,7 +9,7 @@ import {
   createChainState,
   type TraceMethod,
 } from '../rl/traces';
-import { ACCENT_DEEP, FONT_BODY, FONT_DATA, INK, INK_FAINT, INK_SOFT, PAPER, PAPER_SUNK, RULE, withAlpha } from '../utils/palette';
+import { ACCENT_DEEP, FONT_BODY, FONT_DATA, INK, SECOND_INK, INK_SOFT, PAPER, PAPER_SUNK, RULE, withAlpha } from '../utils/palette';
 // Visualize eligibility traces and n-step TD
 
 export default function EligibilityTraces() {
@@ -131,7 +131,7 @@ export default function EligibilityTraces() {
 
     // Title
     ctx.font = FONT_BODY(11);
-    ctx.fillStyle = INK_FAINT;
+    ctx.fillStyle = SECOND_INK;
     ctx.textAlign = 'left';
     ctx.fillText('Eligibility Traces (height = trace value)', 20, 20);
   });

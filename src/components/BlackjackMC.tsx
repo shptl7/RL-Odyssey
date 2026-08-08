@@ -7,7 +7,7 @@ import {
   FONT_DATA,
   HEAT,
   HEAT_TEXT,
-  INK_FAINT,
+  SECOND_INK,
   PAPER_SUNK,
   heatStep,
 } from '../utils/palette';
@@ -262,7 +262,7 @@ export default function BlackjackMC() {
     const cellH = (h - top - bottom) / 10;
 
     ctx.font = FONT_BODY(10);
-    ctx.fillStyle = INK_FAINT;
+    ctx.fillStyle = SECOND_INK;
     ctx.textAlign = 'left';
     ctx.fillText('Dealer showing →', left, 12);
 
@@ -275,7 +275,7 @@ export default function BlackjackMC() {
 
     for (let p = 21; p >= 12; p--) {
       const row = 21 - p;
-      ctx.fillStyle = INK_FAINT;
+      ctx.fillStyle = SECOND_INK;
       ctx.textAlign = 'right';
       ctx.fillText(String(p), left - 6, top + row * cellH + cellH / 2 + 3);
 
@@ -304,7 +304,7 @@ export default function BlackjackMC() {
       }
     }
 
-    ctx.fillStyle = INK_FAINT;
+    ctx.fillStyle = SECOND_INK;
     ctx.font = FONT_BODY(9);
     ctx.textAlign = 'center';
     ctx.fillText(

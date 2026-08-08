@@ -11,7 +11,7 @@ import {
   HEAT,
   HEAT_TEXT,
   INK,
-  INK_FAINT,
+  SECOND_INK,
   INK_SOFT,
   PAPER,
   PAPER_SUNK,
@@ -123,7 +123,7 @@ export default function DQNVisualizer() {
       const isOutput = li === SIZES.length - 1;
 
       ctx.font = FONT_BODY(10);
-      ctx.fillStyle = INK_FAINT;
+      ctx.fillStyle = SECOND_INK;
       ctx.textAlign = 'center';
       ctx.fillText(LAYER_LABELS[li], layer[0].x, h - 14);
       ctx.fillStyle = INK_SOFT;
@@ -175,12 +175,12 @@ export default function DQNVisualizer() {
 
         if (li === 0) {
           ctx.font = FONT_DATA(9);
-          ctx.fillStyle = INK_FAINT;
+          ctx.fillStyle = SECOND_INK;
           ctx.fillText(INPUT_LABELS[ni], pos.x - radius - 12, pos.y + 3);
         }
         if (isOutput) {
           ctx.font = FONT_BODY(8);
-          ctx.fillStyle = INK_FAINT;
+          ctx.fillStyle = SECOND_INK;
           ctx.fillText(`a${ni}`, pos.x + radius + 12, pos.y + 3);
         }
       });

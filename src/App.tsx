@@ -62,7 +62,11 @@ export default function App() {
               <button
                 key={item.id}
                 onClick={() => scrollToId(item.id)}
-                className="t-eyebrow hover:text-ink transition-colors cursor-pointer"
+                /* Mono, not an eyebrow. Eyebrows are uppercased in CSS, and Chrome computes an
+                   accessible name from rendered text — so `t-eyebrow` here would rename these three
+                   buttons to CHAPTERS, FIGURES and ABOUT for a screen reader and for the tests that
+                   look for them. */
+                className="t-caption hover:text-ink transition-colors cursor-pointer"
               >
                 {item.label}
               </button>

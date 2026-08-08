@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useProgressAnimation } from '../hooks/useRunLoop';
 
 import { useCanvas } from '../hooks/useCanvas';
-import { ACCENT, ACCENT_DEEP, FONT_BODY, FONT_DATA, HEAT, INK, INK_FAINT, INK_SOFT, PAPER } from '../utils/palette';
+import { ACCENT, ACCENT_DEEP, FONT_BODY, FONT_DATA, HEAT, INK, SECOND_INK, INK_SOFT, PAPER } from '../utils/palette';
 type Mode = 'ac' | 'a2c';
 
 interface Box {
@@ -45,17 +45,17 @@ function basicScene(): Scene {
       { id: 'state', x: 0.16, y: 0.42, w: 92, h: 34, color: ACCENT, label: 'State s' },
       { id: 'reward', x: 0.84, y: 0.42, w: 108, h: 34, color: INK_SOFT, label: 'r, s′' },
       { id: 'actor', x: 0.28, y: 0.72, w: 118, h: 46, color: HEAT[3], label: 'Actor', sub: 'π(a|s,θ)' },
-      { id: 'critic', x: 0.72, y: 0.72, w: 118, h: 46, color: INK_FAINT, label: 'Critic', sub: 'V(s,w)' },
+      { id: 'critic', x: 0.72, y: 0.72, w: 118, h: 46, color: SECOND_INK, label: 'Critic', sub: 'V(s,w)' },
       { id: 'delta', x: 0.5, y: 0.93, w: 190, h: 36, color: ACCENT_DEEP, label: 'TD error δ', sub: 'r + γV(s′) − V(s)' },
     ],
     flows: [
       { from: 'env', to: 'state', label: 's', color: ACCENT, slot: 0 },
       { from: 'state', to: 'actor', color: HEAT[3], slot: 1 },
-      { from: 'state', to: 'critic', color: INK_FAINT, slot: 1 },
+      { from: 'state', to: 'critic', color: SECOND_INK, slot: 1 },
       { from: 'actor', to: 'env', label: 'a ~ π', color: HEAT[3], slot: 2 },
       { from: 'env', to: 'reward', label: 'r', color: INK_SOFT, slot: 3 },
       { from: 'reward', to: 'delta', color: ACCENT_DEEP, slot: 4 },
-      { from: 'critic', to: 'delta', label: 'V', color: INK_FAINT, slot: 4 },
+      { from: 'critic', to: 'delta', label: 'V', color: SECOND_INK, slot: 4 },
       { from: 'delta', to: 'actor', label: 'δ∇log π', color: ACCENT_DEEP, slot: 5 },
       { from: 'delta', to: 'critic', label: 'δ∇V', color: ACCENT_DEEP, slot: 5 },
     ],
@@ -89,7 +89,7 @@ function a2cScene(n: number, workers: number): Scene {
       },
       { id: 'rollout', x: 0.5, y: 0.4, w: 210, h: 40, color: ACCENT, label: 'Rollout buffer', sub: `${n} steps × ${workers}` },
       { id: 'actor', x: 0.24, y: 0.71, w: 118, h: 46, color: HEAT[3], label: 'Actor', sub: 'π(a|s,θ)' },
-      { id: 'critic', x: 0.76, y: 0.71, w: 118, h: 46, color: INK_FAINT, label: 'Critic', sub: 'V(s,w)' },
+      { id: 'critic', x: 0.76, y: 0.71, w: 118, h: 46, color: SECOND_INK, label: 'Critic', sub: 'V(s,w)' },
       {
         id: 'adv',
         x: 0.5,
@@ -104,9 +104,9 @@ function a2cScene(n: number, workers: number): Scene {
     ],
     flows: [
       { from: 'envs', to: 'rollout', label: `${n}×(s,a,r)`, color: INK, slot: 0 },
-      { from: 'rollout', to: 'critic', label: 'V(sₜ), V(sₜ₊ₙ)', color: INK_FAINT, slot: 1 },
+      { from: 'rollout', to: 'critic', label: 'V(sₜ), V(sₜ₊ₙ)', color: SECOND_INK, slot: 1 },
       { from: 'rollout', to: 'actor', label: 'log π batch', color: HEAT[3], slot: 1 },
-      { from: 'critic', to: 'adv', color: INK_FAINT, slot: 2 },
+      { from: 'critic', to: 'adv', color: SECOND_INK, slot: 2 },
       { from: 'adv', to: 'actor', label: 'Â∇log π', color: ACCENT_DEEP, slot: 3 },
       { from: 'adv', to: 'critic', label: 'Â² loss', color: ACCENT_DEEP, slot: 3 },
       { from: 'actor', to: 'envs', label: 'batched a', color: HEAT[3], slot: 4 },
@@ -115,7 +115,7 @@ function a2cScene(n: number, workers: number): Scene {
     stages: [
       { label: 'Collect', desc: `${workers} envs step in lockstep for ${n} steps`, color: INK },
       { label: 'Batch', desc: 'One forward pass over the whole rollout', color: ACCENT },
-      { label: 'Bootstrap', desc: `Â uses ${n} real rewards, then γ${'ⁿ'}V(s₊${n})`, color: INK_FAINT },
+      { label: 'Bootstrap', desc: `Â uses ${n} real rewards, then γ${'ⁿ'}V(s₊${n})`, color: SECOND_INK },
       { label: 'Update once', desc: 'A single synchronous gradient step on both heads', color: ACCENT_DEEP },
     ],
   };

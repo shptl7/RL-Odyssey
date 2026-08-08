@@ -12,42 +12,49 @@
  * live DOM for no benefit, since a mismatch is a build-time mistake, not a runtime condition.
  */
 
-export const PAPER = '#fbf7ef';
+export const PAPER = '#faf6ee';
 export const PAPER_SUNK = '#f4efe3';
 export const INK = '#1a1a18';
 export const INK_SOFT = '#6b675e';
-/** See the note in index.css: #a39c8c measured 2.56:1 on paper, and this is set as text. */
-export const INK_FAINT = '#716c5d';
+
+/**
+ * The structure ink. Everything that frames or labels data rather than being data: axis labels,
+ * ticks, captions, tile rings, cold-tile values. It replaced a third grey, which had to keep
+ * darkening to hold AA and was converging on --ink-soft; a second hue separates the two roles
+ * without needing a luminance gap that does not exist on this paper.
+ */
+export const SECOND_INK = '#2a3c5a';
+
 export const RULE = '#ded7c8';
-export const ACCENT = '#d85a30';
+export const ACCENT = '#d66535';
 export const ACCENT_DEEP = '#4a1b0c';
 
 export const WALL = '#ede6d8';
 export const WALL_GLYPH = '#bdb4a0';
 
 /**
- * The five-step value ramp, and the text colour that holds AA against each step. Only the gridworld
- * value function and the labs' own value heatmaps use these, and only as discrete steps — a
- * continuous interpolation between them turns a value field to mush.
+ * The five-step value ramp, perceptually even in OKLCH, and the ink that holds AA against each
+ * step. Blue through step 2, ink from step 3 — measured, not chosen: blue lands on 4.24 at step 3
+ * and 3.05 at step 4, which is exactly where the fill gets dense enough to matter.
+ *
+ * Only the gridworld value function and the labs own value heatmaps use these, and only as discrete
+ * steps. A continuous interpolation between them turns a value field to mush.
  */
 export const HEAT = [
-  '#fbf7ef',
-  '#faece7',
-  '#f5c4b3',
-  '#f0997b',
-  '#d85a30',
+  '#faf6ee',
+  '#f6d3be',
+  '#eeaf90',
+  '#e38a64',
+  '#d66535',
 ] as const;
 
 export const HEAT_TEXT = [
-  '#6b675e',
-  '#993c1d',
-  '#712b13',
-  '#4a1b0c',
-  // Ink, not the warm brown step 3 uses: #4a1b0c on #d85a30 measures 3.73:1 against AA's 4.5:1 for
-  // text this size, and ink on the same fill is exactly 4.50:1. See the note in index.css.
+  SECOND_INK,
+  SECOND_INK,
+  SECOND_INK,
+  INK,
   INK,
 ] as const;
-
 /** Bucket a 0..1 value into a heat step. Thresholds are the spec's, not interpolated. */
 export function heatStep(normalised: number): number {
   if (normalised > 0.8) return 4;
@@ -69,11 +76,11 @@ export function heatStep(normalised: number): number {
 export const SERIES = [
   { color: ACCENT, dash: [] as readonly number[] },
   { color: INK, dash: [] as readonly number[] },
-  { color: '#f0997b', dash: [] as readonly number[] },
+  { color: HEAT[3], dash: [] as readonly number[] },
   { color: INK_SOFT, dash: [] as readonly number[] },
   { color: ACCENT, dash: [5, 3] as readonly number[] },
   { color: INK, dash: [5, 3] as readonly number[] },
-  { color: '#f0997b', dash: [5, 3] as readonly number[] },
+  { color: HEAT[3], dash: [5, 3] as readonly number[] },
   { color: INK_SOFT, dash: [5, 3] as readonly number[] },
 ] as const;
 

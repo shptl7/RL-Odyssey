@@ -33,41 +33,80 @@
 }
 
 /**
- * The paper stock. Every colour on the site resolves to one of these eight, plus the five-step heat
- * ramp below. Declared outside `@theme` as well as inside it because the canvas components read them
- * through `getComputedStyle` rather than through a Tailwind class.
+ * Metric-matched fallbacks, measured by `scripts/font-metrics.mjs` rather than copied from a table —
+ * the numbers depend on the subset actually shipped and on which local face resolves.
+ *
+ * `font-display: swap` paints the fallback first and replaces it a moment later. Without these the
+ * two faces have different advance widths and different ascent and descent, so every line reflows at
+ * the swap and the whole page moves under the reader. This is the difference between CLS 0.00 and
+ * CLS 0.04, and it costs nothing at runtime.
+ */
+@font-face {
+  font-family: 'Inter fallback';
+  src: local('Arial');
+  size-adjust: 106.91%;
+  ascent-override: 90.73%;
+  descent-override: 22.45%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Newsreader fallback';
+  src: local('Times New Roman');
+  size-adjust: 105.47%;
+  ascent-override: 70.16%;
+  descent-override: 25.6%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono fallback';
+  src: local('Courier New');
+  size-adjust: 99.98%;
+  ascent-override: 102.02%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+
+/**
+ * The paper stock, in two inks.
+ *
+ * The division of labour is the palette, not a note about it: coral is reserved for data — the heat
+ * steps, the agent, the trail, the versal, the reward curve — and blue for structure — rings,
+ * captions, eyebrows, rules, crop marks, the folio and the colophon. Coral therefore appears only
+ * where there is information, which is what stops it reading as decoration and makes it a signal.
+ * Coral used for structure breaks the rule and should be reverted rather than argued with.
+ *
+ * Declared outside `@theme` as well as inside it because the canvas components read these through
+ * `palette.ts`, which `palette.test.ts` parses this block to verify.
  */
 :root {
-  --paper: #fbf7ef;
+  --paper: #faf6ee;
   --paper-sunk: #f4efe3;
   --ink: #1a1a18;
   --ink-soft: #6b675e;
-  /* Darkened from the brief's #a39c8c, which measured 2.56:1 on paper and 2.38:1 on the sunk
-     stock against AA's 4.5:1 — and every eyebrow, caption, axis label and figure number on the
-     site is set in it. Three AA-passing ink tiers do not exist on this paper: the ceiling for
-     4.5:1 sits just above --ink-soft, so the faint tier is now separated from the secondary one by
-     size and face rather than by value, which the type scale was already doing. */
-  --ink-faint: #716c5d;
+  --second-ink: #2a3c5a;
   --rule: #ded7c8;
-  --accent: #d85a30;
+  --accent: #d66535;
   --accent-deep: #4a1b0c;
 
-  /* Gridworld value function only. Five discrete steps, each with the text colour that holds AA
-     against it. Never interpolated — the stepping is a print-plate reference, and a continuous ramp
-     turns the map to mush. */
-  --heat-0: #fbf7ef;
-  --heat-0-text: #6b675e;
-  --heat-1: #faece7;
-  --heat-1-text: #993c1d;
-  --heat-2: #f5c4b3;
-  --heat-2-text: #712b13;
-  --heat-3: #f0997b;
-  --heat-3-text: #4a1b0c;
-  /* Step 4's text is ink rather than the warm brown the other hot step uses. Measured, not chosen:
-     #4a1b0c on #d85a30 is 3.73:1, and the tile texts are 11px, so AA wants 4.5:1. Ink lands on
-     exactly 4.50:1. It matters more than it looks — hovering a chapter makes that chapter's own
-     tile the source, so its slug is set on step 4 every time a reader points at it. */
-  --heat-4: #d85a30;
+  /**
+   * Five discrete steps, perceptually even in OKLCH. Never interpolated: the stepping is a print
+   * reference, and a continuous ramp turns a value field to mush.
+   *
+   * Blue on steps 0-2, ink on steps 3-4, and the boundary is measured rather than chosen — blue
+   * lands on 4.24 at step 3 and 3.05 at step 4, so it fails AA exactly where the fill gets dense.
+   * Contrasts, in order: 10.29, 7.92, 5.90, 6.71, 4.79.
+   */
+  --heat-0: #faf6ee;
+  --heat-0-text: #2a3c5a;
+  --heat-1: #f6d3be;
+  --heat-1-text: #2a3c5a;
+  --heat-2: #eeaf90;
+  --heat-2-text: #2a3c5a;
+  --heat-3: #e38a64;
+  --heat-3-text: #1a1a18;
+  --heat-4: #d66535;
   --heat-4-text: #1a1a18;
 
   --wall: #ede6d8;
@@ -79,7 +118,7 @@
   --color-paper-sunk: var(--paper-sunk);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
-  --color-ink-faint: var(--ink-faint);
+  --color-second-ink: var(--second-ink);
   --color-rule: var(--rule);
   --color-accent: var(--accent);
   --color-accent-deep: var(--accent-deep);
@@ -87,10 +126,10 @@
   /* Three roles, strictly assigned: serif carries the voice, sans the body, mono anything a machine
      computed. Mapped onto Tailwind's own family names so the 142 existing `font-mono` sites — which
      are already almost entirely computed values — keep working unchanged. */
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica,
+  --font-sans: 'Inter', 'Inter fallback', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica,
     Arial, sans-serif;
-  --font-serif: 'Newsreader', ui-serif, Georgia, 'Times New Roman', serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-serif: 'Newsreader', 'Newsreader fallback', ui-serif, Georgia, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono', 'JetBrains Mono fallback', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Radii: 4px tiles, 8px panels, 12px page-level cards. Nothing else. Remapping the scale here puts
      every existing `rounded-*` on it without touching a component. */
@@ -124,7 +163,7 @@
    *    semantically, not numerically — 200/300 for bright text, 400 for secondary, 500/600 for
    *    metadata — so the mapping follows the meaning: low numbers are the darkest ink. Do not reason
    *    about these numerically. Each later phase replaces the classes it touches with `text-ink`,
-   *    `text-ink-soft` or `text-ink-faint` and this block shrinks accordingly.
+   *    `text-ink-soft` or `text-second-ink` and this block shrinks accordingly.
    *
    * 2. `dark-900` had to pick a side. Twenty-five `text-dark-900` sites are text sitting on an accent
    *    fill; eight were page or panel backgrounds. It maps to `--accent-deep` for the majority, and
@@ -138,8 +177,8 @@
   --color-slate-200: var(--ink);
   --color-slate-300: var(--ink);
   --color-slate-400: var(--ink-soft);
-  --color-slate-500: var(--ink-faint);
-  --color-slate-600: var(--ink-faint);
+  --color-slate-500: var(--ink-soft);
+  --color-slate-600: var(--ink-soft);
 
   --color-dark-900: var(--accent-deep);
   --color-dark-800: var(--paper-sunk);
@@ -161,9 +200,15 @@
 
 :root {
   font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  /* No -webkit-font-smoothing: antialiased. It thins the stems, and a high-contrast serif on a
+     cream ground is exactly where that shows. */
   scroll-behavior: smooth;
+
+  /* Tabular everywhere a number appears. Forty proportional digits re-tinting at once makes the
+     whole grid shimmer as the pointer crosses it. */
+  font-variant-numeric: tabular-nums lining-nums;
+  font-variant-ligatures: common-ligatures;
+  font-optical-sizing: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -188,6 +233,38 @@ body {
   overflow-x: hidden;
 }
 
+/**
+ * The paper grain.
+ *
+ * One baked tile, 180×180, one bit deep, 4.3 KB — see `scripts/grain.mjs` for why those numbers.
+ * Fixed rather than scrolling, so the page moves across the surface instead of dragging it, and
+ * above everything rather than behind it: the whole point is that the page and the grid share one
+ * sheet, which they cannot do if panels and tiles sit on top of the texture.
+ *
+ * 7% is not a preference. Under 5% it is invisible and under 12% it is dirt.
+ *
+ * This and the agent's trail are the only two blended elements in the codebase, and the only two
+ * `palette.test.ts` allows.
+ */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background-image: url('./assets/grain.png');
+  background-repeat: repeat;
+  opacity: 0.07;
+  mix-blend-mode: multiply;
+}
+
+/* A forced-colours palette has no paper to grain, and a screen of noise over it is just noise. */
+@media (forced-colors: active) {
+  body::after {
+    display: none;
+  }
+}
+
 @layer base {
   /**
    * Chrome's default `outline: auto` derives its colour from the element's text colour, which used
@@ -208,18 +285,21 @@ body {
 }
 
 /**
- * The type scale. Nine steps, each pinning family, size, leading, tracking and colour together so a
- * role cannot be half-applied. Desktop values; the media query below takes them down ~15% under
- * 640px.
+ * The type scale, on a 4px baseline unit.
  *
- * In `components` so Tailwind utilities still override them, which is what lets a later phase reach
- * for `.t-body` and then adjust one property inline without fighting specificity.
+ * Every line-height here is a whole multiple of 4, so a figure or a rule dropped into prose leaves
+ * the following text where it was. Ratios cannot do that — 16px at 1.7 is 27.2px, and forty of those
+ * put the bottom of the page 32px off the grid.
+ *
+ * In `components` so Tailwind utilities still override them, which is what lets a caller reach for
+ * `.t-body` and adjust one property inline without fighting specificity.
  */
 @layer components {
   .t-hero {
     font-family: var(--font-serif);
-    font-size: 52px;
-    line-height: 1.08;
+    font-size: clamp(38px, 7vw, 60px);
+    line-height: 64px;
+    /* Tracking follows the size: -0.015em is right at 60px and airless at 38px. */
     letter-spacing: -0.015em;
     font-weight: 400;
     color: var(--ink);
@@ -228,7 +308,7 @@ body {
   .t-h2 {
     font-family: var(--font-serif);
     font-size: 30px;
-    line-height: 1.15;
+    line-height: 36px;
     letter-spacing: -0.01em;
     font-weight: 400;
     color: var(--ink);
@@ -237,7 +317,7 @@ body {
   .t-h3 {
     font-family: var(--font-serif);
     font-size: 21px;
-    line-height: 1.25;
+    line-height: 28px;
     font-weight: 400;
     color: var(--ink);
   }
@@ -245,7 +325,7 @@ body {
   .t-deck {
     font-family: var(--font-sans);
     font-size: 17px;
-    line-height: 1.6;
+    line-height: 28px;
     font-weight: 400;
     color: var(--ink-soft);
   }
@@ -253,7 +333,7 @@ body {
   .t-body {
     font-family: var(--font-sans);
     font-size: 16px;
-    line-height: 1.7;
+    line-height: 28px;
     font-weight: 400;
     color: var(--ink);
   }
@@ -261,20 +341,26 @@ body {
   .t-label {
     font-family: var(--font-sans);
     font-size: 13px;
-    line-height: 1.4;
+    line-height: 20px;
     font-weight: 500;
     color: var(--ink);
   }
 
-  /* Lowercase is the rule, not a suggestion — enforced here so a caller cannot forget. */
+  /**
+   * The only capitalised text on the site. Capitals at 11px need the tracking to stay readable, and
+   * the tracking is what makes them read as a label rather than as shouting.
+   *
+   * `text-transform` rewrites the accessible name in Chrome, so this must not go on anything whose
+   * name is asserted or announced — the header nav is mono without it, for exactly that reason.
+   */
   .t-eyebrow {
     font-family: var(--font-mono);
     font-size: 11px;
-    line-height: 1.3;
-    letter-spacing: 0.04em;
+    line-height: 16px;
+    letter-spacing: 0.29em;
     font-weight: 400;
-    text-transform: lowercase;
-    color: var(--ink-faint);
+    text-transform: uppercase;
+    color: var(--second-ink);
   }
 
   /* The tile's two texts. Neither pins a colour: on the gridworld both inherit the heat step's
@@ -282,44 +368,56 @@ body {
   .t-tile-label {
     font-family: var(--font-sans);
     font-size: 11px;
-    line-height: 1.2;
+    line-height: 16px;
     font-weight: 500;
   }
 
   .t-tile-value {
     font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 1;
+    font-size: 10.5px;
+    line-height: 12px;
     font-weight: 400;
   }
 
   .t-caption {
     font-family: var(--font-mono);
     font-size: 11px;
-    line-height: 1.4;
+    line-height: 16px;
     font-weight: 400;
-    color: var(--ink-faint);
+    color: var(--second-ink);
+  }
+
+  @media (max-width: 899px) {
+    .t-hero {
+      line-height: 52px;
+      letter-spacing: -0.01em;
+    }
   }
 
   @media (max-width: 639px) {
     .t-hero {
-      font-size: 44px;
+      line-height: 40px;
+      letter-spacing: -0.005em;
     }
 
     .t-h2 {
       font-size: 26px;
+      line-height: 32px;
     }
 
     .t-h3 {
       font-size: 18px;
+      line-height: 24px;
     }
 
     .t-deck {
       font-size: 15px;
+      line-height: 24px;
     }
 
     .t-body {
       font-size: 15px;
+      line-height: 24px;
     }
   }
 }

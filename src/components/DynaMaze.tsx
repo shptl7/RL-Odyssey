@@ -26,7 +26,7 @@ import {
   withClip,
 } from '../utils/chart';
 import { drawMaze } from '../utils/mazeCanvas';
-import { ACCENT_DEEP, FONT_BODY, INK, INK_FAINT, INK_SOFT, withAlpha } from '../utils/palette';
+import { ACCENT_DEEP, FONT_BODY, INK, SECOND_INK, INK_SOFT, withAlpha } from '../utils/palette';
 
 const OPTIMAL = shortestPathLength(DYNA_MAZE);
 const CHART_EPISODES = 50;
@@ -178,7 +178,7 @@ export default function DynaMaze() {
 
     if (!curves) {
       ctx.font = FONT_BODY(12);
-      ctx.fillStyle = INK_FAINT;
+      ctx.fillStyle = SECOND_INK;
       ctx.textAlign = 'center';
       ctx.fillText(
         isComputingCurves

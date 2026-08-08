@@ -1,5 +1,5 @@
 import type { CanvasSize } from '../hooks/useCanvas';
-import { ACCENT, FONT_DATA, FONT_VOICE, INK, INK_FAINT, PAPER, RULE, withAlpha } from './palette';
+import { ACCENT, FONT_DATA, FONT_VOICE, INK, SECOND_INK, PAPER, RULE, withAlpha } from './palette';
 
 export interface Padding {
   top: number;
@@ -107,7 +107,7 @@ export function drawHorizontalGrid(
 
     if (labels) {
       ctx.font = FONT_DATA(9);
-      ctx.fillStyle = INK_FAINT;
+      ctx.fillStyle = SECOND_INK;
       ctx.textAlign = 'right';
       ctx.fillText(format(plot.maxY - (i / lines) * range), plot.left - 8, y + 3);
     }
@@ -122,7 +122,7 @@ export function drawXTicks(
   bottomOffset = 15
 ) {
   ctx.font = FONT_DATA(9);
-  ctx.fillStyle = INK_FAINT;
+  ctx.fillStyle = SECOND_INK;
   ctx.textAlign = 'center';
   for (let i = 0; i <= ticks; i++) {
     ctx.fillText(
@@ -175,7 +175,7 @@ export function drawReferenceLine(
   // and the audit found nine of them. The line
   // is faded so it sits behind the data; the label stays solid, because 9px type at half opacity is
   // unreadable.
-  const { color = INK_FAINT, label } = options;
+  const { color = SECOND_INK, label } = options;
   const y = plot.y(value);
 
   ctx.setLineDash([4, 4]);
@@ -221,7 +221,7 @@ export function drawAxisTitles(
 ) {
   // Axis labels are machine-side, so mono rather than the body face.
   ctx.font = FONT_DATA(10);
-  ctx.fillStyle = INK_FAINT;
+  ctx.fillStyle = SECOND_INK;
   ctx.textAlign = 'center';
   ctx.fillText(xLabel, size.width / 2, size.height - 8);
 

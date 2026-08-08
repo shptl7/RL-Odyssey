@@ -11,7 +11,7 @@ import {
 import { useCanvas } from '../hooks/useCanvas';
 import { useDeferredCompute } from '../hooks/useDeferredCompute';
 import { drawAxisTitles, drawBackground, drawHorizontalGrid, drawSeries, drawTitle, drawXTicks, makePlot, withClip } from '../utils/chart';
-import { FONT_BODY, INK_FAINT, series } from '../utils/palette';
+import { FONT_BODY, SECOND_INK, series } from '../utils/palette';
 
 /**
  * Baird's counterexample — Sutton & Barto ch. 11, Figure 11.2. Three independent legs, each
@@ -137,7 +137,7 @@ export default function BairdCounterexample() {
 
     if (!logSeries || !result) {
       ctx.font = FONT_BODY(12);
-      ctx.fillStyle = INK_FAINT;
+      ctx.fillStyle = SECOND_INK;
       ctx.textAlign = 'center';
       ctx.fillText(
         isComputing ? 'Computing…' : 'Press "Run Baird’s counterexample" below',

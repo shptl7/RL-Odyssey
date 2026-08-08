@@ -10,7 +10,7 @@ import {
   drawXTicks,
   makePlot,
 } from '../utils/chart';
-import { ACCENT, ACCENT_DEEP, FONT_BODY, HEAT, INK, INK_FAINT } from '../utils/palette';
+import { ACCENT, ACCENT_DEEP, FONT_BODY, HEAT, INK, SECOND_INK } from '../utils/palette';
 
 const ARMS_COUNT = 5;
 const MAX_STEPS = 2000;
@@ -261,7 +261,7 @@ export default function ExplorationShowdown() {
     drawTitle(ctx, 'Cumulative Regret  R(t) = t·μ* − Σ μ(aᵢ)   (lower is better)', plot.left, 22);
 
     ctx.font = FONT_BODY(10);
-    ctx.fillStyle = INK_FAINT;
+    ctx.fillStyle = SECOND_INK;
     ctx.textAlign = 'center';
     ctx.fillText('Time Steps', size.width / 2, size.height - 8);
   });
@@ -433,7 +433,7 @@ export default function ExplorationShowdown() {
                         key={armIdx}
                         style={{
                           width: `${pct}%`,
-                          backgroundColor: isOptimal ? INK : INK_FAINT,
+                          backgroundColor: isOptimal ? INK : SECOND_INK,
                           opacity: 0.7 + (pct / 100) * 0.3,
                         }}
                         title={`Arm ${armIdx + 1}: ${count} pulls (${pct.toFixed(0)}%)`}

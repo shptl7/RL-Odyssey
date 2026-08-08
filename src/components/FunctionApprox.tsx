@@ -15,7 +15,7 @@ import {
   type BasisType,
   type Sample,
 } from '../rl/approx';
-import { ACCENT_DEEP, FONT_BODY, FONT_DATA, HEAT, INK, INK_FAINT, INK_SOFT, PAPER, PAPER_SUNK, withAlpha } from '../utils/palette';
+import { ACCENT_DEEP, FONT_BODY, FONT_DATA, HEAT, INK, SECOND_INK, INK_SOFT, PAPER, PAPER_SUNK, withAlpha } from '../utils/palette';
 
 const RECENT_SAMPLES = 50;
 const MSE_WINDOW = 20;
@@ -121,7 +121,7 @@ export default function FunctionApprox() {
     }
 
     ctx.font = FONT_DATA(10);
-    ctx.fillStyle = INK_FAINT;
+    ctx.fillStyle = SECOND_INK;
     ctx.fillText('1', 10, pad + 5);
     ctx.fillText('0', 10, pad + plotH / 2 + 3);
     ctx.fillText('-1', 5, pad + plotH - 2);
