@@ -9,6 +9,7 @@ import {
   createChainState,
   type TraceMethod,
 } from '../rl/traces';
+import { ACCENT_DEEP, FONT_BODY, FONT_DATA, INK, INK_FAINT, INK_SOFT, PAPER, PAPER_SUNK, RULE, withAlpha } from '../utils/palette';
 // Visualize eligibility traces and n-step TD
 
 export default function EligibilityTraces() {
@@ -31,7 +32,7 @@ export default function EligibilityTraces() {
 
   // Draw visualization
   const canvasRef = useCanvas((ctx, { width: w, height: h }) => {
-    ctx.fillStyle = '#0d0d15';
+    ctx.fillStyle = PAPER;
     ctx.beginPath();
     ctx.roundRect(0, 0, w, h, 12);
     ctx.fill();
@@ -52,10 +53,7 @@ export default function EligibilityTraces() {
       // Eligibility glow
       if (eligibility > 0.01) {
         const glowRadius = 30 + eligibility * 20;
-        const gradient = ctx.createRadialGradient(x, stateY, 20, x, stateY, glowRadius);
-        gradient.addColorStop(0, `rgba(251, 191, 36, ${eligibility * 0.5})`);
-        gradient.addColorStop(1, 'rgba(251, 191, 36, 0)');
-        ctx.fillStyle = gradient;
+        ctx.fillStyle = withAlpha(ACCENT_DEEP, eligibility * 0.5);
         ctx.beginPath();
         ctx.arc(x, stateY, glowRadius, 0, Math.PI * 2);
         ctx.fill();
@@ -64,41 +62,41 @@ export default function EligibilityTraces() {
       // State circle
       ctx.beginPath();
       ctx.arc(x, stateY, radius, 0, Math.PI * 2);
-      ctx.fillStyle = isTerminal ? '#1a3a2a' : '#1a1a2e';
+      ctx.fillStyle = isTerminal ? PAPER_SUNK : PAPER_SUNK;
       ctx.fill();
-      ctx.strokeStyle = isAgent ? '#fbbf24' : isTerminal ? '#34d399' : '#3b82f6';
+      ctx.strokeStyle = isAgent ? ACCENT_DEEP : isTerminal ? INK : RULE;
       ctx.lineWidth = isAgent ? 3 : 2;
       ctx.stroke();
 
       // Agent
       if (isAgent) {
         ctx.font = '20px sans-serif';
-        ctx.fillStyle = '#fff';
+        ctx.fillStyle = INK;
         ctx.textAlign = 'center';
         ctx.fillText('🤖', x, stateY + 7);
       } else {
         // State label
-        ctx.font = 'bold 12px Inter';
-        ctx.fillStyle = '#fff';
+        ctx.font = FONT_BODY(12, 500);
+        ctx.fillStyle = INK;
         ctx.textAlign = 'center';
         ctx.fillText(`S${i}`, x, stateY + 4);
       }
 
       // Value
-      ctx.font = '10px JetBrains Mono';
-      ctx.fillStyle = state.values[i] >= 0 ? '#34d399' : '#fb7185';
+      ctx.font = FONT_DATA(10);
+      ctx.fillStyle = state.values[i] >= 0 ? INK : INK_SOFT;
       ctx.fillText(`v=${state.values[i].toFixed(2)}`, x, stateY + 50);
 
       // Eligibility bar
       const barHeight = eligibility * 40;
-      ctx.fillStyle = '#fbbf24';
+      ctx.fillStyle = ACCENT_DEEP;
       ctx.fillRect(x - 8, stateY - 45 - barHeight, 16, barHeight);
-      ctx.strokeStyle = '#fbbf2440';
+      ctx.strokeStyle = withAlpha(ACCENT_DEEP, 0.25);
       ctx.strokeRect(x - 8, stateY - 85, 16, 40);
 
       if (eligibility > 0.01) {
-        ctx.font = '8px JetBrains Mono';
-        ctx.fillStyle = '#fbbf24';
+        ctx.font = FONT_DATA(8);
+        ctx.fillStyle = ACCENT_DEEP;
         ctx.fillText(`e=${eligibility.toFixed(2)}`, x, stateY - 90);
       }
 
@@ -108,7 +106,7 @@ export default function EligibilityTraces() {
         ctx.beginPath();
         ctx.moveTo(x + radius + 5, stateY);
         ctx.lineTo(nextX - radius - 5, stateY);
-        ctx.strokeStyle = '#3b82f650';
+        ctx.strokeStyle = withAlpha(RULE, 0.31);
         ctx.lineWidth = 2;
         ctx.stroke();
 
@@ -117,7 +115,7 @@ export default function EligibilityTraces() {
         ctx.moveTo(nextX - radius - 10, stateY - 5);
         ctx.lineTo(nextX - radius - 5, stateY);
         ctx.lineTo(nextX - radius - 10, stateY + 5);
-        ctx.strokeStyle = '#3b82f650';
+        ctx.strokeStyle = withAlpha(RULE, 0.31);
         ctx.stroke();
       }
 
@@ -125,15 +123,15 @@ export default function EligibilityTraces() {
       if (isTerminal) {
         ctx.font = '14px sans-serif';
         ctx.fillText('⭐', x, stateY - 35);
-        ctx.font = '9px JetBrains Mono';
-        ctx.fillStyle = '#34d399';
+        ctx.font = FONT_DATA(9);
+        ctx.fillStyle = INK;
         ctx.fillText('r=+10', x, stateY + 65);
       }
     }
 
     // Title
-    ctx.font = '11px Inter';
-    ctx.fillStyle = '#64748b';
+    ctx.font = FONT_BODY(11);
+    ctx.fillStyle = INK_FAINT;
     ctx.textAlign = 'left';
     ctx.fillText('Eligibility Traces (height = trace value)', 20, 20);
   });
@@ -219,7 +217,7 @@ export default function EligibilityTraces() {
       <div className="flex items-center gap-4">
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-amber to-accent-orange text-dark-900 hover:scale-105 transition-transform"
+          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>

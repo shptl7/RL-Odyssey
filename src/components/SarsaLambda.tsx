@@ -16,6 +16,7 @@ import {
   runningAverage,
   withClip,
 } from '../utils/chart';
+import { ACCENT_DEEP, FONT_BODY, INK, INK_FAINT, INK_SOFT } from '../utils/palette';
 
 const SMOOTHING = 10;
 /**
@@ -44,9 +45,9 @@ const CHART_RUNS = 5;
 const STABLE_ALPHA = 0.1;
 
 const LAMBDAS = [
-  { lambda: 0, color: '#fb7185', label: 'λ = 0 (one-step SARSA)' },
-  { lambda: 0.5, color: '#fbbf24', label: 'λ = 0.5' },
-  { lambda: 0.9, color: '#34d399', label: 'λ = 0.9' },
+  { lambda: 0, color: INK_SOFT, label: 'λ = 0 (one-step SARSA)' },
+  { lambda: 0.5, color: ACCENT_DEEP, label: 'λ = 0.5' },
+  { lambda: 0.9, color: INK, label: 'λ = 0.9' },
 ] as const;
 
 interface Curve {
@@ -97,8 +98,8 @@ export default function SarsaLambda() {
     drawBackground(ctx, size);
 
     if (!curves || !range) {
-      ctx.font = '12px Inter, sans-serif';
-      ctx.fillStyle = '#64748b';
+      ctx.font = FONT_BODY(12);
+      ctx.fillStyle = INK_FAINT;
       ctx.textAlign = 'center';
       ctx.fillText(
         isComputing ? 'Computing learning curves…' : 'Press "Compute learning curves" below',
@@ -120,8 +121,8 @@ export default function SarsaLambda() {
     });
 
     if (range.clipped) {
-      ctx.font = '9px Inter, sans-serif';
-      ctx.fillStyle = '#64748b';
+      ctx.font = FONT_BODY(9);
+      ctx.fillStyle = INK_FAINT;
       ctx.textAlign = 'left';
       ctx.fillText('↓ first episodes run off-scale', plot.left + 4, plot.top + plot.height - 6);
     }

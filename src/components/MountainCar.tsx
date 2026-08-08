@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import HoldButton from './HoldButton';
 import { useRunLoop } from '../hooks/useRunLoop';
 import { useCanvas } from '../hooks/useCanvas';
+import { FONT_BODY, FONT_DATA, HEAT, INK, INK_FAINT, INK_SOFT, PAPER, PAPER_SUNK, RULE } from '../utils/palette';
 // Mountain Car physics
 const MIN_POS = -1.2;
 const MAX_POS = 0.6;
@@ -150,7 +151,7 @@ export default function MountainCar() {
   // Render
   const canvasRef = useCanvas((ctx, { width: w, height: h }) => {
     // Background
-    ctx.fillStyle = '#0d0d15';
+    ctx.fillStyle = PAPER;
     ctx.beginPath();
     ctx.roundRect(0, 0, w, h, 12);
     ctx.fill();
@@ -174,10 +175,7 @@ export default function MountainCar() {
     ctx.lineTo(0, h);
     ctx.closePath();
     
-    const gradient = ctx.createLinearGradient(0, baseY - yScale, 0, baseY);
-    gradient.addColorStop(0, '#2e2e52');
-    gradient.addColorStop(1, '#1a1a2e');
-    ctx.fillStyle = gradient;
+    ctx.fillStyle = RULE;
     ctx.fill();
     
     ctx.beginPath();
@@ -187,7 +185,7 @@ export default function MountainCar() {
       if (x === MIN_POS) ctx.moveTo(sx, sy);
       else ctx.lineTo(sx, sy);
     }
-    ctx.strokeStyle = '#4a4a7a';
+    ctx.strokeStyle = RULE;
     ctx.lineWidth = 2;
     ctx.stroke();
 
@@ -197,7 +195,7 @@ export default function MountainCar() {
     ctx.beginPath();
     ctx.moveTo(goalX, goalY);
     ctx.lineTo(goalX, goalY - 30);
-    ctx.strokeStyle = '#34d399';
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
     ctx.stroke();
     
@@ -205,7 +203,7 @@ export default function MountainCar() {
     ctx.moveTo(goalX, goalY - 30);
     ctx.lineTo(goalX + 15, goalY - 25);
     ctx.lineTo(goalX, goalY - 20);
-    ctx.fillStyle = '#34d399';
+    ctx.fillStyle = INK;
     ctx.fill();
 
     // Car
@@ -218,13 +216,13 @@ export default function MountainCar() {
     ctx.rotate(-carAngle);
     
     // Car body
-    ctx.fillStyle = solved ? '#34d399' : '#f472b6';
+    ctx.fillStyle = solved ? INK : HEAT[3];
     ctx.beginPath();
     ctx.roundRect(-15, -12, 30, 12, 3);
     ctx.fill();
     
     // Wheels
-    ctx.fillStyle = '#1a1a2e';
+    ctx.fillStyle = PAPER_SUNK;
     ctx.beginPath();
     ctx.arc(-8, 0, 5, 0, Math.PI * 2);
     ctx.arc(8, 0, 5, 0, Math.PI * 2);
@@ -234,32 +232,32 @@ export default function MountainCar() {
 
     // Velocity indicator
     const velBarWidth = state.velocity * 1000;
-    ctx.fillStyle = state.velocity > 0 ? '#34d399' : '#fb7185';
+    ctx.fillStyle = state.velocity > 0 ? INK : INK_SOFT;
     ctx.fillRect(w / 2, h - 30, velBarWidth, 8);
-    ctx.strokeStyle = '#2e2e52';
+    ctx.strokeStyle = RULE;
     ctx.strokeRect(w / 2 - 50, h - 30, 100, 8);
 
     // Title and stats
-    ctx.font = 'bold 12px Inter';
-    ctx.fillStyle = '#fff';
+    ctx.font = FONT_BODY(12, 500);
+    ctx.fillStyle = INK;
     ctx.textAlign = 'left';
     ctx.fillText('MountainCar-v0', 15, 25);
     
-    ctx.font = '10px JetBrains Mono, monospace';
-    ctx.fillStyle = '#64748b';
+    ctx.font = FONT_DATA(10);
+    ctx.fillStyle = INK_FAINT;
     ctx.textAlign = 'right';
     ctx.fillText(`Step: ${stepCount}/${MAX_EPISODE_STEPS}`, w - 15, 20);
     ctx.fillText(`Return: ${totalReward}`, w - 15, 35);
     ctx.fillText(`Episode: ${episode}`, w - 15, 50);
     if (bestSteps !== null) {
-      ctx.fillStyle = '#34d399';
+      ctx.fillStyle = INK;
       ctx.fillText(`Best: ${bestSteps}`, w - 15, 65);
     }
 
     // Solved message
     if (solved) {
-      ctx.font = 'bold 24px Inter';
-      ctx.fillStyle = '#34d399';
+      ctx.font = FONT_BODY(24, 500);
+      ctx.fillStyle = INK;
       ctx.textAlign = 'center';
       ctx.fillText('🎉 GOAL!', w / 2, h / 2);
     }
@@ -296,7 +294,7 @@ export default function MountainCar() {
         </div>
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-pink to-accent-purple text-dark-900 hover:scale-105 transition-transform"
+          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>

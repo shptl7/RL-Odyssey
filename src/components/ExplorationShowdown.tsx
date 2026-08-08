@@ -10,6 +10,7 @@ import {
   drawXTicks,
   makePlot,
 } from '../utils/chart';
+import { ACCENT, ACCENT_DEEP, FONT_BODY, HEAT, INK, INK_FAINT } from '../utils/palette';
 
 const ARMS_COUNT = 5;
 const MAX_STEPS = 2000;
@@ -79,7 +80,7 @@ const STRATEGIES: Strategy[] = [
   {
     id: 'eps',
     name: () => `ε-Greedy (ε=${EPSILON})`,
-    color: '#00d4ff',
+    color: ACCENT,
     note: () =>
       'Sample averages from Q₁=0. Explores at a fixed rate forever, so it keeps paying for exploration even once the best arm is obvious.',
     init: () => baseState(0),
@@ -93,7 +94,7 @@ const STRATEGIES: Strategy[] = [
   {
     id: 'ucb',
     name: p => `UCB (c=${p.ucbC.toFixed(2)})`,
-    color: '#a855f7',
+    color: HEAT[3],
     note: p =>
       `Q(a) + c·√(ln t / N(a)). The bonus shrinks as an arm is sampled, so suboptimal arms are pulled only logarithmically often. c=√2≈1.41 is textbook UCB1 for rewards in [0,1]; at c=${p.ucbC.toFixed(
         2
@@ -111,7 +112,7 @@ const STRATEGIES: Strategy[] = [
   {
     id: 'thompson',
     name: () => 'Thompson Sampling',
-    color: '#34d399',
+    color: INK,
     note: () =>
       'Keeps a Beta(1+wins, 1+losses) posterior per arm and pulls the argmax of one sample from each — it explores in proportion to the probability an arm is best, with nothing to tune.',
     init: () => baseState(0),
@@ -124,7 +125,7 @@ const STRATEGIES: Strategy[] = [
   {
     id: 'optimistic',
     name: () => `Optimistic Greedy (Q₁=${OPTIMISTIC_Q0})`,
-    color: '#fbbf24',
+    color: ACCENT_DEEP,
     note: () =>
       `Purely greedy (ε=0) but every arm starts at Q₁=${OPTIMISTIC_Q0}, far above any achievable reward. Disappointment alone drives the early exploration. It needs a constant step size α=${OPTIMISTIC_ALPHA}: with a sample average the very first pull would overwrite Q₁ and the optimism would vanish.`,
     init: () => baseState(OPTIMISTIC_Q0),
@@ -259,8 +260,8 @@ export default function ExplorationShowdown() {
 
     drawTitle(ctx, 'Cumulative Regret  R(t) = t·μ* − Σ μ(aᵢ)   (lower is better)', plot.left, 22);
 
-    ctx.font = '10px Inter, sans-serif';
-    ctx.fillStyle = '#64748b';
+    ctx.font = FONT_BODY(10);
+    ctx.fillStyle = INK_FAINT;
     ctx.textAlign = 'center';
     ctx.fillText('Time Steps', size.width / 2, size.height - 8);
   });
@@ -277,7 +278,7 @@ export default function ExplorationShowdown() {
         <button
           onClick={() => setIsRunning(r => !r)}
           disabled={step >= MAX_STEPS}
-          className="px-5 py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-cyan to-accent-purple text-dark-900 hover:scale-105 transition-transform cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="px-5 py-2.5 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {isRunning ? '⏸ Pause Race' : '▶ Run Exploration Race'}
         </button>
@@ -353,7 +354,7 @@ export default function ExplorationShowdown() {
               <div
                 key={arm.id}
                 className={`bg-dark-800 rounded-xl p-3 text-center border transition-all ${
-                  isBest ? 'border-accent-teal shadow-[0_0_15px_rgba(52,211,153,0.2)]' : 'border-white/5'
+                  isBest ? 'border-accent' : 'border-white/5'
                 }`}
               >
                 <div className="text-xs font-mono text-slate-400">Arm #{arm.id + 1}</div>
@@ -432,7 +433,7 @@ export default function ExplorationShowdown() {
                         key={armIdx}
                         style={{
                           width: `${pct}%`,
-                          backgroundColor: isOptimal ? '#34d399' : '#64748b',
+                          backgroundColor: isOptimal ? INK : INK_FAINT,
                           opacity: 0.7 + (pct / 100) * 0.3,
                         }}
                         title={`Arm ${armIdx + 1}: ${count} pulls (${pct.toFixed(0)}%)`}

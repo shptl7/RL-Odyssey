@@ -10,6 +10,7 @@ import {
   stepCartPole as step,
   type CartPoleState,
 } from '../rl/cartpole';
+import { ACCENT_DEEP, FONT_BODY, FONT_DATA, INK, INK_FAINT, INK_SOFT, PAPER, PAPER_SUNK, RULE, withAlpha } from '../utils/palette';
 
 /**
  * Bang-bang controller: push the cart *under* the pole. If the pole leans right (θ > 0) the
@@ -84,7 +85,7 @@ export default function CartPole() {
   // Render
   const canvasRef = useCanvas((ctx, { width: w, height: h }) => {
     // Background
-    ctx.fillStyle = '#0d0d15';
+    ctx.fillStyle = PAPER;
     ctx.beginPath();
     ctx.roundRect(0, 0, w, h, 12);
     ctx.fill();
@@ -94,7 +95,7 @@ export default function CartPole() {
     const centerX = w / 2;
 
     // Ground
-    ctx.strokeStyle = '#2e2e52';
+    ctx.strokeStyle = RULE;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(0, groundY);
@@ -102,7 +103,7 @@ export default function CartPole() {
     ctx.stroke();
 
     // Boundary markers
-    ctx.strokeStyle = '#fb718560';
+    ctx.strokeStyle = withAlpha(INK_SOFT, 0.38);
     ctx.setLineDash([5, 5]);
     const leftBound = centerX - X_THRESHOLD * scale;
     const rightBound = centerX + X_THRESHOLD * scale;
@@ -119,13 +120,13 @@ export default function CartPole() {
     const cartWidth = 50;
     const cartHeight = 25;
     
-    ctx.fillStyle = '#3b82f6';
+    ctx.fillStyle = RULE;
     ctx.beginPath();
     ctx.roundRect(cartX - cartWidth / 2, groundY - cartHeight, cartWidth, cartHeight, 4);
     ctx.fill();
 
     // Wheels
-    ctx.fillStyle = '#1e3a5f';
+    ctx.fillStyle = PAPER_SUNK;
     ctx.beginPath();
     ctx.arc(cartX - 15, groundY, 6, 0, Math.PI * 2);
     ctx.arc(cartX + 15, groundY, 6, 0, Math.PI * 2);
@@ -138,7 +139,7 @@ export default function CartPole() {
     
     // Pole glow based on angle
     const angleRatio = Math.abs(state.theta) / THETA_THRESHOLD;
-    const poleColor = angleRatio > 0.8 ? '#fb7185' : angleRatio > 0.5 ? '#fbbf24' : '#34d399';
+    const poleColor = angleRatio > 0.8 ? INK_SOFT : angleRatio > 0.5 ? ACCENT_DEEP : INK;
     
     ctx.beginPath();
     ctx.moveTo(cartX, groundY - cartHeight);
@@ -155,23 +156,23 @@ export default function CartPole() {
     ctx.fill();
 
     // Angle indicator
-    ctx.font = '10px JetBrains Mono';
+    ctx.font = FONT_DATA(10);
     ctx.fillStyle = poleColor;
     ctx.textAlign = 'center';
     ctx.fillText(`${(state.theta * 180 / Math.PI).toFixed(1)}°`, cartX, groundY + 25);
 
     // Title and stats
-    ctx.font = 'bold 12px Inter';
-    ctx.fillStyle = '#fff';
+    ctx.font = FONT_BODY(12, 500);
+    ctx.fillStyle = INK;
     ctx.textAlign = 'left';
     ctx.fillText('CartPole-v1', 15, 25);
     
-    ctx.font = '10px JetBrains Mono';
-    ctx.fillStyle = '#64748b';
+    ctx.font = FONT_DATA(10);
+    ctx.fillStyle = INK_FAINT;
     ctx.textAlign = 'right';
     ctx.fillText(`Step: ${stepCount}`, w - 15, 20);
     ctx.fillText(`Episode: ${episode}`, w - 15, 35);
-    ctx.fillStyle = '#34d399';
+    ctx.fillStyle = INK;
     ctx.fillText(`Best: ${highScore}`, w - 15, 50);
   });
 
@@ -202,7 +203,7 @@ export default function CartPole() {
         </div>
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-blue to-accent-cyan text-dark-900 hover:scale-105 transition-transform"
+          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
@@ -272,7 +273,7 @@ export default function CartPole() {
                 className="flex-1 rounded-t transition-all"
                 style={{
                   height: `${Math.min(100, len / 2)}%`,
-                  backgroundColor: len > 100 ? '#34d399' : len > 50 ? '#fbbf24' : '#fb7185',
+                  backgroundColor: len > 100 ? INK : len > 50 ? ACCENT_DEEP : INK_SOFT,
                 }}
                 title={`Episode ${episode - episodeHistory.length + i + 1}: ${len} steps`}
               />

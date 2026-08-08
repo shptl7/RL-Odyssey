@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useRunLoop } from '../hooks/useRunLoop';
 import { useCanvas } from '../hooks/useCanvas';
+import { ACCENT_DEEP, FONT_BODY, FONT_DATA, HEAT, INK, INK_FAINT, INK_SOFT, PAPER, RULE, withAlpha } from '../utils/palette';
 // Simple 1D continuous action policy gradient demo
 // Task: Learn to output the optimal action (target value) given a state
 // Policy: Gaussian with learnable mean and fixed std
@@ -110,7 +111,7 @@ export default function PolicyGradient() {
 
   // Draw policy visualization
   const canvasRef = useCanvas((ctx, { width: w, height: h }) => {
-    ctx.fillStyle = '#0d0d15';
+    ctx.fillStyle = PAPER;
     ctx.beginPath();
     ctx.roundRect(0, 0, w, h, 8);
     ctx.fill();
@@ -125,7 +126,7 @@ export default function PolicyGradient() {
     const range = maxA - minA;
 
     // Draw x-axis
-    ctx.strokeStyle = '#2e2e52';
+    ctx.strokeStyle = RULE;
     ctx.lineWidth = 1;
     ctx.beginPath();
     const zeroY = pad + plotH;
@@ -135,7 +136,7 @@ export default function PolicyGradient() {
 
     // Draw target line
     const targetX = pad + ((TARGET - minA) / range) * plotW;
-    ctx.strokeStyle = '#34d39960';
+    ctx.strokeStyle = withAlpha(INK, 0.38);
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
     ctx.moveTo(targetX, pad);
@@ -143,8 +144,8 @@ export default function PolicyGradient() {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.fillStyle = '#34d399';
-    ctx.font = '10px Inter';
+    ctx.fillStyle = INK;
+    ctx.font = FONT_BODY(10);
     ctx.fillText('target', targetX - 15, pad - 5);
 
     // Draw policy (Gaussian)
@@ -158,7 +159,7 @@ export default function PolicyGradient() {
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
-    ctx.strokeStyle = '#f472b6';
+    ctx.strokeStyle = HEAT[3];
     ctx.lineWidth = 2;
     ctx.stroke();
 
@@ -166,14 +167,14 @@ export default function PolicyGradient() {
     ctx.lineTo(w - pad, pad + plotH);
     ctx.lineTo(pad, pad + plotH);
     ctx.closePath();
-    ctx.fillStyle = '#f472b620';
+    ctx.fillStyle = withAlpha(HEAT[3], 0.12);
     ctx.fill();
 
     // Draw policy mean
     const meanX = pad + ((theta - minA) / range) * plotW;
     ctx.beginPath();
     ctx.arc(meanX, pad + plotH - 0.8 * plotH, 6, 0, Math.PI * 2);
-    ctx.fillStyle = '#f472b6';
+    ctx.fillStyle = HEAT[3];
     ctx.fill();
 
     // Draw recent samples
@@ -181,26 +182,26 @@ export default function PolicyGradient() {
       const ep = episodes[episodes.length - 1 - i];
       const ax = pad + ((ep.action - minA) / range) * plotW;
       const opacity = 0.2 + (1 - i / 10) * 0.6;
-      ctx.fillStyle = ep.reward > -0.1 ? `rgba(52,211,153,${opacity})` : `rgba(251,113,133,${opacity})`;
+      ctx.fillStyle = ep.reward > -0.1 ? withAlpha(INK, opacity) : withAlpha(INK_SOFT, opacity);
       ctx.beginPath();
       ctx.arc(ax, pad + plotH - 10, 4, 0, Math.PI * 2);
       ctx.fill();
     }
 
     // Labels
-    ctx.fillStyle = '#64748b';
-    ctx.font = '10px JetBrains Mono';
+    ctx.fillStyle = INK_FAINT;
+    ctx.font = FONT_DATA(10);
     ctx.fillText(minA.toFixed(1), pad - 5, pad + plotH + 15);
     ctx.fillText(maxA.toFixed(1), w - pad - 10, pad + plotH + 15);
     ctx.fillText('action', w / 2 - 15, pad + plotH + 15);
 
-    ctx.fillStyle = '#f472b6';
+    ctx.fillStyle = HEAT[3];
     ctx.fillText(`μ = ${theta.toFixed(3)}`, w - 70, 20);
   });
 
   // Draw reward/loss landscape
   const lossCanvasRef = useCanvas((ctx, { width: w, height: h }) => {
-    ctx.fillStyle = '#0d0d15';
+    ctx.fillStyle = PAPER;
     ctx.beginPath();
     ctx.roundRect(0, 0, w, h, 8);
     ctx.fill();
@@ -227,14 +228,14 @@ export default function PolicyGradient() {
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
-    ctx.strokeStyle = '#818cf8';
+    ctx.strokeStyle = INK_FAINT;
     ctx.lineWidth = 2;
     ctx.stroke();
 
     // Peak marker
     ctx.beginPath();
     ctx.arc(toX(TARGET), toY(maxR), 3, 0, Math.PI * 2);
-    ctx.fillStyle = '#34d399';
+    ctx.fillStyle = INK;
     ctx.fill();
 
     // θ trajectory along the landscape
@@ -246,25 +247,25 @@ export default function PolicyGradient() {
         if (i === 0) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
       });
-      ctx.strokeStyle = '#fbbf24';
+      ctx.strokeStyle = ACCENT_DEEP;
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
 
     ctx.beginPath();
     ctx.arc(toX(theta), toY(expectedReturn(theta)), 5, 0, Math.PI * 2);
-    ctx.fillStyle = '#fbbf24';
+    ctx.fillStyle = ACCENT_DEEP;
     ctx.fill();
 
     // Labels
-    ctx.fillStyle = '#64748b';
-    ctx.font = '9px Inter';
+    ctx.fillStyle = INK_FAINT;
+    ctx.font = FONT_BODY(9);
     ctx.fillText('E[R]', 5, pad + plotH / 2);
     ctx.fillText('θ', w / 2, h - 3);
 
-    ctx.fillStyle = '#818cf8';
+    ctx.fillStyle = INK_FAINT;
     ctx.fillText('● Expected Return', w - 95, 15);
-    ctx.fillStyle = '#fbbf24';
+    ctx.fillStyle = ACCENT_DEEP;
     ctx.fillText('● θ trajectory', w - 95, 28);
   });
 
@@ -303,7 +304,7 @@ export default function PolicyGradient() {
         </button>
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-pink to-accent-rose text-dark-900 hover:scale-105 transition-transform"
+          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform"
         >
           {isRunning ? '⏸ Pause' : '▶ Train'}
         </button>

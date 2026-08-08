@@ -59,7 +59,7 @@ export default function ProgressDashboard({ onSelectModule }: Props) {
             aria-label="Curriculum completion"
           >
             <div
-              className="h-full bg-gradient-to-r from-accent-cyan via-accent-purple to-accent-pink transition-all duration-500 rounded-full"
+              className="h-full bg-accent transition-all duration-500 rounded-full"
               style={{ width: `${percentage}%` }}
             />
           </div>

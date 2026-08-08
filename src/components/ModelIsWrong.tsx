@@ -20,6 +20,7 @@ import {
   makePlot,
 } from '../utils/chart';
 import { drawMaze } from '../utils/mazeCanvas';
+import { ACCENT_DEEP, FONT_BODY, INK, INK_SOFT, withAlpha } from '../utils/palette';
 
 type Scenario = 'blocking' | 'shortcut';
 
@@ -39,8 +40,8 @@ const SCENARIOS: Record<Scenario, { layout: MazeLayout; label: string; blurb: st
 };
 
 const AGENTS = [
-  { key: 'plain', label: 'Dyna-Q', kappa: 0, color: '#fb7185' },
-  { key: 'plus', label: 'Dyna-Q+', kappa: DYNA_PLUS_KAPPA, color: '#34d399' },
+  { key: 'plain', label: 'Dyna-Q', kappa: 0, color: INK_SOFT },
+  { key: 'plus', label: 'Dyna-Q+', kappa: DYNA_PLUS_KAPPA, color: INK },
 ] as const;
 
 /**
@@ -201,14 +202,14 @@ export default function ModelIsWrong() {
     if (steps > switchStep && switchStep > 0) {
       const x = plot.left + (switchStep / Math.max(1, steps)) * plot.width;
       ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = '#fbbf2488';
+      ctx.strokeStyle = withAlpha(ACCENT_DEEP, 0.53);
       ctx.beginPath();
       ctx.moveTo(x, plot.top);
       ctx.lineTo(x, plot.top + plot.height);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.font = '9px Inter, sans-serif';
-      ctx.fillStyle = '#fbbf24';
+      ctx.font = FONT_BODY(9);
+      ctx.fillStyle = ACCENT_DEEP;
       ctx.textAlign = 'left';
       ctx.fillText('walls change', x + 4, plot.top + 10);
     }
@@ -241,7 +242,7 @@ export default function ModelIsWrong() {
         <button
           onClick={() => setIsRunning(r => !r)}
           disabled={steps >= cap}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-orange to-accent-amber text-dark-900 hover:scale-105 transition-transform cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
@@ -372,7 +373,7 @@ function AgentPanel({ label, color, layout, state, afterSwitch }: PanelProps) {
       agentColor: color,
     });
 
-    ctx.font = 'bold 11px Inter, sans-serif';
+    ctx.font = FONT_BODY(11, 500);
     ctx.fillStyle = color;
     ctx.textAlign = 'left';
     ctx.fillText(`${label} — reward ${state.cumulativeReward}`, 10, 14);

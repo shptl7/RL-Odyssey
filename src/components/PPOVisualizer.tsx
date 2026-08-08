@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useCanvas } from '../hooks/useCanvas';
 import MathBlock from './MathBlock';
+import { ACCENT, ACCENT_DEEP, FONT_BODY, FONT_DATA, HEAT, INK, INK_FAINT, INK_SOFT, PAPER, PAPER_SUNK, RULE, withAlpha } from '../utils/palette';
 
 export default function PPOVisualizer() {
   const [advantage, setAdvantage] = useState<number>(1.0); // positive or negative advantage
@@ -9,7 +10,7 @@ export default function PPOVisualizer() {
 
   const canvasRef = useCanvas((ctx, { width: w, height: h }) => {
     // Dark canvas background
-    ctx.fillStyle = '#0d0d15';
+    ctx.fillStyle = PAPER;
     ctx.beginPath();
     ctx.roundRect(0, 0, w, h, 12);
     ctx.fill();
@@ -35,7 +36,7 @@ export default function PPOVisualizer() {
     const toY = (obj: number) => pad.top + ((maxObj - obj) / rangeObj) * plotH;
 
     // Draw Grid Lines
-    ctx.strokeStyle = '#1a1a2e';
+    ctx.strokeStyle = PAPER_SUNK;
     ctx.lineWidth = 1;
     for (let r = 0.6; r <= 1.5; r += 0.2) {
       const x = toX(r);
@@ -44,8 +45,8 @@ export default function PPOVisualizer() {
       ctx.lineTo(x, h - pad.bottom);
       ctx.stroke();
 
-      ctx.font = '10px JetBrains Mono';
-      ctx.fillStyle = '#64748b';
+      ctx.font = FONT_DATA(10);
+      ctx.fillStyle = INK_FAINT;
       ctx.textAlign = 'center';
       ctx.fillText(r.toFixed(1), x, h - pad.bottom + 16);
     }
@@ -53,7 +54,7 @@ export default function PPOVisualizer() {
     // Horizontal 0 or center line
     const zeroY = toY(0);
     if (zeroY >= pad.top && zeroY <= h - pad.bottom) {
-      ctx.strokeStyle = '#2e2e52';
+      ctx.strokeStyle = RULE;
       ctx.setLineDash([3, 3]);
       ctx.beginPath();
       ctx.moveTo(pad.left, zeroY);
@@ -66,7 +67,7 @@ export default function PPOVisualizer() {
     const clipLeftX = toX(1 - epsilon);
     const clipRightX = toX(1 + epsilon);
 
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.3)';
+    ctx.strokeStyle = withAlpha(ACCENT_DEEP, 0.3);
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
     ctx.moveTo(clipLeftX, pad.top);
@@ -77,8 +78,8 @@ export default function PPOVisualizer() {
     ctx.setLineDash([]);
 
     // Clip boundary labels
-    ctx.font = '9px JetBrains Mono';
-    ctx.fillStyle = '#fbbf24';
+    ctx.font = FONT_DATA(9);
+    ctx.fillStyle = ACCENT_DEEP;
     ctx.textAlign = 'center';
     ctx.fillText(`1-ε (${(1 - epsilon).toFixed(2)})`, clipLeftX, pad.top - 8);
     ctx.fillText(`1+ε (${(1 + epsilon).toFixed(2)})`, clipRightX, pad.top - 8);
@@ -93,7 +94,7 @@ export default function PPOVisualizer() {
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
-    ctx.strokeStyle = 'rgba(244, 114, 182, 0.4)';
+    ctx.strokeStyle = withAlpha(HEAT[3], 0.4);
     ctx.lineWidth = 2;
     ctx.setLineDash([4, 4]);
     ctx.stroke();
@@ -110,7 +111,7 @@ export default function PPOVisualizer() {
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
-    ctx.strokeStyle = 'rgba(0, 212, 255, 0.3)';
+    ctx.strokeStyle = withAlpha(ACCENT, 0.3);
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
@@ -127,7 +128,7 @@ export default function PPOVisualizer() {
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
-    ctx.strokeStyle = '#34d399';
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 3.5;
     ctx.stroke();
 
@@ -141,25 +142,22 @@ export default function PPOVisualizer() {
     const ptY = toY(curPPO);
 
     // Glow on current point
-    const glow = ctx.createRadialGradient(ptX, ptY, 0, ptX, ptY, 16);
-    glow.addColorStop(0, 'rgba(52, 211, 153, 0.8)');
-    glow.addColorStop(1, 'rgba(52, 211, 153, 0)');
-    ctx.fillStyle = glow;
+    ctx.fillStyle = withAlpha(INK, 0.8);
     ctx.beginPath();
     ctx.arc(ptX, ptY, 16, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#34d399';
+    ctx.fillStyle = INK;
     ctx.beginPath();
     ctx.arc(ptX, ptY, 6, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#fff';
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
     ctx.stroke();
 
     // Axis titles
-    ctx.font = '11px Inter';
-    ctx.fillStyle = '#94a3b8';
+    ctx.font = FONT_BODY(11);
+    ctx.fillStyle = INK_SOFT;
     ctx.textAlign = 'center';
     ctx.fillText('Probability Ratio  r_t(θ) = π_θ(a|s) / π_old(a|s)', w / 2, h - 12);
 
@@ -170,11 +168,11 @@ export default function PPOVisualizer() {
     ctx.restore();
 
     // Legend
-    ctx.font = '10px Inter';
+    ctx.font = FONT_BODY(10);
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#34d399';
+    ctx.fillStyle = INK;
     ctx.fillText('● L^CLIP (PPO Objective)', pad.left + 10, pad.top + 15);
-    ctx.fillStyle = '#f472b6';
+    ctx.fillStyle = HEAT[3];
     ctx.fillText('--- r_t(θ) · Â_t (Unclipped)', pad.left + 10, pad.top + 30);
   });
 

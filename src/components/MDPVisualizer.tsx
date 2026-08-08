@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 
 import { useRunLoop } from '../hooks/useRunLoop';
 import { useCanvas } from '../hooks/useCanvas';
+import { ACCENT, ACCENT_DEEP, FONT_BODY, FONT_DATA, HEAT, INK, INK_FAINT, INK_SOFT, PAPER, PAPER_SUNK, RULE, withAlpha } from '../utils/palette';
 interface State {
   id: string;
   x: number;
@@ -104,13 +105,13 @@ export default function MDPVisualizer() {
   // Draw the MDP graph
   const canvasRef = useCanvas((ctx, { width: w, height: h }) => {
     // Background
-    ctx.fillStyle = '#0d0d15';
+    ctx.fillStyle = PAPER;
     ctx.beginPath();
     ctx.roundRect(0, 0, w, h, 12);
     ctx.fill();
 
     // Draw grid
-    ctx.strokeStyle = '#1a1a2e';
+    ctx.strokeStyle = PAPER_SUNK;
     ctx.lineWidth = 1;
     for (let x = 0; x < w; x += 50) {
       ctx.beginPath();
@@ -128,7 +129,7 @@ export default function MDPVisualizer() {
     const nodes = states.map(n => project(n, w, h));
 
     // Draw transitions (edges)
-    const actionColors: Record<string, string> = { 'a': '#00d4ff', 'b': '#f472b6' };
+    const actionColors: Record<string, string> = { 'a': ACCENT, 'b': HEAT[3] };
     
     for (const t of transitions) {
       const from = nodes.find(s => s.id === t.from);
@@ -154,7 +155,7 @@ export default function MDPVisualizer() {
       ctx.beginPath();
       ctx.moveTo(from.x, from.y);
       ctx.quadraticCurveTo(ctrlX, ctrlY, to.x, to.y);
-      ctx.strokeStyle = actionColors[t.action] || '#64748b';
+      ctx.strokeStyle = actionColors[t.action] || INK_FAINT;
       ctx.lineWidth = 2;
       ctx.stroke();
 
@@ -169,12 +170,12 @@ export default function MDPVisualizer() {
       ctx.lineTo(arrowX - arrowLen * Math.cos(angle - 0.4), arrowY - arrowLen * Math.sin(angle - 0.4));
       ctx.lineTo(arrowX - arrowLen * Math.cos(angle + 0.4), arrowY - arrowLen * Math.sin(angle + 0.4));
       ctx.closePath();
-      ctx.fillStyle = actionColors[t.action] || '#64748b';
+      ctx.fillStyle = actionColors[t.action] || INK_FAINT;
       ctx.fill();
 
       // Draw probability label
-      ctx.font = '10px JetBrains Mono';
-      ctx.fillStyle = '#64748b';
+      ctx.font = FONT_DATA(10);
+      ctx.fillStyle = INK_FAINT;
       ctx.fillText(`${t.probability}`, ctrlX - 10, ctrlY - 5);
     }
 
@@ -186,10 +187,7 @@ export default function MDPVisualizer() {
       // Glow effect based on value
       const valueIntensity = Math.min(1, Math.max(0, (state.value + 5) / 15));
       const glowRadius = radius + 10;
-      const gradient = ctx.createRadialGradient(state.x, state.y, radius, state.x, state.y, glowRadius);
-      gradient.addColorStop(0, `rgba(52, 211, 153, ${valueIntensity * 0.3})`);
-      gradient.addColorStop(1, 'rgba(52, 211, 153, 0)');
-      ctx.fillStyle = gradient;
+      ctx.fillStyle = withAlpha(INK, valueIntensity * 0.3);
       ctx.beginPath();
       ctx.arc(state.x, state.y, glowRadius, 0, Math.PI * 2);
       ctx.fill();
@@ -197,27 +195,27 @@ export default function MDPVisualizer() {
       // Node circle
       ctx.beginPath();
       ctx.arc(state.x, state.y, radius, 0, Math.PI * 2);
-      ctx.fillStyle = state.isTerminal ? '#1a3a2a' : '#1a1a2e';
+      ctx.fillStyle = state.isTerminal ? PAPER_SUNK : PAPER_SUNK;
       ctx.fill();
-      ctx.strokeStyle = isSelected ? '#fbbf24' : state.isTerminal ? '#34d399' : '#3b82f6';
+      ctx.strokeStyle = isSelected ? ACCENT_DEEP : state.isTerminal ? INK : RULE;
       ctx.lineWidth = isSelected ? 3 : 2;
       ctx.stroke();
 
       // State label
-      ctx.font = 'bold 14px Inter';
-      ctx.fillStyle = '#fff';
+      ctx.font = FONT_BODY(14, 500);
+      ctx.fillStyle = INK;
       ctx.textAlign = 'center';
       ctx.fillText(state.id, state.x, state.y - 5);
 
       // Value
-      ctx.font = '11px JetBrains Mono';
-      ctx.fillStyle = state.value >= 0 ? '#34d399' : '#fb7185';
+      ctx.font = FONT_DATA(11);
+      ctx.fillStyle = state.value >= 0 ? INK : INK_SOFT;
       ctx.fillText(`v=${state.value.toFixed(1)}`, state.x, state.y + 12);
 
       // Reward badge
       if (state.reward !== 0) {
-        ctx.font = '9px JetBrains Mono';
-        ctx.fillStyle = state.reward > 0 ? '#34d399' : '#fb7185';
+        ctx.font = FONT_DATA(9);
+        ctx.fillStyle = state.reward > 0 ? INK : INK_SOFT;
         ctx.fillText(`r=${state.reward}`, state.x, state.y + 45);
       }
 
@@ -225,20 +223,20 @@ export default function MDPVisualizer() {
       if (state.isTerminal) {
         ctx.beginPath();
         ctx.arc(state.x, state.y, radius - 5, 0, Math.PI * 2);
-        ctx.strokeStyle = '#34d399';
+        ctx.strokeStyle = INK;
         ctx.lineWidth = 1;
         ctx.stroke();
       }
     }
 
     // Legend
-    ctx.font = '11px Inter';
+    ctx.font = FONT_BODY(11);
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#00d4ff';
+    ctx.fillStyle = ACCENT;
     ctx.fillText('● action a', 20, 25);
-    ctx.fillStyle = '#f472b6';
+    ctx.fillStyle = HEAT[3];
     ctx.fillText('● action b', 100, 25);
-    ctx.fillStyle = '#64748b';
+    ctx.fillStyle = INK_FAINT;
     ctx.fillText(`γ = ${GAMMA}`, w - 60, 25);
   });
 
@@ -324,7 +322,7 @@ export default function MDPVisualizer() {
       <div className="flex items-center gap-4 flex-wrap">
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-purple to-accent-indigo text-dark-900 hover:scale-105 transition-transform"
+          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform"
         >
           {isRunning ? '⏸ Pause' : '▶ Run VI'}
         </button>

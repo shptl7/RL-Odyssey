@@ -25,6 +25,7 @@ import {
   runningAverage,
   withClip,
 } from '../utils/chart';
+import { ACCENT, FONT_BODY, HEAT, INK, INK_SOFT, PAPER, RULE, withAlpha } from '../utils/palette';
 
 const GAMMA = 1.0; // Undiscounted, as in Sutton & Barto Example 6.6
 const MAX_STEPS = 500;
@@ -188,15 +189,15 @@ export default function CliffWalking() {
     drawReferenceLine(ctx, plot, OPTIMAL_RETURN, { label: `optimal ${OPTIMAL_RETURN}` });
 
     withClip(ctx, plot, () => {
-      drawSeries(ctx, plot, sarsaCurve, { color: '#fb7185' });
-      drawSeries(ctx, plot, qlearnCurve, { color: '#00d4ff' });
+      drawSeries(ctx, plot, sarsaCurve, { color: INK_SOFT });
+      drawSeries(ctx, plot, qlearnCurve, { color: ACCENT });
     });
 
-    ctx.font = '10px Inter, sans-serif';
+    ctx.font = FONT_BODY(10);
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#fb7185';
+    ctx.fillStyle = INK_SOFT;
     ctx.fillText('SARSA', plot.left, 14);
-    ctx.fillStyle = '#00d4ff';
+    ctx.fillStyle = ACCENT;
     ctx.fillText('Q-Learning', plot.left + 50, 14);
   });
 
@@ -232,14 +233,14 @@ export default function CliffWalking() {
               const bestAction = argmax(Q[r][c]);
               const t = (maxQVal - minQ) / range;
 
-              let bg = 'rgba(36,36,64,0.5)';
-              if (cliff) bg = '#1a0a0a';
-              else if (goal) bg = 'rgba(52,211,153,0.2)';
-              else if (start) bg = 'rgba(168,85,247,0.2)';
+              let bg = withAlpha(RULE, 0.5);
+              if (cliff) bg = PAPER;
+              else if (goal) bg = withAlpha(INK, 0.2);
+              else if (start) bg = withAlpha(HEAT[3], 0.2);
               else if (inPath) bg = `${color}15`;
               else if (maxQVal !== 0) {
                 const intensity = Math.min(0.4, t * 0.4);
-                bg = `rgba(0,212,255,${intensity})`;
+                bg = withAlpha(ACCENT, intensity);
               }
 
               return (
@@ -310,7 +311,7 @@ export default function CliffWalking() {
         </div>
         <button
           onClick={() => setIsRunning(r => !r)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-rose to-accent-cyan text-dark-900 hover:scale-105 transition-transform cursor-pointer"
+          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform cursor-pointer"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
@@ -333,10 +334,10 @@ export default function CliffWalking() {
       {/* Side-by-side grids */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-dark-800 rounded-xl p-4">
-          {renderGrid(sarsa, 'SARSA (On-Policy)', '#fb7185')}
+          {renderGrid(sarsa, 'SARSA (On-Policy)', INK_SOFT)}
         </div>
         <div className="bg-dark-800 rounded-xl p-4">
-          {renderGrid(qlearn, 'Q-Learning (Off-Policy)', '#00d4ff')}
+          {renderGrid(qlearn, 'Q-Learning (Off-Policy)', ACCENT)}
         </div>
       </div>
 

@@ -15,6 +15,7 @@ import {
   type BasisType,
   type Sample,
 } from '../rl/approx';
+import { ACCENT_DEEP, FONT_BODY, FONT_DATA, HEAT, INK, INK_FAINT, INK_SOFT, PAPER, PAPER_SUNK, withAlpha } from '../utils/palette';
 
 const RECENT_SAMPLES = 50;
 const MSE_WINDOW = 20;
@@ -98,7 +99,7 @@ export default function FunctionApprox() {
   }, [restart]);
 
   const canvasRef = useCanvas((ctx, { width: w, height: h }) => {
-    ctx.fillStyle = '#0d0d15';
+    ctx.fillStyle = PAPER;
     ctx.beginPath();
     ctx.roundRect(0, 0, w, h, 8);
     ctx.fill();
@@ -109,7 +110,7 @@ export default function FunctionApprox() {
 
     const toY = (v: number) => pad + (1 - (v + 1) / 2) * plotH;
 
-    ctx.strokeStyle = '#1a1a2e';
+    ctx.strokeStyle = PAPER_SUNK;
     ctx.lineWidth = 1;
     for (let i = 0; i <= 4; i++) {
       const y = pad + (i / 4) * plotH;
@@ -119,8 +120,8 @@ export default function FunctionApprox() {
       ctx.stroke();
     }
 
-    ctx.font = '10px JetBrains Mono, monospace';
-    ctx.fillStyle = '#64748b';
+    ctx.font = FONT_DATA(10);
+    ctx.fillStyle = INK_FAINT;
     ctx.fillText('1', 10, pad + 5);
     ctx.fillText('0', 10, pad + plotH / 2 + 3);
     ctx.fillText('-1', 5, pad + plotH - 2);
@@ -134,7 +135,7 @@ export default function FunctionApprox() {
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
-    ctx.strokeStyle = '#34d399';
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
     ctx.stroke();
 
@@ -152,28 +153,28 @@ export default function FunctionApprox() {
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
-    ctx.strokeStyle = '#f472b6';
+    ctx.strokeStyle = HEAT[3];
     ctx.lineWidth = 2;
     ctx.stroke();
 
     for (const s of samples) {
-      ctx.fillStyle = '#fbbf2480';
+      ctx.fillStyle = withAlpha(ACCENT_DEEP, 0.5);
       ctx.beginPath();
       ctx.arc(pad + s.x * plotW, toY(s.y), 3, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
 
-    ctx.font = '11px Inter, sans-serif';
-    ctx.fillStyle = '#34d399';
+    ctx.font = FONT_BODY(11);
+    ctx.fillStyle = INK;
     ctx.textAlign = 'left';
     ctx.fillText('● True f(x)', w - 96, 20);
-    ctx.fillStyle = '#f472b6';
+    ctx.fillStyle = HEAT[3];
     ctx.fillText('● v̂(x,w)', w - 96, 35);
 
     if (diverged) {
-      ctx.font = 'bold 13px Inter, sans-serif';
-      ctx.fillStyle = '#fb7185';
+      ctx.font = FONT_BODY(13, 500);
+      ctx.fillStyle = INK_SOFT;
       ctx.textAlign = 'center';
       ctx.fillText('diverged — lower α or reduce complexity', w / 2, pad + plotH / 2);
     }
@@ -234,7 +235,7 @@ export default function FunctionApprox() {
         <button
           onClick={() => setIsRunning(r => !r)}
           disabled={diverged}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-indigo to-accent-pink text-dark-900 hover:scale-105 transition-transform cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {isRunning ? '⏸ Pause' : '▶ Train'}
         </button>
@@ -302,7 +303,7 @@ export default function FunctionApprox() {
                 className="flex-1 rounded-t transition-all duration-200"
                 style={{
                   height: `${height}%`,
-                  backgroundColor: weight >= 0 ? '#34d399' : '#fb7185',
+                  backgroundColor: weight >= 0 ? INK : INK_SOFT,
                   opacity: 0.4 + (Math.abs(weight) / maxW) * 0.6,
                 }}
                 title={`w[${i}] = ${weight.toFixed(3)} (φ${i})`}

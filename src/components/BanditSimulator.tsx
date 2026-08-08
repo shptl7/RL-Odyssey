@@ -8,6 +8,7 @@ import {
   makePlot,
   runningAverage,
 } from '../utils/chart';
+import { ACCENT, ACCENT_DEEP, HEAT, INK, INK_SOFT, withAlpha } from '../utils/palette';
 
 const K = 5;
 const HISTORY_LIMIT = 200;
@@ -146,23 +147,27 @@ export default function BanditSimulator() {
     const maxY = Math.max(...curve, optimalMean) + 0.5;
     const plot = makePlot(size, { top: 8, right: 8, bottom: 8, left: 8 }, minY, maxY);
 
-    drawSeries(ctx, plot, curve, { color: '#00d4ff' });
+    drawSeries(ctx, plot, curve, { color: ACCENT });
 
-    // Gradient fill under the curve
-    const grad = ctx.createLinearGradient(0, 0, 0, size.height);
-    grad.addColorStop(0, '#00d4ff30');
-    grad.addColorStop(1, '#00d4ff00');
+    // A flat wash under the curve rather than a fade to transparent. Gradients are out, and a fade
+    // was doing nothing here anyway: the fill is only ever a few tens of pixels tall, so the ramp
+    // never had room to read as one.
     ctx.lineTo(plot.x(curve.length - 1, curve.length), plot.top + plot.height);
     ctx.lineTo(plot.left, plot.top + plot.height);
     ctx.closePath();
-    ctx.fillStyle = grad;
+    ctx.fillStyle = withAlpha(ACCENT, 0.1);
     ctx.fill();
 
     drawReferenceLine(ctx, plot, optimalMean, { label: 'optimal' });
   });
 
   const bestArm = arms.reduce((best, arm, i) => (arm.trueMean > arms[best].trueMean ? i : best), 0);
-  const armColors = ['#00d4ff', '#a855f7', '#f472b6', '#fbbf24', '#34d399'];
+  // One value per arm, and they have to stay distinct: these tint the estimate, the value bar and
+  // the pull-count bar, so two arms sharing a colour makes the comparison the lab exists for
+  // unreadable. Five of the palette's six ink-and-accent values, deliberately spelled out rather
+  // than taken from `series()` — these are solid fills, and `series()` separates its later entries
+  // by dash pattern, which a filled bar cannot show.
+  const armColors = [ACCENT, INK, HEAT[3], INK_SOFT, ACCENT_DEEP];
 
   return (
     <div className="space-y-6">
@@ -183,7 +188,7 @@ export default function BanditSimulator() {
         </div>
         <button
           onClick={() => setIsRunning(r => !r)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-cyan to-accent-purple text-dark-900 hover:scale-105 transition-transform cursor-pointer"
+          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform cursor-pointer"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>

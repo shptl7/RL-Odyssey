@@ -4,6 +4,7 @@ import { useCanvas } from '../hooks/useCanvas';
 import { createMlp, forward } from '../rl/mlp';
 import { fromVector, initCartPole, stepCartPole, toVector } from '../rl/cartpole';
 import { argmax } from '../rl/random';
+import { ACCENT, FONT_BODY, FONT_DATA, HEAT, INK, INK_FAINT, INK_SOFT, PAPER, PAPER_SUNK, withAlpha } from '../utils/palette';
 
 const SIZES = [4, 8, 8, 4];
 const LAYER_LABELS = ['State', 'Hidden 1 (ReLU)', 'Hidden 2 (ReLU)', 'Q-Values'];
@@ -57,7 +58,7 @@ export default function DQNVisualizer() {
 
   // Draw network
   const canvasRef = useCanvas((ctx, { width: w, height: h }) => {
-    ctx.fillStyle = '#0d0d15';
+    ctx.fillStyle = PAPER;
     ctx.beginPath();
     ctx.roundRect(0, 0, w, h, 12);
     ctx.fill();
@@ -96,7 +97,7 @@ export default function DQNVisualizer() {
           ctx.moveTo(from.x, from.y);
           ctx.lineTo(to.x, to.y);
           ctx.strokeStyle =
-            weight >= 0 ? `rgba(0, 212, 255, ${alpha})` : `rgba(244, 114, 182, ${alpha})`;
+            weight >= 0 ? withAlpha(ACCENT, alpha) : withAlpha(HEAT[3], alpha);
           ctx.lineWidth = 0.4 + strength * 1.4;
           ctx.stroke();
         });
@@ -108,12 +109,12 @@ export default function DQNVisualizer() {
       const reveal = layerReveal(li - 1 < 0 ? 0 : li - 1);
       const isOutput = li === SIZES.length - 1;
 
-      ctx.font = '10px Inter, sans-serif';
-      ctx.fillStyle = '#64748b';
+      ctx.font = FONT_BODY(10);
+      ctx.fillStyle = INK_FAINT;
       ctx.textAlign = 'center';
       ctx.fillText(LAYER_LABELS[li], layer[0].x, h - 14);
-      ctx.fillStyle = '#475569';
-      ctx.font = '9px JetBrains Mono, monospace';
+      ctx.fillStyle = INK_SOFT;
+      ctx.font = FONT_DATA(9);
       ctx.fillText(`${SIZES[li]}`, layer[0].x, h - 28);
 
       layer.forEach((pos, ni) => {
@@ -124,11 +125,8 @@ export default function DQNVisualizer() {
         const radius = 15;
 
         if (magnitude > 0.02 && active > 0.05) {
-          const color = isOutput ? (isSelected ? '#34d399' : '#f472b6') : '#00d4ff';
-          const glow = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, radius * 2);
-          glow.addColorStop(0, color + Math.round(magnitude * active * 90).toString(16).padStart(2, '0'));
-          glow.addColorStop(1, color + '00');
-          ctx.fillStyle = glow;
+          const color = isOutput ? (isSelected ? INK : HEAT[3]) : ACCENT;
+          ctx.fillStyle = color + Math.round(magnitude * active * 90).toString(16).padStart(2, '0');
           ctx.beginPath();
           ctx.arc(pos.x, pos.y, radius * 2, 0, Math.PI * 2);
           ctx.fill();
@@ -137,41 +135,41 @@ export default function DQNVisualizer() {
         ctx.beginPath();
         ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
         const shade = Math.round(28 + magnitude * active * 45);
-        ctx.fillStyle = isSelected ? '#1a3a2a' : `rgb(${shade},${shade},${shade + 20})`;
+        ctx.fillStyle = isSelected ? PAPER_SUNK : `rgb(${shade},${shade},${shade + 20})`;
         ctx.fill();
-        ctx.strokeStyle = isSelected ? '#34d399' : isOutput ? '#f472b6' : '#00d4ff';
+        ctx.strokeStyle = isSelected ? INK : isOutput ? HEAT[3] : ACCENT;
         ctx.lineWidth = isSelected ? 3 : 2;
         ctx.stroke();
 
         // Real activation value on every neuron, not just the ends.
         if (active > 0.4) {
-          ctx.font = '8px JetBrains Mono, monospace';
-          ctx.fillStyle = value === 0 ? '#64748b' : '#fff';
+          ctx.font = FONT_DATA(8);
+          ctx.fillStyle = value === 0 ? INK_FAINT : INK;
           ctx.textAlign = 'center';
           ctx.fillText(value.toFixed(2), pos.x, pos.y + 3);
         }
 
         if (li === 0) {
-          ctx.font = '9px JetBrains Mono, monospace';
-          ctx.fillStyle = '#64748b';
+          ctx.font = FONT_DATA(9);
+          ctx.fillStyle = INK_FAINT;
           ctx.fillText(INPUT_LABELS[ni], pos.x - radius - 12, pos.y + 3);
         }
         if (isOutput) {
-          ctx.font = '8px Inter, sans-serif';
-          ctx.fillStyle = '#64748b';
+          ctx.font = FONT_BODY(8);
+          ctx.fillStyle = INK_FAINT;
           ctx.fillText(`a${ni}`, pos.x + radius + 12, pos.y + 3);
         }
       });
     });
 
-    ctx.font = 'bold 12px Inter, sans-serif';
-    ctx.fillStyle = '#fff';
+    ctx.font = FONT_BODY(12, 500);
+    ctx.fillStyle = INK;
     ctx.textAlign = 'left';
     ctx.fillText('Deep Q-Network — 4→8→8→4, ReLU', 15, 25);
 
     if (revealed >= 1) {
-      ctx.font = '10px Inter, sans-serif';
-      ctx.fillStyle = '#34d399';
+      ctx.font = FONT_BODY(10);
+      ctx.fillStyle = INK;
       ctx.textAlign = 'right';
       ctx.fillText(`argmax Q(s,a) = a${bestAction}`, w - 15, 25);
     }
@@ -184,7 +182,7 @@ export default function DQNVisualizer() {
         <button
           onClick={runForwardPass}
           disabled={isAnimating}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-cyan to-accent-purple text-dark-900 hover:scale-105 transition-transform disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
         >
           {isAnimating ? '⚡ Computing...' : '▶ Forward Pass + Step Env'}
         </button>

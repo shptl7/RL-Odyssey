@@ -14,6 +14,7 @@ import {
   runningAverage,
   withClip,
 } from '../utils/chart';
+import { ACCENT, ACCENT_DEEP, FONT_BODY, HEAT, INK, INK_FAINT, PAPER_SUNK, withAlpha } from '../utils/palette';
 
 const RUNS = 10;
 const SMOOTHING = 10;
@@ -42,10 +43,10 @@ const DETAILS: Record<string, { description: string; pros: string[]; cons: strin
 };
 
 const COLORS: Record<string, string> = {
-  'Q-Learning': '#00d4ff',
-  SARSA: '#f472b6',
-  'Expected SARSA': '#fbbf24',
-  'Double Q-Learning': '#34d399',
+  'Q-Learning': ACCENT,
+  SARSA: HEAT[3],
+  'Expected SARSA': ACCENT_DEEP,
+  'Double Q-Learning': INK,
 };
 
 const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -104,8 +105,8 @@ export default function AlgorithmComparison() {
     drawBackground(ctx, size);
 
     if (visible.length === 0) {
-      ctx.font = '11px Inter, sans-serif';
-      ctx.fillStyle = '#64748b';
+      ctx.font = FONT_BODY(11);
+      ctx.fillStyle = INK_FAINT;
       ctx.textAlign = 'center';
       ctx.fillText('Select at least one algorithm', size.width / 2, size.height / 2);
       return;
@@ -131,8 +132,8 @@ export default function AlgorithmComparison() {
     });
 
     if (range.clipped) {
-      ctx.font = '9px Inter, sans-serif';
-      ctx.fillStyle = '#64748b';
+      ctx.font = FONT_BODY(9);
+      ctx.fillStyle = INK_FAINT;
       ctx.textAlign = 'left';
       ctx.fillText('↓ first episodes run off-scale', plot.left + 4, plot.top + plot.height - 6);
     }
@@ -148,7 +149,7 @@ export default function AlgorithmComparison() {
         ctx.beginPath();
         ctx.moveTo(x, plot.top);
         ctx.lineTo(x, plot.top + plot.height);
-        ctx.strokeStyle = '#ffffff22';
+        ctx.strokeStyle = withAlpha(INK, 0.13);
         ctx.lineWidth = 1;
         ctx.stroke();
 
@@ -156,7 +157,7 @@ export default function AlgorithmComparison() {
         ctx.arc(x, y, 5, 0, Math.PI * 2);
         ctx.fillStyle = s.color;
         ctx.fill();
-        ctx.strokeStyle = '#fff';
+        ctx.strokeStyle = INK;
         ctx.lineWidth = 2;
         ctx.stroke();
 
@@ -166,17 +167,17 @@ export default function AlgorithmComparison() {
         const bx = x + boxW + 14 > size.width ? x - boxW - 10 : x + 10;
         const by = Math.max(plot.top, Math.min(plot.top + plot.height - boxH, y - boxH / 2));
 
-        ctx.fillStyle = '#12121a';
+        ctx.fillStyle = PAPER_SUNK;
         ctx.fillRect(bx, by, boxW, boxH);
         ctx.strokeStyle = s.color;
         ctx.lineWidth = 1;
         ctx.strokeRect(bx, by, boxW, boxH);
 
-        ctx.font = '9px Inter, sans-serif';
+        ctx.font = FONT_BODY(9);
         ctx.textAlign = 'left';
         ctx.fillStyle = s.color;
         ctx.fillText(s.name, bx + 6, by + 12);
-        ctx.fillStyle = '#fff';
+        ctx.fillStyle = INK;
         ctx.fillText(`ep ${cursor.episode}: ${value.toFixed(1)}`, bx + 6, by + 25);
       }
     }
@@ -322,7 +323,7 @@ export default function AlgorithmComparison() {
 
         <button
           onClick={() => setSeedBump(s => s + 1)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-cyan to-accent-teal text-dark-900 hover:scale-105 transition-transform cursor-pointer"
+          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform cursor-pointer"
         >
           ↻ Re-run
         </button>

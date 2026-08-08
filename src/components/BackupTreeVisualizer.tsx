@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import MathBlock from './MathBlock';
+import { ACCENT, ACCENT_DEEP, HEAT, INK, INK_SOFT, PAPER, PAPER_SUNK } from '../utils/palette';
 
 interface BackupDiagramType {
   id: string;
@@ -178,7 +179,7 @@ export default function BackupTreeVisualizer() {
                     y1={from.y}
                     x2={to.x}
                     y2={to.y}
-                    stroke={edge.isMax ? '#fbbf24' : '#475569'}
+                    stroke={edge.isMax ? ACCENT_DEEP : INK_SOFT}
                     strokeWidth={edge.isMax ? 2.5 : 1.5}
                     strokeDasharray={edge.isMax ? '3 3' : undefined}
                   />
@@ -186,7 +187,7 @@ export default function BackupTreeVisualizer() {
                     <text
                       x={(from.x + to.x) / 2 + 8}
                       y={(from.y + to.y) / 2}
-                      fill="#94a3b8"
+                      fill={INK_SOFT}
                       fontSize="9"
                       fontFamily="JetBrains Mono"
                     >
@@ -208,8 +209,8 @@ export default function BackupTreeVisualizer() {
                       cx={node.x}
                       cy={node.y}
                       r={node.root ? 16 : 13}
-                      fill={node.root ? '#0f172a' : node.leaf ? '#1e293b' : '#0d1117'}
-                      stroke={node.root ? '#00d4ff' : node.leaf ? '#34d399' : '#94a3b8'}
+                      fill={node.root ? PAPER : node.leaf ? PAPER_SUNK : PAPER}
+                      stroke={node.root ? ACCENT : node.leaf ? INK : INK_SOFT}
                       strokeWidth={node.root ? 2.5 : 2}
                     />
                   ) : (
@@ -218,8 +219,8 @@ export default function BackupTreeVisualizer() {
                       cx={node.x}
                       cy={node.y}
                       r={node.root ? 10 : 8}
-                      fill="#f472b6"
-                      stroke="#fff"
+                      fill={HEAT[3]}
+                      stroke={PAPER}
                       strokeWidth={1.5}
                     />
                   )}
@@ -228,7 +229,7 @@ export default function BackupTreeVisualizer() {
                     x={node.x}
                     y={node.y + 3.5}
                     textAnchor="middle"
-                    fill="#fff"
+                    fill={ACCENT_DEEP}
                     fontSize={node.root ? '10' : '9'}
                     fontFamily="JetBrains Mono"
                     fontWeight="bold"
@@ -240,7 +241,7 @@ export default function BackupTreeVisualizer() {
                     <text
                       x={node.x + 14}
                       y={node.y + 3}
-                      fill="#f472b6"
+                      fill={HEAT[3]}
                       fontSize="9"
                       fontFamily="JetBrains Mono"
                     >

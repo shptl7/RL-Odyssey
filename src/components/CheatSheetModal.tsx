@@ -67,7 +67,7 @@ export default function CheatSheetModal({ onClose }: Props) {
         {/* Modal Header */}
         <div className="p-4 sm:p-6 border-b border-white/10 flex items-center justify-between gap-3 bg-dark-800/80">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-accent-cyan to-accent-purple flex items-center justify-center text-xl shrink-0" aria-hidden="true">
+            <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center text-xl shrink-0" aria-hidden="true">
               ⚡
             </div>
             <div className="min-w-0">
@@ -226,7 +226,7 @@ export default function CheatSheetModal({ onClose }: Props) {
         <div className="p-4 border-t border-white/10 bg-dark-800/50 flex justify-end">
           <button
             onClick={onClose}
-            className="px-6 py-2.5 rounded-xl font-bold bg-gradient-to-r from-accent-cyan to-accent-purple text-dark-900 hover:scale-105 transition-transform"
+            className="px-6 py-2.5 rounded-xl font-bold bg-accent text-dark-900 hover:scale-105 transition-transform"
           >
             Close Sheet
           </button>

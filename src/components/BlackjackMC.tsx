@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRunLoop } from '../hooks/useRunLoop';
 import { useCanvas } from '../hooks/useCanvas';
 import { argmaxRandomTies } from '../rl/random';
+import { FONT_BODY, FONT_DATA, INK, INK_FAINT, PAPER, PAPER_SUNK } from '../utils/palette';
 
 /**
  * Blackjack as set up in Sutton & Barto Example 5.1.
@@ -252,8 +253,8 @@ export default function BlackjackMC() {
     const cellW = (w - left - 8) / 10;
     const cellH = (h - top - bottom) / 10;
 
-    ctx.font = '10px Inter, sans-serif';
-    ctx.fillStyle = '#64748b';
+    ctx.font = FONT_BODY(10);
+    ctx.fillStyle = INK_FAINT;
     ctx.textAlign = 'left';
     ctx.fillText('Dealer showing →', left, 12);
 
@@ -266,7 +267,7 @@ export default function BlackjackMC() {
 
     for (let p = 21; p >= 12; p--) {
       const row = 21 - p;
-      ctx.fillStyle = '#64748b';
+      ctx.fillStyle = INK_FAINT;
       ctx.textAlign = 'right';
       ctx.fillText(String(p), left - 6, top + row * cellH + cellH / 2 + 3);
 
@@ -277,7 +278,7 @@ export default function BlackjackMC() {
         const value = count > 0 ? (learning.vSum.get(key) ?? 0) / count : 0;
 
         if (count === 0) {
-          ctx.fillStyle = '#12121a';
+          ctx.fillStyle = PAPER_SUNK;
         } else {
           const t = (value + 1) / 2;
           const r = Math.round(251 * (1 - t) + 52 * t);
@@ -288,17 +289,17 @@ export default function BlackjackMC() {
         ctx.fillRect(left + col * cellW, top + row * cellH, cellW - 1, cellH - 1);
 
         if (count > 10) {
-          ctx.fillStyle = value > 0 ? '#04240f' : '#ffffff';
-          ctx.font = '8px JetBrains Mono, monospace';
+          ctx.fillStyle = value > 0 ? PAPER : INK;
+          ctx.font = FONT_DATA(8);
           ctx.textAlign = 'center';
           ctx.fillText(value.toFixed(1), left + (col + 0.5) * cellW, top + row * cellH + cellH / 2 + 3);
-          ctx.font = '10px Inter, sans-serif';
+          ctx.font = FONT_BODY(10);
         }
       }
     }
 
-    ctx.fillStyle = '#64748b';
-    ctx.font = '9px Inter, sans-serif';
+    ctx.fillStyle = INK_FAINT;
+    ctx.font = FONT_BODY(9);
     ctx.textAlign = 'center';
     ctx.fillText(
       wantAce ? 'With a usable ace' : 'No usable ace',
@@ -364,7 +365,7 @@ export default function BlackjackMC() {
         </div>
         <button
           onClick={() => setIsRunning(r => !r)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-amber to-accent-orange text-dark-900 hover:scale-105 transition-transform cursor-pointer"
+          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform cursor-pointer"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>

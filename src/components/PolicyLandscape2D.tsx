@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRunLoop } from '../hooks/useRunLoop';
 import { useCanvas } from '../hooks/useCanvas';
 import MathBlock from './MathBlock';
+import { ACCENT, FONT_DATA, INK, withAlpha } from '../utils/palette';
 
 interface TrajectoryPoint {
   theta1: number;
@@ -195,7 +196,7 @@ export default function PolicyLandscape2D() {
         c.beginPath();
         c.moveTo(sx, sy);
         c.lineTo(sx + (g1 / mag) * 12, sy + (-g2 / mag) * 12);
-        c.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        c.strokeStyle = withAlpha(INK, 0.25);
         c.lineWidth = 1.2;
         c.stroke();
       }
@@ -207,11 +208,11 @@ export default function PolicyLandscape2D() {
       const py = toY(p.t2);
       c.beginPath();
       c.arc(px, py, 5, 0, Math.PI * 2);
-      c.fillStyle = '#34d399';
+      c.fillStyle = INK;
       c.fill();
 
       c.font = '9px JetBrains Mono, monospace';
-      c.fillStyle = '#34d399';
+      c.fillStyle = INK;
       c.textAlign = 'center';
       c.fillText(`${p.label} (${p.j.toFixed(2)})`, px, py - 9);
     }
@@ -236,7 +237,7 @@ export default function PolicyLandscape2D() {
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       });
-      ctx.strokeStyle = '#00d4ff';
+      ctx.strokeStyle = ACCENT;
       ctx.lineWidth = 3;
       ctx.stroke();
 
@@ -247,7 +248,7 @@ export default function PolicyLandscape2D() {
           const y = toScreenY(pt.theta2);
           ctx.beginPath();
           ctx.arc(x, y, 2.5, 0, Math.PI * 2);
-          ctx.fillStyle = '#00d4ff80';
+          ctx.fillStyle = withAlpha(ACCENT, 0.5);
           ctx.fill();
         }
       });
@@ -257,25 +258,22 @@ export default function PolicyLandscape2D() {
     const curX = toScreenX(theta[0]);
     const curY = toScreenY(theta[1]);
 
-    const glow = ctx.createRadialGradient(curX, curY, 0, curX, curY, 18);
-    glow.addColorStop(0, 'rgba(0, 212, 255, 0.9)');
-    glow.addColorStop(1, 'rgba(0, 212, 255, 0)');
-    ctx.fillStyle = glow;
+    ctx.fillStyle = withAlpha(ACCENT, 0.9);
     ctx.beginPath();
     ctx.arc(curX, curY, 18, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#00d4ff';
+    ctx.fillStyle = ACCENT;
     ctx.beginPath();
     ctx.arc(curX, curY, 6, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#fff';
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
     ctx.stroke();
 
     // Canvas overlay HUD
-    ctx.font = '10px JetBrains Mono';
-    ctx.fillStyle = '#fff';
+    ctx.font = FONT_DATA(10);
+    ctx.fillStyle = INK;
     ctx.textAlign = 'left';
     ctx.fillText(`θ = (${theta[0].toFixed(2)}, ${theta[1].toFixed(2)})  J(θ) = ${performanceLandscape(theta[0], theta[1]).toFixed(3)}`, 14, 22);
   });
@@ -332,7 +330,7 @@ export default function PolicyLandscape2D() {
       <div className="flex items-center gap-4 flex-wrap">
         <button
           onClick={() => setIsAscending(!isAscending)}
-          className="px-5 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-cyan to-accent-purple text-dark-900 hover:scale-105 transition-transform cursor-pointer"
+          className="px-5 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform cursor-pointer"
         >
           {isAscending ? '⏸ Pause Ascent' : '▶ Ascend Landscape'}
         </button>

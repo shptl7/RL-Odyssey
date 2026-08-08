@@ -11,6 +11,7 @@ import {
 import { useCanvas } from '../hooks/useCanvas';
 import { useDeferredCompute } from '../hooks/useDeferredCompute';
 import { drawAxisTitles, drawBackground, drawHorizontalGrid, drawSeries, drawTitle, drawXTicks, makePlot, withClip } from '../utils/chart';
+import { FONT_BODY, INK_FAINT, series } from '../utils/palette';
 
 /**
  * Baird's counterexample — Sutton & Barto ch. 11, Figure 11.2. Three independent legs, each
@@ -30,20 +31,17 @@ const SEED = 1;
 const COMPUTE_DEFER_MS = 0;
 
 /**
- * Eight colours for the eight weights, one categorical slot each. Chosen and validated (adjacent
- * CVD ΔE, dark-surface contrast) rather than picked by eye — it matters more here than on most
- * charts in this project, since every series is on screen simultaneously at eight-wide.
+ * One stroke per weight. Separation matters more here than on any other chart in this project,
+ * because all eight series are on screen simultaneously and the whole lesson is watching w6 and w7
+ * come apart from the rest.
+ *
+ * These used to be eight hues, chosen against adjacent-CVD ΔE and dark-surface contrast. The paper
+ * palette has four colours to spend, not eight, so a straight hue-for-hue substitution collapsed
+ * them — w2 and w5 came out identical, which is precisely the failure the old comment's validation
+ * was guarding against. `series(i)` restores eight distinct strokes by pairing those four values
+ * with a dash pattern, so the separating channel is stroke rather than hue.
  */
-const WEIGHT_COLORS = [
-  '#3987e5', // w0
-  '#d95926', // w1
-  '#199e70', // w2
-  '#c98500', // w3
-  '#d55181', // w4
-  '#008300', // w5
-  '#9085e9', // w6
-  '#e66767', // w7
-] as const;
+const WEIGHT_STROKES = Array.from({ length: 8 }, (_, i) => series(i));
 
 interface Result {
   history: number[][];
@@ -125,7 +123,7 @@ export default function BairdCounterexample() {
   // ceiling — the chart never plots a raw weight, so a linear axis is never accidentally
   // reintroduced downstream, and a run that ever cleared MAX_LOG_Y would flatten at the top of the
   // plot instead of forcing the axis to widen around it.
-  const series = useMemo(() => {
+  const logSeries = useMemo(() => {
     if (!result) return null;
     const perWeight: number[][] = Array.from({ length: NUM_WEIGHTS }, () => []);
     for (const step of result.history) {
@@ -137,9 +135,9 @@ export default function BairdCounterexample() {
   const canvasRef = useCanvas((ctx, size) => {
     drawBackground(ctx, size);
 
-    if (!series || !result) {
-      ctx.font = '12px Inter, sans-serif';
-      ctx.fillStyle = '#64748b';
+    if (!logSeries || !result) {
+      ctx.font = FONT_BODY(12);
+      ctx.fillStyle = INK_FAINT;
       ctx.textAlign = 'center';
       ctx.fillText(
         isComputing ? 'Computing…' : 'Press "Run Baird’s counterexample" below',
@@ -159,7 +157,11 @@ export default function BairdCounterexample() {
     // centred on that point, so half the stroke would otherwise spill into the padding above.
     withClip(ctx, plot, () => {
       for (let i = 0; i < NUM_WEIGHTS; i++) {
-        drawSeries(ctx, plot, series[i], { color: WEIGHT_COLORS[i], width: 1.5 });
+        drawSeries(ctx, plot, logSeries[i], {
+          color: WEIGHT_STROKES[i].color,
+          dash: WEIGHT_STROKES[i].dash,
+          width: 1.5,
+        });
       }
     });
 
@@ -289,11 +291,22 @@ export default function BairdCounterexample() {
       </div>
 
       {/* Legend. Eight fixed series, not a toggleable comparison, so plain text rather than
-          interactive controls. */}
-      <div className="flex flex-wrap gap-3">
-        {WEIGHT_COLORS.map((color, i) => (
-          <div key={i} className="flex items-center gap-1.5 text-xs" style={{ color }}>
-            <span className="w-2 h-2 rounded-full" aria-hidden="true" style={{ backgroundColor: color }} />
+          interactive controls. The swatch has to be a line segment rather than a dot, because half
+          of these series are distinguished by their dash pattern and a dot cannot show one. */}
+      <div className="flex flex-wrap gap-4">
+        {WEIGHT_STROKES.map((stroke, i) => (
+          <div key={i} className="flex items-center gap-2 t-caption">
+            <svg width="18" height="6" aria-hidden="true" className="shrink-0 overflow-visible">
+              <line
+                x1="0"
+                y1="3"
+                x2="18"
+                y2="3"
+                stroke={stroke.color}
+                strokeWidth="1.5"
+                strokeDasharray={stroke.dash.length > 0 ? stroke.dash.join(' ') : undefined}
+              />
+            </svg>
             w{i}
           </div>
         ))}

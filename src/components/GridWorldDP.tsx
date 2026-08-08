@@ -14,6 +14,7 @@ import {
   valueIterationStep,
   type DpState,
 } from '../rl/gridworld';
+import { ACCENT, INK, withAlpha } from '../utils/palette';
 
 type Mode = 'value' | 'policy';
 
@@ -59,7 +60,7 @@ export default function GridWorldDP() {
   const maxVal = Math.max(...cellValues, 0.01);
 
   function getCellColor(v: number): string {
-    if (maxVal === minVal) return 'rgba(0,212,255,0.1)';
+    if (maxVal === minVal) return withAlpha(ACCENT, 0.1);
     const t = (v - minVal) / (maxVal - minVal);
     const r = Math.round(251 * (1 - t));
     const g = Math.round(113 * (1 - t) + 212 * t);
@@ -94,7 +95,7 @@ export default function GridWorldDP() {
         <button
           onClick={() => setIsRunning(r => !r)}
           disabled={converged}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-emerald to-accent-teal text-dark-900 hover:scale-105 transition-transform cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
@@ -139,7 +140,7 @@ export default function GridWorldDP() {
                   }`}
                   style={
                     !wall
-                      ? { backgroundColor: goal ? 'rgba(52,211,153,0.2)' : getCellColor(values[r][c]) }
+                      ? { backgroundColor: goal ? withAlpha(INK, 0.2) : getCellColor(values[r][c]) }
                       : undefined
                   }
                 >

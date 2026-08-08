@@ -137,12 +137,18 @@ export function drawSeries(
   ctx: CanvasRenderingContext2D,
   plot: Plot,
   values: readonly number[],
-  options: { color: string; width?: number; dashed?: boolean } = { color: ACCENT }
+  options: { color: string; width?: number; dashed?: boolean; dash?: readonly number[] } = {
+    color: ACCENT,
+  }
 ) {
   if (values.length < 2) return;
-  const { color, width = 2, dashed = false } = options;
+  const { color, width = 2, dashed = false, dash } = options;
 
-  if (dashed) ctx.setLineDash([4, 4]);
+  // `dash` is the explicit form, for callers separating many series by stroke pattern rather than by
+  // hue; `dashed` stays as the shorthand the existing callers use. An empty array means solid, so a
+  // caller can pass `series(i).dash` straight through without checking it.
+  const pattern = dash ?? (dashed ? [4, 4] : []);
+  if (pattern.length > 0) ctx.setLineDash([...pattern]);
   ctx.beginPath();
   for (let i = 0; i < values.length; i++) {
     const x = plot.x(i, values.length);
@@ -153,7 +159,7 @@ export function drawSeries(
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
   ctx.stroke();
-  if (dashed) ctx.setLineDash([]);
+  if (pattern.length > 0) ctx.setLineDash([]);
 }
 
 /** Horizontal reference line with an optional right-aligned label. */
