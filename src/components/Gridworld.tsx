@@ -21,6 +21,7 @@ import { heatStep } from '../utils/palette';
 import { useGridworldAgent, type Point } from '../hooks/useGridworldAgent';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import ChapterList from './ChapterList';
+import { CornerTicks } from './PrintFurniture';
 import ChapterPanel from './ChapterPanel';
 import RewardCurve from './RewardCurve';
 
@@ -165,7 +166,8 @@ export default function Gridworld({ onOpenModule }: Props) {
           <ChapterList />
         ) : (
           <>
-            <figure>
+            <figure className="fig-frame">
+              <CornerTicks />
               <figcaption className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 border-b border-rule pb-3 mb-5">
                 <span className="t-caption">fig. 1 — the syllabus as a state space</span>
                 {/* Not a live region. The heat re-roots on every tile the pointer crosses, and narrating

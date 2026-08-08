@@ -3,6 +3,7 @@ import { modules } from '../data/curriculum';
 import { theoryFor } from '../data/theory';
 import { CHAPTER_TILES, chapterNumber, tileCoords } from '../data/grid';
 import GridMiniMap from './GridMiniMap';
+import { CornerTicks } from './PrintFurniture';
 import MathBlock from './MathBlock';
 import TheoryNarrative from './TheoryNarrative';
 import { useProgress } from '../hooks/progressContext';
@@ -255,7 +256,8 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
              * separately-built labs read as one document — none of them was touched to achieve it.
              */}
             {hasInteractive && VisualizationComponent && (
-              <figure className="lab-figure mb-16">
+              <figure className="lab-figure fig-frame mb-16">
+                <CornerTicks />
                 <p className="t-caption mb-3">{figureNumber(1)} — primary simulation</p>
                 <h3 className="t-h3 mb-6">Interactive Lab: {mod.title}</h3>
                 <Suspense fallback={<LabFallback />}>

@@ -6,6 +6,7 @@ import ModuleDetail from './components/ModuleDetail';
 import Resources from './components/Resources';
 import CheatSheetModal from './components/CheatSheetModal';
 import MathBlock from './components/MathBlock';
+import { CropMarks, RegistrationTarget } from './components/PrintFurniture';
 import { useModuleRoute } from './hooks/useModuleRoute';
 import { scrollToId, scrollToTop } from './utils/scroll';
 import { modules } from './data/curriculum';
@@ -51,7 +52,10 @@ export default function App() {
   const { moduleId, unknownId, openModule, closeModule } = useModuleRoute(MODULE_IDS);
 
   return (
-    <div className="min-h-screen bg-paper text-ink">
+    <div className="min-h-screen bg-paper text-ink relative">
+      {/* The trim marks, at the corners of the content box. They and the target ship together. */}
+      <CropMarks />
+
       <a
         href="#curriculum"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-accent focus:text-ink focus:font-medium"
@@ -67,6 +71,11 @@ export default function App() {
        */}
       <header>
         <div className="max-w-[960px] mx-auto px-6">
+          {/* Above the masthead and hard right, where a reader would never reach for a control. */}
+          <div className="pt-4 pb-3">
+            <RegistrationTarget />
+          </div>
+
           <div className="h-[3px] bg-ink" />
 
           <div className="flex items-baseline justify-between gap-8 py-4">

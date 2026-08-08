@@ -1,3 +1,5 @@
+import { CornerTicks } from './PrintFurniture';
+
 /**
  * Figure 2 — mean return per episode.
  *
@@ -79,7 +81,8 @@ export default function RewardCurve({ episodes }: Props) {
   const last = smoothed.length > 0 ? smoothed[smoothed.length - 1] : (raw[raw.length - 1] ?? null);
 
   return (
-    <figure className="mt-11">
+    <figure className="fig-frame mt-11">
+      <CornerTicks />
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 border-b border-rule pb-3 mb-5">
         <span className="t-caption">fig. 2 — mean return per episode, first run</span>
         <span className="t-caption">
