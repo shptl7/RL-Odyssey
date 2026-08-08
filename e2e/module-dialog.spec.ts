@@ -15,7 +15,8 @@ test('every chapter names its own position on the map', async ({ page }) => {
     await page.goto(`/#/module/${chapter.id}`);
 
     const { col, row } = tileCoords(chapter.tile);
-    const breadcrumb = page.locator('[role="dialog"] p.t-caption').first();
+    // Not first(): the masthead folio is a caption too, and sits above this one.
+    const breadcrumb = page.locator('[role="dialog"] p.t-caption', { hasText: 'fig. 1 ·' });
 
     await expect(breadcrumb, chapter.id).toContainText(
       `fig. 1 · tile (${col}, ${row}) · chapter ${String(index + 1).padStart(2, '0')}`
@@ -119,4 +120,97 @@ test('the labs tab still reaches every lab component it did before', async ({ pa
   }
 
   expect(Object.values(expected).reduce((a, b) => a + b, 0), 'total lab slots').toBe(24);
+});
+
+test('every chapter opens as an issue of the same publication', async ({ page }) => {
+  // The same masthead the landing page carries: a chapter is not an overlay on the site, it is a
+  // page of it. The wordmark is the way back.
+  for (const chapter of [CHAPTER_TILES[0], CHAPTER_TILES[4], CHAPTER_TILES[9]]) {
+    await page.goto(`/#/module/${chapter.id}`);
+
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('button', { name: /RL Odyssey/ }), chapter.id).toBeVisible();
+    await expect(dialog, chapter.id).toContainText(`of ${CHAPTER_TILES.length} · two inks`);
+  }
+
+  /**
+   * Reached from a clean load, deliberately. Navigating between two hashes does not reload the
+   * document, so each goto above fired a hashchange and left a history entry — and closing unwinds
+   * one, which would land on the previous chapter rather than on the map. That is correct behaviour
+   * and the wrong setup for asserting it.
+   */
+  await page.goto('/');
+  await page.locator('a[href="#/module/pg"]').click();
+  // The tile selects; the panel below the map is what opens.
+  await page.getByRole('button', { name: 'open chapter' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+
+  await page.getByRole('dialog').getByRole('button', { name: /RL Odyssey/ }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('ends every chapter on the map, with the chapters either side live', async ({ page }) => {
+  for (const [index, chapter] of CHAPTER_TILES.entries()) {
+    await page.goto(`/#/module/${chapter.id}`);
+
+    // Last figure on the page: the reader has finished, and is deciding what to do next.
+    const map = page.locator('[role="dialog"] .fig-frame').last();
+    await expect(map, chapter.id).toContainText(`fig. ${index + 1}.0 — where this chapter sits`);
+
+    // Exactly one tile ringed, and it is this chapter's.
+    await expect(page.locator('[role="dialog"] .gw-map-here'), chapter.id).toHaveCount(1);
+
+    // Adjacency is in the syllabus, not on the grid — chapters are never orthogonally adjacent, by
+    // build-enforced invariant, so grid adjacency would be empty every time.
+    const expected = [CHAPTER_TILES[index - 1], CHAPTER_TILES[index + 1]].filter(Boolean);
+    const links = await page.evaluate(() =>
+      [...document.querySelectorAll('.gw-map-link')].map(a => a.getAttribute('href'))
+    );
+
+    expect(links, chapter.id).toEqual(expected.map(c => `#/module/${c.id}`));
+  }
+});
+
+test('says so at the two ends rather than showing a dead link', async ({ page }) => {
+  await page.goto(`/#/module/${CHAPTER_TILES[0].id}`);
+  await expect(page.locator('[role="dialog"] .fig-frame').last()).toContainText(
+    'this is the first chapter'
+  );
+  await expect(page.locator('.gw-map-link')).toHaveCount(1);
+
+  await page.goto(`/#/module/${CHAPTER_TILES[9].id}`);
+  await expect(page.locator('[role="dialog"] .fig-frame').last()).toContainText(
+    'this is the last chapter'
+  );
+  await expect(page.locator('.gw-map-link')).toHaveCount(1);
+});
+
+test('following a neighbour moves to that chapter', async ({ page }) => {
+  await page.goto('/#/module/dp');
+
+  await page.locator('.gw-map-link').first().click();
+
+  expect(page.url()).toContain('#/module/mdps');
+  await expect(page.locator('#module-detail-title')).toHaveText('Markov Decision Processes');
+  // And the map has moved with it.
+  await expect(page.locator('[role="dialog"] .fig-frame').last()).toContainText('fig. 2.0');
+});
+
+test('announces the map as links once it has any', async ({ page }) => {
+  /**
+   * `role="img"` makes everything inside presentational, which is right for a picture and wrong the
+   * moment the picture contains links — they would be announced by nothing at all.
+   */
+  await page.goto('/#/module/dp');
+  const inChapter = page.locator('[role="dialog"] svg[aria-label*="course"]');
+  await expect(inChapter).toHaveAttribute('role', 'group');
+
+  for (const link of await page.locator('.gw-map-link').all()) {
+    await expect(link).toHaveAttribute('aria-label', /^Chapter \d\d, /);
+  }
+
+  // On the phone the same component is a picture, and should be announced as one.
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto('/');
+  await expect(page.locator('.gw-map')).toHaveAttribute('role', 'img');
 });

@@ -68,6 +68,24 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
   /** Figures inside a chapter are numbered from it, so `fig. 3.2` cannot be mistaken for `fig. 1`. */
   const figureNumber = (index: number) => `fig. ${number}.${index}`;
 
+  // The chapters either side in teaching order — the ones the mini-map at the end makes live.
+  const before = number > 1 ? modules.find(m => m.id === CHAPTER_TILES[number - 2].id) : undefined;
+  const after =
+    number < CHAPTER_TILES.length
+      ? modules.find(m => m.id === CHAPTER_TILES[number].id)
+      : undefined;
+
+  const neighbours = [
+    before && { chapter: before, at: number - 1 },
+    after && { chapter: after, at: number + 1 },
+  ]
+    .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
+    .map(({ chapter, at }) => ({
+      tile: CHAPTER_TILES[at - 1].tile,
+      href: `#/module/${chapter.id}`,
+      label: `Chapter ${String(at).padStart(2, '0')}, ${chapter.title}`,
+    }));
+
   return (
     <div
       ref={dialogRef}
@@ -77,7 +95,24 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
       tabIndex={-1}
       className="fixed inset-0 z-50 overflow-auto bg-paper focus:outline-none"
     >
-      <div className="max-w-[960px] mx-auto px-6 py-11">
+      <div className="max-w-[960px] mx-auto px-6 pb-11">
+        {/* The same masthead the landing page carries. A chapter is an issue of the same
+            publication, not an overlay on top of one, and the wordmark is the way back to the map. */}
+        <div className="h-[3px] bg-ink" />
+        <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 py-4">
+          <button
+            onClick={onClose}
+            className="tap font-serif text-[29px] leading-9 text-ink whitespace-nowrap cursor-pointer hover:text-accent-deep transition-colors"
+          >
+            RL Odyssey
+            <span className="sr-only"> — back to the map</span>
+          </button>
+          <p className="t-caption cap-align-folio">
+            chapter {String(number).padStart(2, '0')} of {CHAPTER_TILES.length} · two inks
+          </p>
+        </div>
+        <div className="h-[0.75px] bg-ink mb-11" />
+
         <div className="flex flex-col-reverse sm:flex-row sm:items-start justify-between gap-8 border-b border-rule pb-8 mb-16">
           <div className="measure">
             {/* The breadcrumb is where the chapter came from, in the map's own vocabulary. "fig. 1"
@@ -100,35 +135,25 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
             <p className="t-deck mt-3">{mod.subtitle}</p>
           </div>
 
-          <div className="flex flex-col items-start sm:items-end gap-5 shrink-0">
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => toggleModuleComplete(moduleId)}
-                aria-pressed={isComplete}
-                className={`tap t-label px-4 py-2 rounded-[20px] border transition-colors cursor-pointer ${
-                  isComplete
-                    ? 'bg-ink text-paper border-ink'
-                    : 'border-rule text-ink-soft hover:text-ink'
-                }`}
-              >
-                {isComplete ? 'Completed' : 'Mark complete'}
-              </button>
-              <button
-                onClick={onClose}
-                aria-label="Close module"
-                className="tap t-label px-4 py-2 rounded-[20px] border border-rule text-ink-soft hover:text-ink transition-colors cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-
-            {tile && (
-              <GridMiniMap
-                ringed={tile}
-                label={`Chapter ${number} sits on tile ${position?.col}, ${position?.row} of the course map.`}
-                className="w-[260px] max-w-full"
-              />
-            )}
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              onClick={() => toggleModuleComplete(moduleId)}
+              aria-pressed={isComplete}
+              className={`tap t-label px-4 py-2 rounded-[20px] border transition-colors cursor-pointer ${
+                isComplete
+                  ? 'bg-ink text-paper border-ink'
+                  : 'border-rule text-ink-soft hover:text-ink'
+              }`}
+            >
+              {isComplete ? 'Completed' : 'Mark complete'}
+            </button>
+            <button
+              onClick={onClose}
+              aria-label="Close module"
+              className="tap t-label px-4 py-2 rounded-[20px] border border-rule text-ink-soft hover:text-ink transition-colors cursor-pointer"
+            >
+              Close
+            </button>
           </div>
         </div>
 
@@ -286,7 +311,43 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
           </div>
         )}
 
-        <div className="pt-4 pb-8">
+        {/**
+         * The map, at the end, where a reader who has finished the chapter is deciding what to do
+         * next. The current tile is ringed and the two chapters either side of it in teaching order
+         * are live — which is what makes this a way out rather than a picture of one.
+         *
+         * "Adjacent" is adjacency in the syllabus, not on the grid: chapters are never orthogonally
+         * adjacent to each other, by build-enforced invariant, so grid adjacency would be an empty
+         * set every time.
+         */}
+        {tile && (
+          <figure className="fig-frame mt-16">
+            <CornerTicks />
+            <figcaption className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 border-b border-rule pb-3 mb-5">
+              <span className="t-caption">fig. {number}.0 — where this chapter sits</span>
+              <span className="t-caption">
+                {neighbours.length > 0
+                  ? `${neighbours.length === 1 ? 'the chapter' : 'the chapters'} either side are live`
+                  : 'the whole course'}
+              </span>
+            </figcaption>
+
+            <GridMiniMap
+              ringed={tile}
+              links={neighbours}
+              label={`The course. Chapter ${number} is ringed, on tile ${position?.col}, ${position?.row}.`}
+              className="w-[384px] max-w-full"
+            />
+
+            <p className="t-caption mt-5">
+              {before ? `previous — ${before.title}` : 'this is the first chapter'}
+              {' · '}
+              {after ? `next — ${after.title}` : 'this is the last chapter'}
+            </p>
+          </figure>
+        )}
+
+        <div className="pt-11 pb-8">
           <button
             onClick={onClose}
             className="tap t-label text-accent-deep underline underline-offset-4 decoration-rule hover:decoration-current transition-colors cursor-pointer"

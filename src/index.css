@@ -803,6 +803,25 @@ body::after {
     stroke-width: 0.75;
   }
 
+  /* A tile on the mini-map that is a way somewhere. Ringed like a chapter, and deepened on hover so
+     the map reads as navigable rather than as a picture that happens to respond. */
+  .gw-map-link rect {
+    stroke: color-mix(in srgb, var(--second-ink) 45%, transparent);
+    stroke-width: 1.2;
+    transition: stroke 180ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .gw-map-link:hover rect,
+  .gw-map-link:focus-visible rect {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+
+  .gw-map-link:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
   /* "You are here", in the same 1.5px ink the grid uses for a selected tile. */
   .gw-map-here {
     stroke: var(--ink);
