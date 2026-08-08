@@ -464,6 +464,14 @@ body::after {
     top: -12px;
   }
 
+  /* Once the folio wraps below the wordmark there are no cap heights to align, and the lift just
+     pulls it into the rule above. */
+  @media (max-width: 639px) {
+    .cap-align-folio {
+      top: 0;
+    }
+  }
+
   .versal {
     float: left;
     font-family: var(--font-serif);
@@ -920,6 +928,31 @@ body::after {
  * and must never read as controls.
  */
 @layer components {
+  /**
+   * A 44px hit area, without a 44px box.
+   *
+   * The accessibility floor asks for 44px targets, and a mono nav link is 16px tall by design —
+   * growing the box to meet the number would redraw the masthead to satisfy a measurement. The
+   * pseudo-element expands what the finger hits and leaves what the eye sees alone.
+   *
+   * Applied only where the expansion cannot reach another control. The one place it could — the
+   * completion mark sitting 16px from the chapter title in the progress list — is given a real 44px
+   * button with the 14px square centred inside it instead, because an invisible overlay that steals
+   * a tap from its neighbour is worse than the small target it replaced.
+   */
+  .tap {
+    position: relative;
+  }
+
+  .tap::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
   .crop-marks {
     position: absolute;
     inset: 0;

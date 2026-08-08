@@ -248,3 +248,166 @@ test.describe('canvas sizing', () => {
     await expect.poll(async () => (await canvas.screenshot()).byteLength).not.toBe(before);
   });
 });
+
+/**
+ * The brief names six widths. These walk all six in one page rather than reloading at each, which
+ * is also the harder case: the layout has to survive being resized, not merely being born correct.
+ */
+test.describe('at every width the brief names', () => {
+  test.skip(({ isMobile }) => isMobile, 'drives its own viewport sizes');
+
+  const WIDTHS = [320, 375, 768, 1024, 1440, 2560];
+
+  test('never scrolls sideways', async ({ page }) => {
+    await page.goto('/');
+
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+      expect(scrollWidth, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(clientWidth + 1);
+    }
+  });
+
+  test('keeps the hero leading on the baseline unit at each band', async ({ page }) => {
+    await page.goto('/');
+
+    // 64 above 900, 52 between, 40 below 640 — all whole multiples of four, so the hero never
+    // pushes what follows it off the grid.
+    for (const [width, leading] of [
+      [320, '40px'],
+      [375, '40px'],
+      [768, '52px'],
+      [1024, '64px'],
+      [1440, '64px'],
+      [2560, '64px'],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      const hero = await page.evaluate(
+        () => getComputedStyle(document.querySelector('.t-hero')!).lineHeight
+      );
+      expect(hero, `hero leading at ${width}px`).toBe(leading);
+    }
+  });
+
+  test('screens only where there is room, and trims only where there is a margin', async ({ page }) => {
+    await page.goto('/');
+
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+
+      const state = await page.evaluate(() => {
+        const dense = document.querySelector('.gw-tile[data-step="4"]');
+        return {
+          screened: dense ? getComputedStyle(dense).backgroundImage !== 'none' : false,
+          hasGrid: !!document.querySelector('div[role="grid"]'),
+        };
+      });
+
+      const wide = width >= 900;
+      expect(state.screened, `screen at ${width}px`).toBe(wide);
+      // Below 900 the crop marks and the target go together; above it they arrive together.
+      await expect(page.locator('.crop-mark').first(), `crop marks at ${width}px`).toBeVisible({
+        visible: wide,
+      });
+      await expect(page.locator('.registration-target'), `target at ${width}px`).toBeVisible({
+        visible: wide,
+      });
+    }
+  });
+});
+
+/**
+ * The accessibility floor asks for 44px targets. What matters is not the size of the box but whether
+ * a finger landing near a control activates it, so this hit-tests: from each control's centre, step
+ * out to a 44x44 footprint and ask the document what is there.
+ *
+ * Several controls are deliberately smaller than 44px — a mono nav link is 16px tall by design — and
+ * carry an expanded hit area instead. Measuring boxes would have called those failures and measuring
+ * nothing would have called them fine.
+ */
+test.describe('touch targets', () => {
+  test.skip(({ isMobile }) => isMobile, 'runs once, at a phone width');
+
+  for (const [name, url] of [
+    ['landing page', '/'],
+    ['module dialog', '/#/module/dp'],
+  ] as const) {
+    test(`every control on the ${name} can be hit at 44px`, async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 900 });
+      await page.goto(url);
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(200);
+
+      const failures = await page.evaluate(() => {
+        const out: string[] = [];
+        const controls = [
+          ...document.querySelectorAll('a, button, [role="checkbox"], input'),
+        ].filter(el => {
+          const style = getComputedStyle(el);
+          // sr-only controls are full size once focused; they are not the problem.
+          if (style.position === 'absolute' && style.clip !== 'auto') return false;
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight;
+        });
+
+        for (const el of controls) {
+          const r = el.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+
+          // Occluded by something above it — the page under an open dialog — so not a target here.
+          const centre = document.elementFromPoint(cx, cy);
+          if (!centre || (centre !== el && !el.contains(centre))) continue;
+
+          const half = 21;
+          const missed = [
+            [cx, cy - half],
+            [cx, cy + half],
+            [cx - half, cy],
+            [cx + half, cy],
+          ].filter(([x, y]) => {
+            const hit = document.elementFromPoint(x, y);
+            return !hit || (hit !== el && !el.contains(hit) && !hit.contains(el));
+          }).length;
+
+          if (missed > 0) {
+            const label = (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 30);
+            out.push(`${Math.round(r.width)}x${Math.round(r.height)} "${label}" misses ${missed}/4`);
+          }
+        }
+        return out;
+      });
+
+      expect(failures, 'controls whose hit area is under 44px').toEqual([]);
+    });
+  }
+
+  test('an expanded hit area never steals a tap from its neighbour', async ({ page }) => {
+    /**
+     * The reason the completion mark in the progress list is a real 44px button rather than a 14px
+     * one with an overlay: its neighbour sits 8px away, and an invisible expander would have covered
+     * the chapter title. Tapping the title must still open the chapter.
+     */
+    await page.setViewportSize({ width: 375, height: 900 });
+    await page.goto('/');
+    await page.locator('#progress').scrollIntoViewIfNeeded();
+
+    const title = page.locator('#progress button', { hasText: 'Multi-Armed Bandits' }).first();
+    const box = (await title.boundingBox())!;
+
+    // The left edge of the title, which is where an overlay from the mark would reach.
+    await page.mouse.click(box.x + 4, box.y + box.height / 2);
+    await expect(page.getByRole('dialog')).toBeVisible();
+
+    // And the mark itself still toggles rather than opening anything.
+    await page.keyboard.press('Escape');
+    await page.locator('#progress [role="checkbox"]').first().click();
+    await expect(page.locator('#progress [role="checkbox"]').first()).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
+  });
+});

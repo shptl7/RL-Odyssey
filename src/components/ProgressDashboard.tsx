@@ -67,25 +67,31 @@ export default function ProgressDashboard({ onSelectModule }: Props) {
             return (
               <li
                 key={mod.id}
-                className="flex items-baseline gap-4 py-3 border-b border-rule"
+                className="flex items-baseline gap-2 py-3 border-b border-rule"
               >
                 <button
                   onClick={() => toggleModuleComplete(mod.id)}
                   role="checkbox"
                   aria-checked={isComplete}
                   aria-label={`Mark ${mod.title} complete`}
-                  /* A filled square rather than a tick: the design has no icon set, and a box that
-                     is either ink or paper says the same thing at 14px. */
-                  className={`w-3.5 h-3.5 rounded-[4px] border transition-colors cursor-pointer shrink-0 self-center ${
-                    isComplete ? 'bg-ink border-ink' : 'border-rule hover:border-ink'
-                  }`}
-                />
+                  /* 44px of button around a 14px mark. An invisible overlay would have been tidier
+                     and would have covered the title sitting beside it. */
+                  className="w-11 h-11 -my-3 flex items-center justify-center shrink-0 self-center cursor-pointer"
+                >
+                  {/* A filled square rather than a tick: the design has no icon set, and a box that
+                      is either ink or paper says the same thing at 14px. */}
+                  <span
+                    className={`block w-3.5 h-3.5 rounded-[4px] border transition-colors ${
+                      isComplete ? 'bg-ink border-ink' : 'border-rule hover:border-ink'
+                    }`}
+                  />
+                </button>
                 <span className="t-caption w-6 shrink-0">
                   {String(chapterNumber(mod.id)).padStart(2, '0')}
                 </span>
                 <button
                   onClick={() => onSelectModule(mod.id)}
-                  className="flex-1 text-left cursor-pointer group min-w-0"
+                  className="tap flex-1 text-left cursor-pointer group min-w-0"
                 >
                   <span
                     className={`t-body group-hover:text-accent-deep transition-colors ${
@@ -116,7 +122,7 @@ export default function ProgressDashboard({ onSelectModule }: Props) {
               </button>
               <button
                 onClick={() => setConfirmingReset(false)}
-                className="t-label text-ink-soft hover:text-ink transition-colors cursor-pointer"
+                className="tap t-label text-ink-soft hover:text-ink transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -124,7 +130,7 @@ export default function ProgressDashboard({ onSelectModule }: Props) {
           ) : (
             <button
               onClick={() => setConfirmingReset(true)}
-              className="t-label text-ink-soft hover:text-ink transition-colors cursor-pointer"
+              className="tap t-label text-ink-soft hover:text-ink transition-colors cursor-pointer"
             >
               Reset all progress
             </button>

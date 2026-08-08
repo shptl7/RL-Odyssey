@@ -25,7 +25,7 @@ export default function Resources({ onOpenCheatSheet }: Props) {
         <div className="mb-11 flex flex-wrap items-baseline gap-x-5 gap-y-1">
           <button
             onClick={onOpenCheatSheet}
-            className="t-label text-accent-deep underline underline-offset-4 decoration-rule hover:decoration-current transition-colors cursor-pointer"
+            className="tap t-label text-accent-deep underline underline-offset-4 decoration-rule hover:decoration-current transition-colors cursor-pointer"
           >
             open the cheat sheet
           </button>

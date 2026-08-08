@@ -58,7 +58,7 @@ export default function App() {
 
       <a
         href="#curriculum"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-accent focus:text-ink focus:font-medium"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-3 focus:rounded-lg focus:bg-accent focus:text-ink focus:font-medium"
       >
         Skip to curriculum
       </a>
@@ -78,10 +78,13 @@ export default function App() {
 
           <div className="h-[3px] bg-ink" />
 
-          <div className="flex items-baseline justify-between gap-8 py-4">
+          {/* Wraps rather than squeezing. Below about 560px the wordmark and the folio cannot sit
+              on one line, and shrinking the wordmark to fit broke it across two lines with the
+              second one indented — so the folio drops beneath it instead. */}
+          <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 py-4">
             <button
               onClick={scrollToTop}
-              className="font-serif text-[29px] leading-9 text-ink cursor-pointer hover:text-accent-deep transition-colors"
+              className="font-serif text-[29px] leading-9 text-ink whitespace-nowrap cursor-pointer hover:text-accent-deep transition-colors"
             >
               RL Odyssey
               <span className="sr-only"> — back to top</span>
@@ -102,7 +105,7 @@ export default function App() {
                    accessible name from rendered text — so `t-eyebrow` here would rename these three
                    buttons to CHAPTERS, FIGURES and ABOUT for a screen reader and for the tests that
                    look for them. */
-                className="t-caption hover:text-ink transition-colors cursor-pointer"
+                className="tap t-caption hover:text-ink transition-colors cursor-pointer"
               >
                 {item.label}
               </button>

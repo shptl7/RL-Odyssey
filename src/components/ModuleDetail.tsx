@@ -85,7 +85,7 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
             <p className="t-caption mb-5">
               <button
                 onClick={onClose}
-                className="hover:text-ink transition-colors cursor-pointer underline underline-offset-4 decoration-rule"
+                className="tap hover:text-ink transition-colors cursor-pointer underline underline-offset-4 decoration-rule"
               >
                 fig. 1
               </button>
@@ -105,7 +105,7 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
               <button
                 onClick={() => toggleModuleComplete(moduleId)}
                 aria-pressed={isComplete}
-                className={`t-label px-4 py-2 rounded-[20px] border transition-colors cursor-pointer ${
+                className={`tap t-label px-4 py-2 rounded-[20px] border transition-colors cursor-pointer ${
                   isComplete
                     ? 'bg-ink text-paper border-ink'
                     : 'border-rule text-ink-soft hover:text-ink'
@@ -116,7 +116,7 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
               <button
                 onClick={onClose}
                 aria-label="Close module"
-                className="t-label px-4 py-2 rounded-[20px] border border-rule text-ink-soft hover:text-ink transition-colors cursor-pointer"
+                className="tap t-label px-4 py-2 rounded-[20px] border border-rule text-ink-soft hover:text-ink transition-colors cursor-pointer"
               >
                 Close
               </button>
@@ -149,7 +149,7 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
               role="tab"
               aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`t-label pb-3 -mb-px border-b transition-colors cursor-pointer whitespace-nowrap ${
+              className={`tap t-label pb-3 -mb-px border-b transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === tab.id
                   ? 'border-ink text-ink'
                   : 'border-transparent text-ink-soft hover:text-ink'
@@ -289,7 +289,7 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
         <div className="pt-4 pb-8">
           <button
             onClick={onClose}
-            className="t-label text-accent-deep underline underline-offset-4 decoration-rule hover:decoration-current transition-colors cursor-pointer"
+            className="tap t-label text-accent-deep underline underline-offset-4 decoration-rule hover:decoration-current transition-colors cursor-pointer"
           >
             ← back to the map
           </button>
