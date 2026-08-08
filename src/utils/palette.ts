@@ -16,7 +16,8 @@ export const PAPER = '#fbf7ef';
 export const PAPER_SUNK = '#f4efe3';
 export const INK = '#1a1a18';
 export const INK_SOFT = '#6b675e';
-export const INK_FAINT = '#a39c8c';
+/** See the note in index.css: #a39c8c measured 2.56:1 on paper, and this is set as text. */
+export const INK_FAINT = '#716c5d';
 export const RULE = '#ded7c8';
 export const ACCENT = '#d85a30';
 export const ACCENT_DEEP = '#4a1b0c';

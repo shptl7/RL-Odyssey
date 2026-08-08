@@ -449,8 +449,7 @@ export default function AlgorithmComparison() {
 
       <div className="glass-card rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg" aria-hidden="true">💡</span>
-          <div className="text-slate-400">
+                    <div className="text-slate-400">
             <strong className="text-white">What to look for:</strong> Q-Learning learns the optimal
             edge path, yet its <em>online</em> return is usually the worst of the four — while
             exploring it keeps falling off the cliff. SARSA settles for the safer route and earns

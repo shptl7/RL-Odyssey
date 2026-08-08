@@ -42,7 +42,12 @@
   --paper-sunk: #f4efe3;
   --ink: #1a1a18;
   --ink-soft: #6b675e;
-  --ink-faint: #a39c8c;
+  /* Darkened from the brief's #a39c8c, which measured 2.56:1 on paper and 2.38:1 on the sunk
+     stock against AA's 4.5:1 — and every eyebrow, caption, axis label and figure number on the
+     site is set in it. Three AA-passing ink tiers do not exist on this paper: the ceiling for
+     4.5:1 sits just above --ink-soft, so the faint tier is now separated from the secondary one by
+     size and face rather than by value, which the type scale was already doing. */
+  --ink-faint: #716c5d;
   --rule: #ded7c8;
   --accent: #d85a30;
   --accent-deep: #4a1b0c;
@@ -499,7 +504,7 @@ body {
   }
 
   .gw-list-item:hover h3 {
-    color: var(--accent);
+    color: var(--accent-deep);
   }
 
   /* A forced-colours palette has no notion of a second ink pass; the trail would come through as a

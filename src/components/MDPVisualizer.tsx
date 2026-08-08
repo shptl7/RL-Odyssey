@@ -414,8 +414,7 @@ export default function MDPVisualizer() {
       {/* Insight */}
       <div className="glass-card rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg">💡</span>
-          <div className="text-slate-400">
+                    <div className="text-slate-400">
             <strong className="text-white">MDP Visualization:</strong> This is a simple MDP with 4 states. 
             S3 is the terminal state with reward +10. Watch how value iteration propagates the value 
             backwards through the state space. The Bellman equation shows exactly how each state's value is computed.

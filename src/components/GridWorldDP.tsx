@@ -156,10 +156,7 @@ export default function GridWorldDP() {
                   {wall ? (
                     <span className="text-slate-600 text-lg">▓</span>
                   ) : goal ? (
-                    <>
-                      <span className="text-lg">⭐</span>
-                      <span className="text-[10px] text-accent-teal font-mono">GOAL</span>
-                    </>
+                    <span className="text-[10px] text-accent-deep font-mono">GOAL</span>
                   ) : (
                     <>
                       {/* No colour class on any of these: they inherit the plate's paired text

@@ -68,8 +68,7 @@ export default function CheatSheetModal({ onClose }: Props) {
         <div className="p-4 sm:p-6 border-b border-white/10 flex items-center justify-between gap-3 bg-dark-800/80">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center text-xl shrink-0" aria-hidden="true">
-              ⚡
-            </div>
+                          </div>
             <div className="min-w-0">
               <h2 id="cheat-sheet-title" className="text-lg sm:text-xl font-bold text-white">RL Master Cheat Sheet</h2>
               <p className="text-xs text-slate-400 truncate">Quick Reference for Sutton &amp; Barto Theory &amp; Algorithms</p>
@@ -80,7 +79,7 @@ export default function CheatSheetModal({ onClose }: Props) {
               onClick={copySheet}
               className="px-3 py-1.5 rounded-xl text-xs font-medium bg-dark-700 hover:bg-dark-600 text-slate-300 transition-colors flex items-center gap-1.5 cursor-pointer"
             >
-              {copyFailed ? '✕ Copy failed' : copied ? '✓ Copied Markdown' : '📋 Copy Markdown'}
+              {copyFailed ? '✕ Copy failed' : copied ? '✓ Copied Markdown' : 'Copy Markdown'}
             </button>
             <button
               onClick={onClose}

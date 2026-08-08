@@ -339,8 +339,7 @@ export default function ModelIsWrong() {
 
       <div className="glass-card rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg" aria-hidden="true">💡</span>
-          <div className="text-slate-400">
+                    <div className="text-slate-400">
             <strong className="text-white">A model is a memory, and memories go stale.</strong>{' '}
             {blurb} Dyna-Q+ adds κ√τ to the reward of any transition it has not tried lately, so
             staleness itself becomes worth investigating. Optimal path here:{' '}

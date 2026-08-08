@@ -293,7 +293,7 @@ export default function ExplorationShowdown() {
           onClick={randomizeArms}
           className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors cursor-pointer"
         >
-          🎲 Randomize Probabilities
+          Randomize probabilities
         </button>
         <button
           onClick={reset}

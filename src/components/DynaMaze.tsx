@@ -353,8 +353,7 @@ export default function DynaMaze() {
 
       <div className="glass-card rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg" aria-hidden="true">💡</span>
-          <div className="text-slate-400">
+                    <div className="text-slate-400">
             <strong className="text-white">Planning is replayed experience.</strong> Each real step
             also does <em>n</em> backups drawn from the model — remembered transitions, replayed
             for free. The orange tint shows which cells the model knows; the brighter flashes are

@@ -2,11 +2,21 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 const PREFIX = '#/module/';
 
-function parseHash(validIds: readonly string[]): string | null {
+interface Route {
+  /** A chapter that exists, or null. */
+  id: string | null;
+  /** A chapter that does not, so the page can say so instead of rendering nothing. */
+  unknownId: string | null;
+}
+
+function parseHash(validIds: readonly string[]): Route {
   const hash = window.location.hash;
-  if (!hash.startsWith(PREFIX)) return null;
+  if (!hash.startsWith(PREFIX)) return { id: null, unknownId: null };
+
   const id = decodeURIComponent(hash.slice(PREFIX.length));
-  return validIds.includes(id) ? id : null;
+  if (validIds.includes(id)) return { id, unknownId: null };
+  // Truncated because it comes out of the address bar and ends up on the page.
+  return { id: null, unknownId: id.slice(0, 40) };
 }
 
 /**
@@ -18,7 +28,7 @@ function parseHash(validIds: readonly string[]): string | null {
  * under the `file://` protocol.
  */
 export function useModuleRoute(validIds: readonly string[]) {
-  const [moduleId, setModuleId] = useState<string | null>(() => parseHash(validIds));
+  const [route, setRoute] = useState<Route>(() => parseHash(validIds));
 
   // Whether the current module entry was reached from inside the page, so closing can just go Back
   // and leave no dangling history entries. False when the user arrived via a deep link.
@@ -27,12 +37,12 @@ export function useModuleRoute(validIds: readonly string[]) {
   useEffect(() => {
     const onHashChange = () => {
       const next = parseHash(validIds);
-      setModuleId(next);
+      setRoute(next);
       // A hashchange only fires on a navigation made while the page was already open, so reaching a
       // module this way always leaves an entry to go back to. That includes Figure 1's tiles, which
       // are real anchors and never call openModule — before this, closing one of those pushed a
       // second entry instead of unwinding the first.
-      pushedRef.current = next !== null;
+      pushedRef.current = next.id !== null;
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -52,5 +62,5 @@ export function useModuleRoute(validIds: readonly string[]) {
     }
   }, []);
 
-  return { moduleId, openModule, closeModule };
+  return { moduleId: route.id, unknownId: route.unknownId, openModule, closeModule };
 }

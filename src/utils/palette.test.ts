@@ -150,6 +150,44 @@ describe('nothing outside the palette holds a colour', () => {
     expect(offences, 'colour literals outside palette.ts and index.css').toEqual([]);
   });
 
+  /**
+   * The three places a glyph still stands in for a picture. Every one is a marker inside a
+   * visualisation, where deleting it would leave an empty cell rather than a cleaner one — and the
+   * design has no icon set to replace them with. Recorded so the exceptions stay deliberate and
+   * countable, the same way the generic-font fallbacks are.
+   *
+   * Everything else went: ten module icons, twelve decorative bulbs, four emoji in resource headings
+   * and the scattered ones in button labels. Dingbats and geometric shapes — ✓ ✗ ○ ▶ ↻ ★ ☠ — are
+   * not emoji and stay; they are type doing a typographic job.
+   */
+  const GLYPH_EXCEPTIONS = new Map([
+    [join('components', 'CliffWalking.tsx'), 'the agent and the goal, drawn into grid cells'],
+    [join('components', 'EligibilityTraces.tsx'), 'the agent and the goal, drawn onto the canvas'],
+  ]);
+
+  it('leaves no emoji outside a visualisation', () => {
+    // Alternation rather than one class: a variation selector inside a character class is a
+    // combined character, and eslint is right to refuse to guess what was meant by it.
+    const emoji = /[\u{1F300}-\u{1FAFF}]|[\u{2600}-\u{27BF}]|[\u{2B00}-\u{2BFF}]|\u{FE0F}/gu;
+    // The typographic marks the design keeps: they are glyphs in a font, not pictures.
+    const typographic = new Set(['✓', '✗', '✕', '○', '▶', '⏸', '↻', '★', '☠', '→', '←', '↗']);
+
+    const offences: string[] = [];
+    for (const file of files) {
+      const relativePath = relative(root, file);
+      if (GLYPH_EXCEPTIONS.has(relativePath)) continue;
+
+      const source = readFileSync(file, 'utf8');
+      for (const match of source.matchAll(emoji)) {
+        if (typographic.has(match[0])) continue;
+        const line = source.slice(0, match.index).split('\n').length;
+        offences.push(`${relative(process.cwd(), file)}:${line} ${match[0]}`);
+      }
+    }
+
+    expect(offences, 'emoji outside the recorded visualisation markers').toEqual([]);
+  });
+
   it('sets every canvas font through a role helper', () => {
     const offences: string[] = [];
 

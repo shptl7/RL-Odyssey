@@ -372,7 +372,7 @@ export default function CodeSnippets() {
             onClick={copyCode}
             className="px-2 py-1 rounded text-xs font-medium text-slate-400 hover:text-white hover:bg-dark-600 transition-colors"
           >
-            {copied ? '✓ Copied' : '📋 Copy'}
+            {copied ? '✓ Copied' : 'Copy'}
           </button>
         </div>
         <pre className="p-4 text-xs font-mono text-slate-300 overflow-x-auto leading-relaxed">

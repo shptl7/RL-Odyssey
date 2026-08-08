@@ -382,7 +382,7 @@ export default function Gridworld({ onOpenModule }: Props) {
                 </span>
                 <button
                   onClick={resetToStart}
-                  className="t-label text-accent hover:text-accent-deep transition-colors cursor-pointer"
+                  className="t-label text-accent-deep underline underline-offset-4 decoration-rule hover:decoration-current transition-colors cursor-pointer"
                 >
                   walk from the start
                 </button>

@@ -73,6 +73,22 @@ describe('the counts the README states', () => {
     expect(readme).toContain(`${expected} curriculum modules`);
   });
 
+  it('states the lab count correctly in the page meta', () => {
+    /**
+     * Ruling 4 in the design spec: `index.html` claimed twenty live playgrounds when there were
+     * twenty-four, and the description and the share card both repeat the figure. It is the same
+     * class of drift the README had, so it gets the same treatment — derived here rather than
+     * counted by hand the next time a lab lands.
+     */
+    const html = readFileSync(join(root, 'index.html'), 'utf8');
+    const stated = [...html.matchAll(/(\d+) (?:live simulation playgrounds|interactive labs)/g)];
+
+    expect(stated.length, 'the meta no longer states a lab count in the expected form').toBe(3);
+    for (const [phrase, count] of stated) {
+      expect(Number(count), `"${phrase}"`).toBe(labSlots);
+    }
+  });
+
   it('says how many other modules a visitor does not download', () => {
     // The deploy section's bundle argument counts the modules a reader does not open.
     expect(readme).toMatch(new RegExp(`other ${numberWord(modules.length - 1)}\\.`));

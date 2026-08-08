@@ -333,8 +333,7 @@ export default function BairdCounterexample() {
 
       <div className="glass-card rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg" aria-hidden="true">💡</span>
-          <div className="text-slate-400">
+                    <div className="text-slate-400">
             <strong className="text-white">What to look for:</strong> w7 — the weight every
             state's feature vector shares — overtakes the rest by about step 100 and reaches
             roughly 6.6e6 by step 5000: it is present in every state's update, so every update

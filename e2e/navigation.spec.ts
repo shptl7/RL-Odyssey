@@ -133,7 +133,7 @@ test('resetting progress requires confirmation', async ({ page }) => {
   await page.locator('#progress [role="checkbox"]').first().click();
   await expect(page.locator('#progress')).toContainText(ONE_MODULE_PERCENT);
 
-  await page.getByRole('button', { name: /Reset All Progress/ }).click();
+  await page.getByRole('button', { name: /reset all progress/i }).click();
   await page.getByRole('button', { name: /Yes, reset/ }).click();
   await expect(page.locator('#progress')).toContainText('0%');
 });

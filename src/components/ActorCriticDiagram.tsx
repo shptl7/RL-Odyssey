@@ -290,7 +290,7 @@ export default function ActorCriticDiagram() {
           disabled={isAnimating}
           className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
         >
-          {isAnimating ? '⚡ Animating...' : '▶ Run Data Flow'}
+          {isAnimating ? 'Animating…' : '▶ Run Data Flow'}
         </button>
 
         {mode === 'a2c' && (
@@ -394,8 +394,7 @@ export default function ActorCriticDiagram() {
 
       <div className="glass-card rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg" aria-hidden="true">💡</span>
-          <div className="text-slate-400">
+                    <div className="text-slate-400">
             <strong className="text-white">Why Actor-Critic?</strong> The actor learns{' '}
             <em>what to do</em>, the critic learns <em>how good states are</em>, and the critic's
             estimate replaces the raw return in the actor's gradient — cutting variance.

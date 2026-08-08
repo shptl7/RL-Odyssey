@@ -35,13 +35,13 @@ const EQUATIONS = [
 
 export default function App() {
   const [showCheatSheet, setShowCheatSheet] = useState(false);
-  const { moduleId, openModule, closeModule } = useModuleRoute(MODULE_IDS);
+  const { moduleId, unknownId, openModule, closeModule } = useModuleRoute(MODULE_IDS);
 
   return (
     <div className="min-h-screen bg-paper text-ink">
       <a
         href="#curriculum"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-accent focus:text-paper focus:font-medium"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-accent focus:text-ink focus:font-medium"
       >
         Skip to curriculum
       </a>
@@ -51,7 +51,7 @@ export default function App() {
         <div className="max-w-[960px] mx-auto px-6 py-4 flex items-baseline justify-between gap-8">
           <button
             onClick={scrollToTop}
-            className="font-serif text-[17px] text-ink cursor-pointer hover:text-accent transition-colors"
+            className="font-serif text-[17px] text-ink cursor-pointer hover:text-accent-deep transition-colors"
           >
             RL Odyssey
             <span className="sr-only"> — back to top</span>
@@ -72,6 +72,23 @@ export default function App() {
       </header>
 
       <Hero />
+
+      {/**
+       * This site's 404. A hash naming a chapter that does not exist used to render the landing page
+       * with no acknowledgement at all, which reads as a broken link rather than a wrong one. It
+       * gives direction instead of an apology: the ten that do exist are immediately below it.
+       */}
+      {unknownId && (
+        <section className="px-6 pb-11" role="status">
+          <div className="max-w-[720px] mx-auto bg-paper-sunk border border-rule rounded-lg px-6 py-5">
+            <p className="t-caption mb-2">no such chapter</p>
+            <p className="t-body text-ink-soft">
+              Nothing here is called <span className="font-mono text-ink">{unknownId}</span>. The ten
+              chapters that do exist are on the map below, in the order they are meant to be read.
+            </p>
+          </div>
+        </section>
+      )}
 
       <Gridworld onOpenModule={openModule} />
 
@@ -116,7 +133,7 @@ export default function App() {
         <div className="max-w-[960px] mx-auto flex flex-wrap items-center gap-5 border-t border-rule pt-11">
           <button
             onClick={() => openModule(modules[0].id)}
-            className="px-6 py-3 rounded-[20px] bg-accent text-paper t-label cursor-pointer hover:bg-accent-deep transition-colors"
+            className="px-6 py-3 rounded-[20px] bg-accent text-ink t-label cursor-pointer hover:bg-accent-deep hover:text-paper transition-colors"
           >
             open the first chapter
           </button>

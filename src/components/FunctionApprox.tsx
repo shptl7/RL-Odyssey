@@ -325,8 +325,7 @@ export default function FunctionApprox() {
 
       <div className="glass-card rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg" aria-hidden="true">💡</span>
-          <div className="text-slate-400">
+                    <div className="text-slate-400">
             <strong className="text-white">Function Approximation:</strong> we fit the green target
             with a linear combination of basis functions, learning w by SGD. "MSE" is measured on
             the recent samples the agent actually saw; "true error" compares against the target on

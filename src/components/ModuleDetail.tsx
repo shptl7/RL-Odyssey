@@ -233,7 +233,7 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
                       className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-3 group"
                     >
                       <span className="t-caption w-16 shrink-0">{res.type}</span>
-                      <span className="t-body group-hover:text-accent transition-colors">
+                      <span className="t-body group-hover:text-accent-deep transition-colors">
                         {res.title}
                         {/* These leave the site, and a link that does that without saying so is a
                             surprise for anyone who cannot see the tab change. */}
@@ -287,7 +287,7 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
         <div className="pt-4 pb-8">
           <button
             onClick={onClose}
-            className="t-label text-accent hover:text-accent-deep transition-colors cursor-pointer"
+            className="t-label text-accent-deep underline underline-offset-4 decoration-rule hover:decoration-current transition-colors cursor-pointer"
           >
             ← back to the map
           </button>

@@ -210,8 +210,7 @@ export default function SarsaLambda() {
 
       <div className="glass-card rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg" aria-hidden="true">💡</span>
-          <div className="text-slate-400">
+                    <div className="text-slate-400">
             <strong className="text-white">What to look for:</strong> at the default α, all three
             curves should settle into a stable band below the optimal line, with λ = 0.9 rising
             fastest and λ = 0 slowest — it only credits the single state-action pair one step

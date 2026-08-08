@@ -259,7 +259,7 @@ export default function MountainCar() {
       ctx.font = FONT_BODY(24, 500);
       ctx.fillStyle = INK;
       ctx.textAlign = 'center';
-      ctx.fillText('🎉 GOAL!', w / 2, h / 2);
+      ctx.fillText('GOAL', w / 2, h / 2);
     }
   });
 
@@ -375,8 +375,7 @@ export default function MountainCar() {
       {/* Info */}
       <div className="glass-card rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg">⛰️</span>
-          <div className="text-slate-400">
+                    <div className="text-slate-400">
             <strong className="text-white">Mountain Car:</strong> The car is too weak to climb directly. 
             You must build momentum by swinging back and forth. The momentum policy pushes in the direction 
             of current velocity to build energy. Reward is -1 per step until reaching the goal.

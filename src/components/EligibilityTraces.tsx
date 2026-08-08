@@ -284,8 +284,7 @@ export default function EligibilityTraces() {
       {/* Insight */}
       <div className="glass-card rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg">💡</span>
-          <div className="text-slate-400">
+                    <div className="text-slate-400">
             <strong className="text-white">Credit Assignment:</strong> Watch the yellow bars — they show 
             how much "credit" each state gets when a TD error occurs. With TD(λ), past states 
             retain some eligibility and get updated too. This is the key to faster learning!

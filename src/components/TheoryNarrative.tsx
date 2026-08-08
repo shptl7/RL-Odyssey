@@ -48,7 +48,7 @@ export default function TheoryNarrative({ sections }: TheoryNarrativeProps) {
                 className="inline-flex items-baseline gap-2 mt-5 group"
               >
                 <span className="t-caption">lab</span>
-                <span className="t-label text-ink-soft group-hover:text-accent transition-colors">
+                <span className="t-label text-ink-soft group-hover:text-accent-deep transition-colors">
                   {section.lab.note}
                 </span>
               </a>

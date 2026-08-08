@@ -355,8 +355,7 @@ export default function CliffWalking() {
       {/* Insight */}
       <div className="glass-card rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg" aria-hidden="true">💡</span>
-          <div className="text-slate-400">
+                    <div className="text-slate-400">
             <strong className="text-white">Key Observation:</strong> SARSA learns the <em>safe path</em> along the top,
             avoiding the cliff even with ε-greedy exploration. Q-Learning learns the <em>optimal path</em> along the edge,
             but during training falls off more often due to exploring while learning off-policy.

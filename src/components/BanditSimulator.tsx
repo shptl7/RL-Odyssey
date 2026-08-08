@@ -222,8 +222,7 @@ export default function BanditSimulator() {
               i === bestArm ? 'ring-1 ring-accent-teal/40' : ''
             }`}
           >
-            <div className="text-2xl mb-2" aria-hidden="true">🎰</div>
-            <div className="text-xs font-mono text-slate-500 mb-1">Arm {i + 1}</div>
+                        <div className="text-xs font-mono text-slate-500 mb-1">Arm {i + 1}</div>
             <div className="text-sm font-bold mb-1" style={{ color: armColors[i] }}>
               Q̂ = {arm.estimatedValue.toFixed(2)}
             </div>

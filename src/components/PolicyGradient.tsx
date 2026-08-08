@@ -381,8 +381,7 @@ export default function PolicyGradient() {
       {/* Insight */}
       <div className="glass-card rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg">💡</span>
-          <div className="text-slate-400">
+                    <div className="text-slate-400">
             <strong className="text-white">REINFORCE:</strong> We directly optimize the policy parameter θ 
             by following the <em>policy gradient</em>. Watch how θ climbs the expected return landscape 
             toward the optimal value. The baseline reduces variance — toggle it off to see noisier updates!

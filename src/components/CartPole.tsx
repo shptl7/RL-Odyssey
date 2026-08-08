@@ -285,8 +285,7 @@ export default function CartPole() {
       {/* Info */}
       <div className="glass-card rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg">🎮</span>
-          <div className="text-slate-400">
+                    <div className="text-slate-400">
             <strong className="text-white">CartPole:</strong> Balance the pole by moving the cart left or right.
             Episode ends if the pole falls past ±12° or the cart moves beyond ±2.4m.
             The simple AI pushes the cart <em>toward</em> the lean — moving the pivot under the pole

@@ -208,7 +208,7 @@ export default function DQNVisualizer() {
           disabled={isAnimating}
           className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-dark-900 hover:scale-105 transition-transform disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
         >
-          {isAnimating ? '⚡ Computing...' : '▶ Forward Pass + Step Env'}
+          {isAnimating ? 'Computing…' : '▶ Forward Pass + Step Env'}
         </button>
         <button
           onClick={() => {
@@ -217,7 +217,7 @@ export default function DQNVisualizer() {
           }}
           className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors cursor-pointer"
         >
-          🎲 Random State
+          Random state
         </button>
         <button
           onClick={() => setShowExperienceReplay(v => !v)}
@@ -328,7 +328,7 @@ export default function DQNVisualizer() {
       {/* Key concepts */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
         <div className="glass-card rounded-xl p-4">
-          <div className="text-accent-cyan font-bold mb-1">🧠 Neural Network</div>
+          <div className="text-accent-cyan font-bold mb-1">Neural network</div>
           <div className="text-slate-400 text-xs">
             {/* There is no cyan and no pink any more. The sign is carried by how deep the edge is
                 drawn, which is what the one-hue palette leaves to separate two series. */}
@@ -337,14 +337,14 @@ export default function DQNVisualizer() {
           </div>
         </div>
         <div className="glass-card rounded-xl p-4">
-          <div className="text-accent-amber font-bold mb-1">🔄 Experience Replay</div>
+          <div className="text-accent-amber font-bold mb-1">Experience replay</div>
           <div className="text-slate-400 text-xs">
             Store transitions in a buffer, sample randomly to break the correlation between
             consecutive states.
           </div>
         </div>
         <div className="glass-card rounded-xl p-4">
-          <div className="text-accent-pink font-bold mb-1">🎯 Target Network</div>
+          <div className="text-accent-pink font-bold mb-1">Target network</div>
           <div className="text-slate-400 text-xs">
             A frozen copy supplies the bootstrap target, so the target doesn't move every
             gradient step.

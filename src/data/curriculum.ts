@@ -1,5 +1,3 @@
-import { ACCENT } from '../utils/palette';
-
 export interface Module {
   id: string;
   chapter: string;
@@ -7,8 +5,6 @@ export interface Module {
   subtitle: string;
   /** One sentence, under twenty words, saying something true about the technique. */
   blurb: string;
-  colorAccent: string;
-  icon: string;
   concepts: string[];
   formulas: { name: string; latex: string }[];
   algorithms: string[];
@@ -24,8 +20,6 @@ export const modules: Module[] = [
     title: "Multi-Armed Bandits",
     subtitle: "The Exploration-Exploitation Dilemma",
     blurb: "With no state to track, the only question left is how much of the budget to spend testing.",
-    colorAccent: ACCENT,
-    icon: "🎰",
     concepts: [
       "k-armed Bandit Problem",
       "Action-Value Methods",
@@ -56,8 +50,6 @@ export const modules: Module[] = [
     title: "Markov Decision Processes",
     subtitle: "The Mathematical Framework of RL",
     blurb: "States, actions, rewards and a transition kernel — the smallest structure in which planning ahead means anything.",
-    colorAccent: ACCENT,
-    icon: "🔗",
     concepts: [
       "Agent-Environment Interface",
       "Markov Property",
@@ -88,8 +80,6 @@ export const modules: Module[] = [
     title: "Dynamic Programming",
     subtitle: "Planning with Perfect Knowledge",
     blurb: "Knowing the dynamics turns learning into arithmetic: sweep the states, back the values up, repeat until nothing moves.",
-    colorAccent: ACCENT,
-    icon: "📐",
     concepts: [
       "Policy Evaluation (Prediction)",
       "Policy Improvement",
@@ -118,8 +108,6 @@ export const modules: Module[] = [
     title: "Monte Carlo Methods",
     subtitle: "Learning from Complete Episodes",
     blurb: "Wait for the episode to end and average what actually happened. No model, no bootstrapping, no bias.",
-    colorAccent: ACCENT,
-    icon: "🎲",
     concepts: [
       "First-Visit MC Prediction",
       "Every-Visit MC Prediction",
@@ -148,8 +136,6 @@ export const modules: Module[] = [
     title: "Temporal-Difference Learning",
     subtitle: "Bootstrapping: The Best of Both Worlds",
     blurb: "Update from the next estimate instead of the final return, and you can learn before the episode is over.",
-    colorAccent: ACCENT,
-    icon: "⚡",
     concepts: [
       "TD(0) Prediction",
       "TD Error (δ)",
@@ -180,8 +166,6 @@ export const modules: Module[] = [
     title: "Planning & Learning",
     subtitle: "Models, Simulated Experience, and Dyna",
     blurb: "A learned model lets one step of real experience pay for a hundred imagined ones.",
-    colorAccent: ACCENT,
-    icon: "🗺️",
     concepts: [
       "Models & Simulated Experience",
       "Sample vs. Distribution Models",
@@ -211,8 +195,6 @@ export const modules: Module[] = [
     title: "Function Approximation",
     subtitle: "Scaling to Infinite State Spaces",
     blurb: "Too many states to tabulate, so the value function takes features as input and starts to generalise.",
-    colorAccent: ACCENT,
-    icon: "🧠",
     concepts: [
       "Value Function Approximation",
       "Linear Methods & Feature Vectors",
@@ -243,8 +225,6 @@ export const modules: Module[] = [
     title: "The Deadly Triad",
     subtitle: "When Off-Policy Learning Comes Apart",
     blurb: "Bootstrapping, off-policy sampling and function approximation are each safe alone. Together they can diverge.",
-    colorAccent: ACCENT,
-    icon: "💥",
     concepts: [
       "The Deadly Triad",
       "Baird's Counterexample",
@@ -274,8 +254,6 @@ export const modules: Module[] = [
     title: "Eligibility Traces",
     subtitle: "Averaging Over Every Horizon at Once",
     blurb: "A decaying memory of recently visited states, so one reward can update everything that led to it.",
-    colorAccent: ACCENT,
-    icon: "🕸️",
     concepts: [
       "The λ-Return",
       "Forward vs. Backward View",
@@ -305,8 +283,6 @@ export const modules: Module[] = [
     title: "Policy Gradient Methods",
     subtitle: "Directly Optimizing the Policy",
     blurb: "Adjust the policy directly along the gradient of expected return, without ever consulting a value table.",
-    colorAccent: ACCENT,
-    icon: "🎯",
     concepts: [
       "Policy Parameterization",
       "The Policy Gradient Theorem",
@@ -336,7 +312,7 @@ export const modules: Module[] = [
 
 export const resources = [
   {
-    category: "📚 Core Textbooks & Courses",
+    category: "Core textbooks & courses",
     items: [
       { title: "Sutton & Barto — RL: An Introduction (2nd Ed.)", url: "http://incompleteideas.net/book/the-book-2nd.html", desc: "The definitive textbook. Free PDF available." },
       { title: "David Silver's RL Course (UCL)", url: "https://www.davidsilver.uk/teaching/", desc: "10 legendary lectures covering the entire book + more." },
@@ -345,7 +321,7 @@ export const resources = [
     ]
   },
   {
-    category: "🛠️ Libraries & Frameworks",
+    category: "Libraries & frameworks",
     items: [
       { title: "Gymnasium (OpenAI Gym successor)", url: "https://gymnasium.farama.org/", desc: "The standard toolkit for developing and comparing RL algorithms." },
       { title: "Stable-Baselines3", url: "https://stable-baselines3.readthedocs.io/", desc: "Reliable PyTorch implementations of RL algorithms." },
@@ -354,7 +330,7 @@ export const resources = [
     ]
   },
   {
-    category: "📝 Blogs & References",
+    category: "Blogs & references",
     items: [
       { title: "Lilian Weng's RL Blog", url: "https://lilianweng.github.io/", desc: "Beautifully written, comprehensive RL summaries." },
       { title: "OpenAI Spinning Up", url: "https://spinningup.openai.com/", desc: "Practical deep RL introduction from OpenAI." },
@@ -363,7 +339,7 @@ export const resources = [
     ]
   },
   {
-    category: "🔬 Landmark Papers",
+    category: "Landmark papers",
     items: [
       { title: "DQN — Mnih et al. 2015", url: "https://www.nature.com/articles/nature14236", desc: "Deep Q-Networks: RL conquers Atari." },
       { title: "A3C — Mnih et al. 2016", url: "https://arxiv.org/abs/1602.01783", desc: "Asynchronous advantage actor-critic." },
