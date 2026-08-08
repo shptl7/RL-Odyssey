@@ -6,21 +6,21 @@ import ModuleDetail from './components/ModuleDetail';
 import Resources from './components/Resources';
 import CheatSheetModal from './components/CheatSheetModal';
 import MathBlock from './components/MathBlock';
-import { useProgress } from './hooks/progressContext';
 import { useModuleRoute } from './hooks/useModuleRoute';
-import { useActiveSection } from './hooks/useActiveSection';
 import { scrollToId, scrollToTop } from './utils/scroll';
 import { modules } from './data/curriculum';
 import { ACCENT } from './utils/palette';
 
+/**
+ * Three links, lowercase, in mono. The header is not sticky, which is also why nothing here tracks
+ * the section in view any more: an active-item highlight on a header that has scrolled out of sight
+ * marks nothing for anyone, so `useActiveSection` went with it.
+ */
 const NAV_ITEMS = [
-  { id: 'curriculum', label: 'Curriculum', icon: '📚' },
-  { id: 'progress', label: 'Progress', icon: '📊' },
-  { id: 'equations', label: 'Equations', icon: '📐' },
-  { id: 'resources', label: 'Resources', icon: '🔗' },
+  { id: 'curriculum', label: 'chapters' },
+  { id: 'equations', label: 'figures' },
+  { id: 'resources', label: 'about' },
 ] as const;
-
-const SECTION_IDS = NAV_ITEMS.map(item => item.id);
 
 const MODULE_IDS = modules.map(m => m.id);
 
@@ -36,73 +36,42 @@ const EQUATIONS = [
 export default function App() {
   const [showCheatSheet, setShowCheatSheet] = useState(false);
   const { moduleId, openModule, closeModule } = useModuleRoute(MODULE_IDS);
-  const activeSection = useActiveSection(SECTION_IDS);
-  const { completionPercentage } = useProgress();
-
-  const completion = completionPercentage(modules.length);
 
   return (
     <div className="min-h-screen bg-paper text-ink">
       <a
         href="#curriculum"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-accent-cyan focus:text-dark-900 focus:font-bold"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-accent focus:text-paper focus:font-medium"
       >
         Skip to curriculum
       </a>
 
-      {/* Navigation */}
-      <nav className="fixed top-0 left-0 right-0 z-40 glass-card border-b border-white/5">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-2">
+      {/* Header. Not sticky, no hamburger — there are three links. */}
+      <header className="border-b border-rule">
+        <div className="max-w-[960px] mx-auto px-6 py-4 flex items-baseline justify-between gap-8">
           <button
             onClick={scrollToTop}
-            className="flex items-center gap-2 group cursor-pointer shrink-0"
-            aria-label="RL Odyssey — back to top"
+            className="font-serif text-[17px] text-ink cursor-pointer hover:text-accent transition-colors"
           >
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-cyan to-accent-purple flex items-center justify-center text-dark-900 font-black text-sm relative">
-              RL
-              {completion > 0 && completion < 100 && (
-                <div
-                  className="absolute -bottom-0.5 left-0 h-0.5 bg-accent-teal rounded-full"
-                  style={{ width: `${completion}%` }}
-                />
-              )}
-            </div>
-            <span className="text-sm font-bold text-white hidden sm:inline group-hover:text-accent-cyan transition-colors">
-              RL Odyssey
-            </span>
+            RL Odyssey
+            <span className="sr-only"> — back to top</span>
           </button>
 
-          <div className="flex items-center gap-1 sm:gap-1.5">
+          <nav className="flex items-baseline gap-4">
             {NAV_ITEMS.map(item => (
               <button
                 key={item.id}
                 onClick={() => scrollToId(item.id)}
-                aria-current={activeSection === item.id ? 'true' : undefined}
-                className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                  activeSection === item.id
-                    ? 'bg-accent-cyan/10 text-accent-cyan'
-                    : 'text-slate-400 hover:text-white'
-                }`}
+                className="t-eyebrow hover:text-ink transition-colors cursor-pointer"
               >
-                <span className="sm:hidden" aria-hidden="true">{item.icon}</span>
-                <span className="hidden sm:inline">{item.label}</span>
-                <span className="sr-only sm:hidden">{item.label}</span>
+                {item.label}
               </button>
             ))}
-
-            <button
-              onClick={() => setShowCheatSheet(true)}
-              className="ml-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-accent-amber to-accent-orange text-dark-900 hover:scale-105 transition-transform cursor-pointer shadow-md flex items-center gap-1 shrink-0"
-            >
-              <span aria-hidden="true">⚡</span>
-              <span className="hidden sm:inline">Cheat Sheet</span>
-              <span className="sr-only sm:hidden">Open cheat sheet</span>
-            </button>
-          </div>
+          </nav>
         </div>
-      </nav>
+      </header>
 
-      <Hero onExplore={() => scrollToId('curriculum')} />
+      <Hero />
 
       <CurriculumRoadmap
         onSelectModule={openModule}
@@ -111,36 +80,31 @@ export default function App() {
 
       <ProgressDashboard onSelectModule={openModule} />
 
-      {/* Equation Gallery */}
-      <section className="py-24 px-6 scroll-mt-20" id="equations">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent-purple/10 border border-accent-purple/20 text-accent-purple text-xs font-mono mb-4">
-              Mathematical Foundations
-            </div>
-            <h2 className="text-4xl sm:text-5xl font-black mb-4">
-              <span className="gradient-text">The RL Equation Gallery</span>
-            </h2>
-            <p className="text-slate-400 text-lg max-w-2xl mx-auto">
-              The essential mathematical backbone of reinforcement learning — from Bellman expectation equations
-              to clipped surrogate policy gradient objectives — rendered in KaTeX.
+      {/* Each equation is a figure, so it takes a mono figure number and a mono caption. */}
+      <section className="py-24 px-6 scroll-mt-8" id="equations">
+        <div className="max-w-[960px] mx-auto">
+          <div className="mb-11 max-w-[720px]">
+            <p className="t-eyebrow mb-4">the equations, rendered</p>
+            <h2 className="t-h2 mb-4">The mathematical backbone</h2>
+            <p className="t-deck">
+              From the Bellman expectation equation to the clipped surrogate objective. Each one is
+              derived in place in the chapter it belongs to.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {EQUATIONS.map(eq => (
-              <div key={eq.name} className="glass-card rounded-2xl p-6 hover:scale-[1.02] transition-transform border border-white/5">
-                <div className="flex items-center gap-2 mb-3">
-                  <div className="w-2 h-2 rounded-full" style={{ backgroundColor: eq.color }} />
-                  <span className="text-xs font-mono text-slate-500">{eq.module}</span>
-                </div>
-                <div className="text-sm font-bold text-white mb-3">{eq.name}</div>
-                <div className="bg-dark-800 rounded-xl p-4 overflow-x-auto border border-white/5">
-                  <div className="text-center min-w-0">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {EQUATIONS.map((eq, i) => (
+              <figure key={eq.name} className="border-t border-rule pt-4">
+                <figcaption className="t-caption mb-3">
+                  eq. {String(i + 1).padStart(2, '0')} — {eq.module.toLowerCase()}
+                </figcaption>
+                <h3 className="t-h3 mb-4">{eq.name}</h3>
+                <div className="bg-paper-sunk rounded-lg p-5 overflow-x-auto">
+                  <div className="min-w-0">
                     <MathBlock latex={eq.latex} display />
                   </div>
                 </div>
-              </div>
+              </figure>
             ))}
           </div>
         </div>
@@ -148,27 +112,27 @@ export default function App() {
 
       <Resources />
 
-      {/* Footer */}
-      <footer className="py-12 px-6 border-t border-white/5">
-        <div className="max-w-7xl mx-auto text-center">
-          <div className="text-2xl font-black gradient-text mb-2">RL Odyssey</div>
-          <p className="text-sm text-slate-400 mb-2">
-            An interactive visual master guide to Reinforcement Learning
+      {/* Closing action: one button, one line beside it. */}
+      <section className="px-6 pb-24">
+        <div className="max-w-[960px] mx-auto flex flex-wrap items-center gap-5 border-t border-rule pt-11">
+          <button
+            onClick={() => openModule(modules[0].id)}
+            className="px-6 py-3 rounded-[20px] bg-accent text-paper t-label cursor-pointer hover:bg-accent-deep transition-colors"
+          >
+            open the first chapter
+          </button>
+          <p className="t-body text-ink-soft">
+            No account, and no server — the whole curriculum runs in this tab.
           </p>
-          <p className="text-xs text-slate-600 mb-6">
-            Based on "Reinforcement Learning: An Introduction" by Richard S. Sutton and Andrew G. Barto (2nd Edition)
-          </p>
-          <div className="flex items-center justify-center gap-6 text-xs text-slate-500 flex-wrap">
-            <span>React 19</span>
-            <span aria-hidden="true">•</span>
-            <span>TypeScript</span>
-            <span aria-hidden="true">•</span>
-            <span>Tailwind CSS 4</span>
-            <span aria-hidden="true">•</span>
-            <span>KaTeX Math</span>
-            <span aria-hidden="true">•</span>
-            <span>Canvas 2D Physics</span>
-          </div>
+        </div>
+      </section>
+
+      <footer className="border-t border-rule px-6 py-8">
+        {/* One line, mono. There is no source-repo or contact link because neither exists yet: the
+            project has no git remote, so a URL here would be a promise the page cannot keep. */}
+        <div className="max-w-[960px] mx-auto t-caption">
+          mit licence · after Sutton &amp; Barto, <cite className="not-italic">Reinforcement
+          Learning: An Introduction</cite>, 2nd edition
         </div>
       </footer>
 

@@ -9,7 +9,11 @@ const ONE_MODULE_PERCENT = `${Math.round(100 / MODULE_IDS.length)}%`;
 
 test('landing page renders', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'RL Odyssey', level: 1 })).toBeVisible();
+  // The h1 is the page's subject, not the wordmark — "RL Odyssey" is the header's, and a site name
+  // as the only h1 tells a screen-reader user nothing about what the page is.
+  await expect(
+    page.getByRole('heading', { name: /Reinforcement learning, one chapter at a time/, level: 1 })
+  ).toBeVisible();
 });
 
 test('opening a module puts it in the URL and Back closes it', async ({ page }) => {
@@ -65,15 +69,19 @@ test('the dialog traps focus and locks background scroll', async ({ page }) => {
   expect(overflow).toBe('');
 });
 
-test('nav highlighting follows the section actually in view', async ({ page }) => {
+test('every header link reaches its section', async ({ page }) => {
   await page.goto('/');
 
-  for (const label of ['Curriculum', 'Progress', 'Equations', 'Resources']) {
+  // The header carries three links and is no longer sticky, so there is no active-item highlight to
+  // assert — an aria-current mark on a header that has scrolled out of sight marks nothing. What
+  // matters is that each link lands on its section.
+  for (const [label, id] of [
+    ['chapters', 'curriculum'],
+    ['figures', 'equations'],
+    ['about', 'resources'],
+  ] as const) {
     await page.getByRole('button', { name: label, exact: true }).click();
-    // The active item is marked aria-current; give the smooth scroll and observer a moment.
-    await expect(page.locator('nav [aria-current="true"]')).toContainText(label, {
-      timeout: 5000,
-    });
+    await expect(page.locator(`#${id}`)).toBeInViewport({ timeout: 5000 });
   }
 });
 

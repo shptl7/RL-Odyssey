@@ -56,9 +56,19 @@ test('the page has a skip link that reaches the curriculum', async ({ page }) =>
   await expect(skip).toBeFocused();
 });
 
-test('decorative hero canvas is hidden from assistive tech', async ({ page }) => {
+test('the landing page draws nothing decorative', async ({ page }) => {
+  /**
+   * This used to assert that the hero's particle canvas was `aria-hidden`. That canvas is gone: it
+   * animated 35 random coloured dots and computed nothing, on a site whose claim is that every lab
+   * runs a real algorithm.
+   *
+   * The invariant worth keeping is the stronger one it implied — the landing page has no decorative
+   * drawing at all. Every canvas on the site now belongs to a lab and is covered by the per-module
+   * loop above, which requires a real description. Figure 1 arrives as SVG and DOM, so this should
+   * still hold once the gridworld lands.
+   */
   await page.goto('/');
-  await expect(page.locator('section canvas').first()).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.locator('canvas')).toHaveCount(0);
 });
 
 /**

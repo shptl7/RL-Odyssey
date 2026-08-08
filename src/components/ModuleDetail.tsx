@@ -196,7 +196,7 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
             </div>
 
             {theorySections && (
-              <TheoryNarrative sections={theorySections} accent={mod.colorAccent} />
+              <TheoryNarrative sections={theorySections} />
             )}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
