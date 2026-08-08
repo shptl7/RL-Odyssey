@@ -1,9 +1,11 @@
 import { useCallback, useMemo, useState } from 'react';
 import { modules } from '../data/curriculum';
 import {
+  GAMMA,
   GOAL,
   GRID,
   START,
+  WALLS,
   chapterAt,
   chapterNumber,
   formatValue,
@@ -17,6 +19,8 @@ import {
 import { labCount } from './labRegistry';
 import { heatStep } from '../utils/palette';
 import { useGridworldAgent, type Point } from '../hooks/useGridworldAgent';
+import ChapterPanel from './ChapterPanel';
+import RewardCurve from './RewardCurve';
 
 /**
  * Figure 1 — the syllabus as a state space.
@@ -39,6 +43,13 @@ import { useGridworldAgent, type Point } from '../hooks/useGridworldAgent';
  */
 
 const TITLE_BY_ID = new Map(modules.map(mod => [mod.id, mod.title]));
+const MODULE_BY_ID = new Map(modules.map(mod => [mod.id, mod]));
+
+/**
+ * The lower bound of each heat step, as `heatStep` buckets them. Printed under the swatches so the
+ * banding reads as a decision rather than as an artefact of rendering.
+ */
+const HEAT_THRESHOLDS = ['0.00', '0.15', '0.33', '0.55', '0.80'] as const;
 
 /** What the status line calls the tile the value function is currently rooted at. */
 function sourceName(tile: TileKey): string {
@@ -59,7 +70,12 @@ const ARROW_STEPS: Record<string, [number, number]> = {
   ArrowUp: [0, -1],
 };
 
-export default function Gridworld() {
+interface Props {
+  /** Opens a chapter's dialog. The map selects; the panel below it opens. */
+  onOpenModule: (id: string) => void;
+}
+
+export default function Gridworld({ onOpenModule }: Props) {
   const {
     gridRef,
     registerTile,
@@ -68,6 +84,7 @@ export default function Gridworld() {
     size,
     agentPoint,
     trail,
+    episodes,
     walkTo,
     resetToStart,
   } = useGridworldAgent();
@@ -320,22 +337,51 @@ export default function Gridworld() {
           </div>
         </figure>
 
-        <div className="mt-5 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3">
-          <button
-            onClick={resetToStart}
-            className="t-label text-accent hover:text-accent-deep transition-colors cursor-pointer"
-          >
-            walk from the start
-          </button>
+        {/**
+         * Legend and parameters.
+         *
+         * The swatches are labelled with the lower bound of each step rather than with a continuous
+         * scale, because the ramp is genuinely discrete — five plates, not a gradient — and a reader
+         * who cannot see where the steps fall will read the banding as an artefact.
+         */}
+        <div className="mt-5 border-t border-rule pt-4 flex flex-wrap items-end justify-between gap-x-11 gap-y-5">
+          <div className="flex items-end gap-4">
+            <span className="t-caption pb-1">value</span>
+            <ul className="flex gap-1 list-none">
+              {HEAT_THRESHOLDS.map((threshold, step) => (
+                <li key={step} className="text-center">
+                  {/* The hairline is what makes step 0 exist: its fill is the paper itself, so
+                      without an edge the legend shows four swatches and five numbers. */}
+                  <span
+                    className="block w-9 h-4 rounded-[4px] border border-rule"
+                    style={{ backgroundColor: `var(--heat-${step})` }}
+                  />
+                  <span className="t-caption block mt-1">{threshold}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-          {/* Selection is the one thing on this figure worth announcing. The heat is not: it
-              re-roots continuously, and narrating it would drown out everything else. */}
-          <p aria-live="polite" className="t-caption">
-            {selectedChapter
-              ? `chapter ${String(chapterNumber(selectedChapter.id)).padStart(2, '0')} — ${TITLE_BY_ID.get(selectedChapter.id)}`
-              : 'no chapter selected'}
-          </p>
+          <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+            <span className="t-caption">
+              γ = {GAMMA} · {GRID.cols} × {GRID.rows} tiles · {WALLS.length} walls
+            </span>
+            <button
+              onClick={resetToStart}
+              className="t-label text-accent hover:text-accent-deep transition-colors cursor-pointer"
+            >
+              walk from the start
+            </button>
+          </div>
         </div>
+
+        <ChapterPanel
+          chapter={selectedChapter ? MODULE_BY_ID.get(selectedChapter.id) ?? null : null}
+          tile={selected}
+          onOpen={onOpenModule}
+        />
+
+        <RewardCurve episodes={episodes} />
       </div>
     </section>
   );

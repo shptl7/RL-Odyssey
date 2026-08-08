@@ -340,6 +340,95 @@ test('teleports the agent and draws the whole route when motion is reduced', asy
   expect(Date.now() - started).toBeLessThan(900);
 });
 
+test('the legend shows the ramp as five discrete steps with their thresholds', async ({ page }) => {
+  const swatches = page.locator('#curriculum ul li');
+  await expect(swatches).toHaveCount(5);
+  await expect(swatches).toHaveText(['0.00', '0.15', '0.33', '0.55', '0.80']);
+
+  const heat = await Promise.all([0, 1, 2, 3, 4].map(step => resolveToken(page, `--heat-${step}`)));
+  for (let step = 0; step < 5; step++) {
+    await expect(swatches.nth(step).locator('span').first()).toHaveCSS(
+      'background-color',
+      heat[step]
+    );
+  }
+
+  // The parameters that make the map mean what it says.
+  await expect(page.locator('#curriculum')).toContainText('γ = 0.85 · 8 × 5 tiles · 4 walls');
+});
+
+test('the detail panel gives direction before a chapter is picked, then the chapter', async ({ page }) => {
+  const panel = page.locator('[aria-live="polite"]');
+  await expect(panel).toContainText('no chapter selected');
+  await expect(panel).toContainText('Click a chapter to send the agent walking');
+
+  await page.locator('a[href="#/module/fa"]').click();
+  await expect(panel).toContainText('chapter 07 · tile (1, 2) · 4 labs');
+  await expect(panel.getByRole('heading', { name: 'Function Approximation' })).toBeVisible();
+  await expect(panel).toContainText('the value function takes features as input');
+});
+
+test('the panel is the door: open chapter routes to the dialog', async ({ page }) => {
+  await page.locator('a[href="#/module/mc"]').click();
+  await page.getByRole('button', { name: 'open chapter' }).click();
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Monte Carlo Methods' })).toBeVisible();
+  expect(page.url()).toContain('#/module/mc');
+
+  await page.goBack();
+  await expect(dialog).toBeHidden();
+});
+
+test('figure 2 starts empty and says what would fill it', async ({ page }) => {
+  const figure = page.locator('#curriculum figure').nth(1);
+  await expect(figure).toContainText('fig. 2 — mean return per episode, first run');
+  await expect(figure).toContainText('no episodes yet');
+  await expect(figure).toContainText('click a chapter to send the agent, and its return lands here');
+
+  // The axes are drawn from the first paint, so the figure reserves its height and nothing shifts
+  // when the first episode lands.
+  await expect(figure.locator('.gw-curve-axis')).toHaveCount(1);
+  await expect(figure.locator('polyline')).toHaveCount(0);
+});
+
+test('figure 2 plots the return the map already showed for that walk', async ({ page }) => {
+  /**
+   * The loop Ruling 6 asks for, asserted end to end. Rooting the value function at the start tile
+   * makes the map print 0.72 on chapter 01 — gamma squared, two steps away. Walking there collects
+   * exactly that return, and it is the number the curve reports.
+   */
+  await page.locator('div[role="row"]').last().locator('[role="gridcell"]').first().hover();
+  await expect(page.locator('a[href="#/module/bandits"] .t-tile-value')).toHaveText('0.72');
+
+  await page.locator('a[href="#/module/bandits"]').click();
+  await expect(page.locator('#curriculum figure').nth(1)).toContainText('1 episode');
+  await expect(page.locator('.gw-curve')).toHaveAttribute(
+    'aria-label',
+    /most recently 0\.72\./
+  );
+});
+
+test('figure 2 holds the mean back until it is one', async ({ page }) => {
+  // With one bucket per episode the "smoothed" series is the raw series drawn thicker on top of
+  // itself, which hides the noise it exists to summarise.
+  for (const id of ['bandits', 'mdps', 'dp']) {
+    await page.locator(`a[href="#/module/${id}"]`).click();
+    await page.waitForTimeout(2200);
+  }
+  await expect(page.locator('.gw-curve-raw')).toHaveCount(1);
+  await expect(page.locator('.gw-curve-mean')).toHaveCount(0);
+  await expect(page.locator('.gw-curve-head')).toHaveCount(1);
+
+  for (const id of ['mc', 'td', 'planning']) {
+    await page.locator(`a[href="#/module/${id}"]`).click();
+    await page.waitForTimeout(2200);
+  }
+  await expect(page.locator('.gw-curve-mean')).toHaveCount(1);
+  await expect(page.locator('.gw-curve-raw')).toHaveCount(1);
+});
+
 test('draws no shadow and no gradient anywhere on the map', async ({ page }) => {
   const offences = await page.evaluate(() => {
     const bad: string[] = [];

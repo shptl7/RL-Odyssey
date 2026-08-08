@@ -5,6 +5,8 @@ export interface Module {
   chapter: string;
   title: string;
   subtitle: string;
+  /** One sentence, under twenty words, saying something true about the technique. */
+  blurb: string;
   colorAccent: string;
   icon: string;
   concepts: string[];
@@ -21,6 +23,7 @@ export const modules: Module[] = [
     chapter: "Ch. 2",
     title: "Multi-Armed Bandits",
     subtitle: "The Exploration-Exploitation Dilemma",
+    blurb: "With no state to track, the only question left is how much of the budget to spend testing.",
     colorAccent: ACCENT,
     icon: "🎰",
     concepts: [
@@ -52,6 +55,7 @@ export const modules: Module[] = [
     chapter: "Ch. 3",
     title: "Markov Decision Processes",
     subtitle: "The Mathematical Framework of RL",
+    blurb: "States, actions, rewards and a transition kernel — the smallest structure in which planning ahead means anything.",
     colorAccent: ACCENT,
     icon: "🔗",
     concepts: [
@@ -83,6 +87,7 @@ export const modules: Module[] = [
     chapter: "Ch. 4",
     title: "Dynamic Programming",
     subtitle: "Planning with Perfect Knowledge",
+    blurb: "Knowing the dynamics turns learning into arithmetic: sweep the states, back the values up, repeat until nothing moves.",
     colorAccent: ACCENT,
     icon: "📐",
     concepts: [
@@ -112,6 +117,7 @@ export const modules: Module[] = [
     chapter: "Ch. 5",
     title: "Monte Carlo Methods",
     subtitle: "Learning from Complete Episodes",
+    blurb: "Wait for the episode to end and average what actually happened. No model, no bootstrapping, no bias.",
     colorAccent: ACCENT,
     icon: "🎲",
     concepts: [
@@ -141,6 +147,7 @@ export const modules: Module[] = [
     chapter: "Ch. 6–7",
     title: "Temporal-Difference Learning",
     subtitle: "Bootstrapping: The Best of Both Worlds",
+    blurb: "Update from the next estimate instead of the final return, and you can learn before the episode is over.",
     colorAccent: ACCENT,
     icon: "⚡",
     concepts: [
@@ -172,6 +179,7 @@ export const modules: Module[] = [
     chapter: "Ch. 8",
     title: "Planning & Learning",
     subtitle: "Models, Simulated Experience, and Dyna",
+    blurb: "A learned model lets one step of real experience pay for a hundred imagined ones.",
     colorAccent: ACCENT,
     icon: "🗺️",
     concepts: [
@@ -202,6 +210,7 @@ export const modules: Module[] = [
     chapter: "Ch. 9–10",
     title: "Function Approximation",
     subtitle: "Scaling to Infinite State Spaces",
+    blurb: "Too many states to tabulate, so the value function takes features as input and starts to generalise.",
     colorAccent: ACCENT,
     icon: "🧠",
     concepts: [
@@ -233,6 +242,7 @@ export const modules: Module[] = [
     chapter: "Ch. 11",
     title: "The Deadly Triad",
     subtitle: "When Off-Policy Learning Comes Apart",
+    blurb: "Bootstrapping, off-policy sampling and function approximation are each safe alone. Together they can diverge.",
     colorAccent: ACCENT,
     icon: "💥",
     concepts: [
@@ -263,6 +273,7 @@ export const modules: Module[] = [
     chapter: "Ch. 12",
     title: "Eligibility Traces",
     subtitle: "Averaging Over Every Horizon at Once",
+    blurb: "A decaying memory of recently visited states, so one reward can update everything that led to it.",
     colorAccent: ACCENT,
     icon: "🕸️",
     concepts: [
@@ -293,6 +304,7 @@ export const modules: Module[] = [
     chapter: "Ch. 13",
     title: "Policy Gradient Methods",
     subtitle: "Directly Optimizing the Policy",
+    blurb: "Adjust the policy directly along the gradient of expected return, without ever consulting a value table.",
     colorAccent: ACCENT,
     icon: "🎯",
     concepts: [

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { START, pathBetween, type TileKey } from '../data/grid';
+import { GAMMA, START, pathBetween, type TileKey } from '../data/grid';
 
 /** The agent's step. Exactly 170ms, linear — it is a discrete transition, not an ease. */
 export const STEP_MS = 170;
@@ -41,6 +41,7 @@ export function useGridworldAgent() {
   const [agentTile, setAgentTile] = useState<TileKey>(START);
   const [walking, setWalking] = useState(false);
   const [trail, setTrail] = useState<TileKey[][]>([]);
+  const [episodes, setEpisodes] = useState<number[]>([]);
 
   const agentTileRef = useRef<TileKey>(START);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -109,6 +110,19 @@ export function useGridworldAgent() {
     setAgentTile(tile);
   }, []);
 
+  /**
+   * A walk is an episode, and this is the return it collected.
+   *
+   * One reward of +1 on arrival, discounted once per step: `G = gamma^steps`. That is not a number
+   * invented to make a chart move — it is exactly the value Figure 1 printed on the target tile
+   * while the agent stood where it started, under the same gamma. Figure 2 is therefore a record of
+   * estimates the reader has already seen, which is the whole reason the curve is driven by real
+   * walks rather than by a plausible-looking array of thirty floats.
+   */
+  const recordEpisode = useCallback((steps: number) => {
+    setEpisodes(previous => [...previous, GAMMA ** steps]);
+  }, []);
+
   const walkTo = useCallback(
     (target: TileKey) => {
       cancelWalk();
@@ -125,6 +139,7 @@ export function useGridworldAgent() {
         // motion.
         setTrail(segments => [...segments, path]);
         settle(target);
+        recordEpisode(path.length - 1);
         setWalking(false);
         return;
       }
@@ -153,13 +168,16 @@ export function useGridworldAgent() {
           timerRef.current = setTimeout(advance, STEP_MS);
         } else {
           timerRef.current = null;
+          // Recorded on arrival, not on departure: a walk the reader interrupts by clicking
+          // somewhere else never finished, and an episode that did not finish has no return.
+          recordEpisode(path.length - 1);
           setWalking(false);
         }
       };
 
       timerRef.current = setTimeout(advance, STEP_MS);
     },
-    [cancelWalk, settle]
+    [cancelWalk, recordEpisode, settle]
   );
 
   /** Back to the corner, instantly, with no line drawn across the map to get there. */
@@ -178,6 +196,7 @@ export function useGridworldAgent() {
     agentTile,
     agentPoint: centres.get(agentTile),
     trail,
+    episodes,
     walking,
     walkTo,
     resetToStart,

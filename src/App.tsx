@@ -73,7 +73,7 @@ export default function App() {
 
       <Hero />
 
-      <Gridworld />
+      <Gridworld onOpenModule={openModule} />
 
       <ProgressDashboard onSelectModule={openModule} />
 

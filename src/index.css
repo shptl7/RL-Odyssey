@@ -480,6 +480,39 @@ body {
    * to. Without an edge the agent arrives and vanishes into the fill. This is the same collision
    * that merged two series in three of the labs, caught here before it shipped.
    */
+  /**
+   * Figure 2. Four shapes: two hairline axes as one path, the raw per-episode series, the bucketed
+   * mean over it, and a dot on the head of the mean. `vector-effect` keeps every stroke at its
+   * stated width as the viewBox scales, which is what stops the hairline axis from thickening on a
+   * wide screen and disappearing on a narrow one.
+   */
+  .gw-curve path,
+  .gw-curve polyline {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .gw-curve-axis {
+    stroke: var(--rule);
+    stroke-width: 1;
+  }
+
+  .gw-curve-raw {
+    stroke: var(--heat-3);
+    stroke-width: 1;
+  }
+
+  .gw-curve-mean {
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .gw-curve-head {
+    fill: var(--accent);
+  }
+
   .gw-agent {
     position: absolute;
     z-index: 2;
