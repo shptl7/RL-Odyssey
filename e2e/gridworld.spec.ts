@@ -458,3 +458,41 @@ test('draws no shadow and no gradient anywhere on the map', async ({ page }) => 
 
   expect(offences).toEqual([]);
 });
+
+test('lands the grid on the baseline unit', async ({ page }) => {
+  // Five 56px tiles on a 4px gutter is 296px, a whole multiple of 4 — so the figure drops into the
+  // page without pushing everything after it off the rhythm. Asserted because it is the kind of
+  // number that survives a redesign only if something is watching it.
+  const grid = await page.locator(GRID).boundingBox();
+  expect(Math.round(grid!.height)).toBe(296);
+
+  const geometry = await page.evaluate(() => {
+    const style = getComputedStyle(document.querySelector('.gw-grid')!);
+    const tile = getComputedStyle(document.querySelector('.gw-tile')!);
+    return { gap: style.gap, padding: tile.padding, overflow: tile.overflow };
+  });
+
+  expect(geometry.gap).toBe('4px');
+  // A pixel less at the foot: mono digits have no descenders, so an equal box sits visually low.
+  expect(geometry.padding).toBe('6px 6px 5px');
+  // Never hidden — it would clip the trail's round caps on the outer tiles, which is exactly where
+  // a walk to a corner chapter ends.
+  expect(geometry.overflow).toBe('visible');
+});
+
+test('re-tints faster than it releases', async ({ page }) => {
+  // 180ms in, 240ms out. The map re-tints on every tile the pointer crosses, and a symmetric
+  // duration makes forty tiles feel twitchy; the slower release is what reads as considered.
+  const atRest = await page.evaluate(
+    () => getComputedStyle(document.querySelector('.gw-tile')!).transitionDuration
+  );
+  expect(atRest).toBe('0.24s, 0.24s');
+
+  await page.locator('a[href="#/module/planning"]').hover();
+  const onHover = await page.evaluate(
+    () => getComputedStyle(document.querySelector('.gw-tile')!).transitionDuration
+  );
+  // One value, applied to both transitioned properties — which is what a single duration in a
+  // two-property transition list computes to.
+  expect(onHover).toBe('0.18s');
+});

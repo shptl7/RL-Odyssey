@@ -516,26 +516,30 @@ body::after {
  * `var(--heat-N)` / `var(--heat-N-text)` on the element. The column count is set inline from
  * `GRID.cols` so the data model stays the single source of the grid's shape.
  *
- * The two inset rings are the only `box-shadow` the design permits. They carry no blur, so "shadows:
- * none" still holds — they are hairlines drawn inside the tile rather than depth. Their colour is
- * mixed from `--ink` rather than spelled as an rgba literal, which keeps every colour in the
- * codebase resolving to a token and gives exactly the rgba(26, 26, 24, .16) the spec asks for.
+ * The grid is 296px tall — five 56px tiles on a 4px gutter — which is a whole multiple of the 4px
+ * baseline, so the figure drops into the page without pushing anything off the rhythm.
+ *
+ * The inset rings and the agent's ring are the only `box-shadow` and `outline` the design uses for
+ * depth, and neither carries blur: they are hairlines drawn on the tile, not shadow under it.
  */
 @layer components {
   .gw-grid {
     display: grid;
-    gap: 5px;
+    gap: 4px;
     /* The trail overlay and the agent are positioned against this box. */
     position: relative;
     /* Confines the trail's multiply to the tiles. Without it the overlay would blend against
        whatever the page happens to put behind the grid, which is a different picture at every
-       scroll position and not one anybody designed. */
+       scroll position and not one anybody designed.
+
+       No `overflow: hidden` here, deliberately: it would clip the trail's round caps on the outer
+       tiles, which is exactly where a walk to a corner chapter ends. */
     isolation: isolate;
   }
 
   .gw-row {
     display: grid;
-    gap: 5px;
+    gap: 4px;
   }
 
   /* A chapter's cell holds the anchor rather than being it, so the tile is one element deeper than
@@ -552,25 +556,38 @@ body::after {
     flex-direction: column;
     justify-content: space-between;
     min-height: 56px;
-    padding: 6px;
+    /* A pixel less at the foot than at the head. Mono digits have no descenders, so an equal box
+       leaves the value sitting visually low in it. */
+    padding: 6px 6px 5px;
     border-radius: 4px;
-    /* Only background-color and color are animated, so a heat repaint of forty tiles cannot move
-       anything. Nothing here changes a dimension. */
+    /**
+     * Asymmetric, and that is the point: 180ms in, 240ms out. The map re-tints on every tile the
+     * pointer crosses, and a symmetric duration makes forty tiles feel twitchy — the slower release
+     * reads as considered. The `:hover` on the grid is what distinguishes the two directions, since
+     * it stops applying the moment the pointer leaves.
+     *
+     * Only background-color and color animate, so a repaint of forty tiles cannot move anything.
+     */
     transition:
-      background-color 180ms cubic-bezier(0.4, 0, 0.2, 1),
-      color 180ms cubic-bezier(0.4, 0, 0.2, 1);
-    /* Below ~500px the tile is narrower than the widest slug, and text spilling out of forty tiles
-       would take the whole document sideways. Phase 6 replaces the grid at that width rather than
-       shrinking it; until then the tile simply holds its own edge. */
-    overflow: hidden;
+      background-color 240ms cubic-bezier(0.4, 0, 0.2, 1),
+      color 240ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .gw-grid:hover .gw-tile,
+  .gw-grid:focus-within .gw-tile {
+    transition-duration: 180ms;
   }
 
   /* The value is pushed to the bottom rather than left to `space-between`, which only holds while a
      tile has two children. Between 640 and 899px the label comes off every non-chapter tile, and
      without this their values rise to the top while the chapters' stay at the bottom — forty tiles
-     with two different baselines. */
+     with two different baselines.
+
+     The tile is the one place `tabular-nums` genuinely earns itself: forty proportional values
+     re-rendering on every pointer move makes the whole grid shimmer. It is set globally on :root. */
   .gw-tile .t-tile-value {
     margin-top: auto;
+    text-align: right;
   }
 
   .gw-tile--wall {
@@ -580,20 +597,40 @@ body::after {
     justify-content: center;
   }
 
+  /* An em dash sits on the baseline, not on the optical centre of the box. */
+  .gw-tile--wall > span {
+    transform: translateY(-0.5px);
+  }
+
+  /**
+   * The chapter ring, in the structure ink.
+   *
+   * Present only on the cold plate. From step 1 the fill is doing the work and a ring around it
+   * competes rather than marks — which is also why the ring can be blue at all: on paper it reads
+   * as a drawn edge, and over a tint it would read as a second colour nobody asked for.
+   */
   .gw-tile--chapter {
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent);
     text-decoration: none;
   }
 
-  .gw-tile--chapter:hover {
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 50%, transparent);
+  .gw-tile--chapter[data-step='0'] {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--second-ink) 25%, transparent);
   }
 
-  /* The hover rule above carries a pseudo-class and would otherwise outrank this, leaving the
-     selected chapter looking merely hovered while the pointer is on it. */
+  .gw-tile--chapter[data-step='0']:hover {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--second-ink) 60%, transparent);
+  }
+
+  /* Selection is ink at 1.5px, and it wins on every plate — a selected chapter under the pointer
+     must not look merely hovered. */
   .gw-tile--chapter.gw-tile--selected,
   .gw-tile--chapter.gw-tile--selected:hover {
     box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+
+  /* Pressed, as a 1px optical depression rather than a transform or a shadow. */
+  .gw-tile--chapter:active {
+    box-shadow: inset 0 1px 0 0 color-mix(in srgb, var(--ink) 22%, transparent);
   }
 
   /* Tile text sits above the trail. Both are at z-index 1 in the grid's stacking context and the
@@ -751,9 +788,9 @@ body::after {
     position: absolute;
     z-index: 2;
     box-sizing: border-box;
-    width: 13px;
-    height: 13px;
-    margin: -6.5px 0 0 -6.5px;
+    width: 11px;
+    height: 11px;
+    margin: -5.5px 0 0 -5.5px;
     border-radius: 50%;
     background: var(--accent);
     border: 1px solid var(--accent-deep);

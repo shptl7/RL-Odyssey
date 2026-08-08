@@ -268,6 +268,10 @@ export default function Gridworld({ onOpenModule }: Props) {
                       // Focus is the single source of truth for both the roving tabindex and the heat's
                       // root, so every path that moves focus updates both without having to remember to.
                       const shared = {
+                        // The chapter ring is drawn only on the cold plate, so the stylesheet has to
+                        // know which one this is — an attribute is one selector where a class per
+                        // step would be five rules.
+                        'data-step': step,
                         tabIndex: tile === activeTile ? 0 : -1,
                         onMouseEnter: () => setHovered(tile),
                         onFocus: () => {
