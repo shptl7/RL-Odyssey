@@ -90,6 +90,30 @@ export function series(i: number) {
 }
 
 /**
+ * The same colour, made safe to set type in.
+ *
+ * A stroke and a letterform are not held to the same standard, and they should not be: a 6px line
+ * needs 3:1 as a graphical object, while 12px text needs 4.5:1. Coral measures 3.17:1 on paper, so
+ * a chart line drawn in it is fine and a legend label written in it is not — and the labs had 145
+ * of the latter, because a component that already had the series colour to hand naturally reached
+ * for it twice.
+ *
+ * The light inks collapse onto `ACCENT_DEEP` here, which is deliberate and costs nothing: the
+ * palette's own reasoning is that hue carries no information in a series — the dash pattern does —
+ * so a label is identified by the word in it and by the swatch or curve beside it, never by being
+ * tinted. What this function protects is that the word can be read at all.
+ */
+export function textInkFor(colour: string): string {
+  const safe: Record<string, string> = {
+    [INK]: INK,
+    [INK_SOFT]: INK_SOFT,
+    [SECOND_INK]: SECOND_INK,
+    [ACCENT_DEEP]: ACCENT_DEEP,
+  };
+  return safe[colour.toLowerCase()] ?? ACCENT_DEEP;
+}
+
+/**
  * `#rrggbb` plus an alpha, as the 8-digit hex canvas accepts. The old code spelled these inline —
  * `'#34d39960'`, `'#fbbf2488'` — which is exactly how a palette grows a fifty-third colour nobody
  * chose.

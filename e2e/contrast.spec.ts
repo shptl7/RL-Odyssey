@@ -68,8 +68,13 @@ const AUDIT = () => {
     if (!element) continue;
     // Hidden from everyone, or hidden from assistive tech and therefore decorative.
     if (element.closest('[aria-hidden="true"]') || element.closest('.sr-only')) continue;
-    // The labs are the separate piece of work; the figure frame around them is not.
-    if (element.closest('figure.lab-figure > *:not(p):not(h3):not(figcaption)')) continue;
+    /**
+     * No exclusion for the labs any more. They used to be carved out as "the separate piece of
+     * work", and behind that carve-out sat 172 failing text runs — almost all of them coral set at
+     * 12px, which measures 3.17:1 on paper against a 4.5 floor. Coral is the data ink and stays the
+     * data ink; what changed is that type is now set in `--accent-deep`, its dark partner, and the
+     * bright value is left to the strokes and fills where 3:1 is the right bar.
+     */
 
     const style = getComputedStyle(element);
     if (style.visibility === 'hidden' || style.display === 'none') continue;

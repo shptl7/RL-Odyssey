@@ -16,7 +16,7 @@ import {
   runningAverage,
   withClip,
 } from '../utils/chart';
-import { ACCENT_DEEP, FONT_BODY, INK, SECOND_INK, INK_SOFT } from '../utils/palette';
+import { ACCENT_DEEP, FONT_BODY, INK, SECOND_INK, INK_SOFT, textInkFor } from '../utils/palette';
 
 const SMOOTHING = 10;
 /**
@@ -148,7 +148,7 @@ export default function SarsaLambda() {
       {/* Controls */}
       <div className="flex items-center gap-4 flex-wrap">
         <div className="flex items-center gap-2">
-          <label className="text-xs text-slate-500 font-mono" htmlFor="sarsa-lambda-alpha">α</label>
+          <label className="text-xs text-ink-soft font-mono" htmlFor="sarsa-lambda-alpha">α</label>
           <input
             id="sarsa-lambda-alpha"
             type="range"
@@ -159,13 +159,13 @@ export default function SarsaLambda() {
             onChange={e => setAlpha(parseFloat(e.target.value))}
             className="w-24 accent-accent"
           />
-          <span className="text-xs font-mono text-accent-cyan w-8">{alpha.toFixed(1)}</span>
+          <span className="text-xs font-mono text-accent-deep w-8">{alpha.toFixed(1)}</span>
         </div>
 
         <button
           onClick={computeCurves}
           disabled={isComputing}
-          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
         >
           {isComputing
             ? 'Computing…'
@@ -174,12 +174,12 @@ export default function SarsaLambda() {
               : '▶ Compute learning curves'}
         </button>
 
-        <span className="text-xs text-slate-500 font-mono">
+        <span className="text-xs text-ink-soft font-mono">
           λ = 0, 0.5, 0.9 · {DEFAULT_CONFIG.episodes} episodes · mean of {CHART_RUNS} runs
         </span>
 
         {curvesStale && (
-          <span className="text-xs text-accent-amber">
+          <span className="text-xs text-accent-deep">
             Shown curves used α = {curvesAlpha!.toFixed(1)} — recompute to reflect the slider.
           </span>
         )}
@@ -188,7 +188,7 @@ export default function SarsaLambda() {
       {/* Legend. Plain text, not toggles: the three fixed curves are the whole comparison. */}
       <div className="flex flex-wrap gap-4">
         {LAMBDAS.map(l => (
-          <div key={l.lambda} className="flex items-center gap-2 text-xs" style={{ color: l.color }}>
+          <div key={l.lambda} className="flex items-center gap-2 text-xs" style={{ color: textInkFor(l.color) }}>
             <span className="w-2 h-2 rounded-full" aria-hidden="true" style={{ backgroundColor: l.color }} />
             {l.label}
           </div>
@@ -198,7 +198,7 @@ export default function SarsaLambda() {
       {/* Chart */}
       <canvas ref={canvasRef} className="w-full h-72 rounded-xl" role="img" aria-label={chartAriaLabel} />
 
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-ink-soft">
         Longer traces propagate credit from the goal back along the path faster, so λ = 0.9&apos;s
         curve should climb toward the optimal line sooner than λ = 0&apos;s — the same one-step
         SARSA baseline from Chapter 6&ndash;7, though run here at α = 0.1 rather than that
@@ -208,10 +208,10 @@ export default function SarsaLambda() {
         clean curve.
       </p>
 
-      <div className="glass-card rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-                    <div className="text-slate-400">
-            <strong className="text-white">What to look for:</strong> at the default α, all three
+                    <div className="text-ink-soft">
+            <strong className="text-ink">What to look for:</strong> at the default α, all three
             curves should settle into a stable band below the optimal line, with λ = 0.9 rising
             fastest and λ = 0 slowest — it only credits the single state-action pair one step
             back, while the others spread each error across everything visited recently. Raise α

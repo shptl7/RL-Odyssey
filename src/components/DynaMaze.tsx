@@ -229,7 +229,7 @@ export default function DynaMaze() {
       {/* Controls */}
       <div className="flex items-center gap-4 flex-wrap">
         <div className="flex items-center gap-2">
-          <label className="text-xs text-slate-500 font-mono" htmlFor="dyna-n">
+          <label className="text-xs text-ink-soft font-mono" htmlFor="dyna-n">
             planning steps n
           </label>
           <input
@@ -241,10 +241,10 @@ export default function DynaMaze() {
             onChange={e => setPlanningSteps(parseInt(e.target.value))}
             className="w-24 accent-accent"
           />
-          <span className="text-xs font-mono text-accent-orange w-6">{planningSteps}</span>
+          <span className="text-xs font-mono text-accent-deep w-6">{planningSteps}</span>
         </div>
         <div className="flex items-center gap-2">
-          <label className="text-xs text-slate-500 font-mono" htmlFor="dyna-alpha">α</label>
+          <label className="text-xs text-ink-soft font-mono" htmlFor="dyna-alpha">α</label>
           <input
             id="dyna-alpha"
             type="range"
@@ -255,10 +255,10 @@ export default function DynaMaze() {
             onChange={e => setAlpha(parseFloat(e.target.value))}
             className="w-20 accent-accent"
           />
-          <span className="text-xs font-mono text-accent-cyan w-8">{alpha.toFixed(2)}</span>
+          <span className="text-xs font-mono text-accent-deep w-8">{alpha.toFixed(2)}</span>
         </div>
         <div className="flex items-center gap-2">
-          <label className="text-xs text-slate-500 font-mono" htmlFor="dyna-epsilon">ε</label>
+          <label className="text-xs text-ink-soft font-mono" htmlFor="dyna-epsilon">ε</label>
           <input
             id="dyna-epsilon"
             type="range"
@@ -269,28 +269,28 @@ export default function DynaMaze() {
             onChange={e => setEpsilon(parseFloat(e.target.value))}
             className="w-20 accent-accent"
           />
-          <span className="text-xs font-mono text-accent-pink w-8">{epsilon.toFixed(2)}</span>
+          <span className="text-xs font-mono text-accent-deep w-8">{epsilon.toFixed(2)}</span>
         </div>
         <button
           onClick={() => setIsRunning(r => !r)}
-          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-dark-900 cursor-pointer"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink cursor-pointer"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
         <button
           onClick={step}
           disabled={isRunning}
-          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
         >
           Step →
         </button>
         <button
           onClick={reset}
-          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors cursor-pointer"
+          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors cursor-pointer"
         >
           ↻ Reset
         </button>
-        <div className="text-sm text-slate-500 font-mono ml-auto">
+        <div className="text-sm text-ink-soft font-mono ml-auto">
           ep {agent.episode} | t {agent.steps}
         </div>
       </div>
@@ -304,21 +304,21 @@ export default function DynaMaze() {
       />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="glass-card rounded-xl p-3 text-center">
-          <div className="text-xl font-medium text-accent-orange">{agent.episode}</div>
-          <div className="text-xs text-slate-500">Episodes</div>
+        <div className="panel-lab rounded-xl p-3 text-center">
+          <div className="text-xl font-medium text-accent-deep">{agent.episode}</div>
+          <div className="text-xs text-ink-soft">Episodes</div>
         </div>
-        <div className="glass-card rounded-xl p-3 text-center">
-          <div className="text-xl font-medium text-white">{agent.stepsThisEpisode}</div>
-          <div className="text-xs text-slate-500">Steps this episode</div>
+        <div className="panel-lab rounded-xl p-3 text-center">
+          <div className="text-xl font-medium text-ink">{agent.stepsThisEpisode}</div>
+          <div className="text-xs text-ink-soft">Steps this episode</div>
         </div>
-        <div className="glass-card rounded-xl p-3 text-center">
-          <div className="text-xl font-medium text-accent-cyan">{knownTransitions}</div>
-          <div className="text-xs text-slate-500">Model entries</div>
+        <div className="panel-lab rounded-xl p-3 text-center">
+          <div className="text-xl font-medium text-accent-deep">{knownTransitions}</div>
+          <div className="text-xs text-ink-soft">Model entries</div>
         </div>
-        <div className="glass-card rounded-xl p-3 text-center">
-          <div className="text-xl font-medium text-accent-teal">{OPTIMAL}</div>
-          <div className="text-xs text-slate-500">Optimal steps</div>
+        <div className="panel-lab rounded-xl p-3 text-center">
+          <div className="text-xl font-medium text-accent-deep">{OPTIMAL}</div>
+          <div className="text-xs text-ink-soft">Optimal steps</div>
         </div>
       </div>
 
@@ -333,7 +333,7 @@ export default function DynaMaze() {
         <button
           onClick={computeCurves}
           disabled={isComputingCurves}
-          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
         >
           {isComputingCurves
             ? 'Computing…'
@@ -341,20 +341,20 @@ export default function DynaMaze() {
               ? '↻ Recompute learning curves'
               : '▶ Compute learning curves (Fig. 8.2)'}
         </button>
-        <span className="text-xs text-slate-500 font-mono">
+        <span className="text-xs text-ink-soft font-mono">
           n = 0, 5, 50 · {CHART_EPISODES} episodes · mean of {CHART_RUNS} runs · uses current α, ε
         </span>
         {curvesStale && (
-          <span className="text-xs text-accent-amber">
+          <span className="text-xs text-accent-deep">
             Shown curves used α = {curvesConfig!.alpha.toFixed(2)}, ε = {curvesConfig!.epsilon.toFixed(2)} — recompute to reflect the current sliders.
           </span>
         )}
       </div>
 
-      <div className="glass-card rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-                    <div className="text-slate-400">
-            <strong className="text-white">Planning is replayed experience.</strong> Each real step
+                    <div className="text-ink-soft">
+            <strong className="text-ink">Planning is replayed experience.</strong> Each real step
             also does <em>n</em> backups drawn from the model — remembered transitions, replayed
             for free. The orange tint shows which cells the model knows; the brighter flashes are
             the cells backed up by this step's planning. Raise n and the curve collapses toward the

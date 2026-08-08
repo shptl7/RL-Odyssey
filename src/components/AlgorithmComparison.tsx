@@ -14,7 +14,7 @@ import {
   runningAverage,
   withClip,
 } from '../utils/chart';
-import { ACCENT, ACCENT_DEEP, FONT_BODY, HEAT, INK, SECOND_INK, PAPER_SUNK, withAlpha } from '../utils/palette';
+import { ACCENT, ACCENT_DEEP, FONT_BODY, HEAT, INK, SECOND_INK, PAPER_SUNK, withAlpha, textInkFor } from '../utils/palette';
 
 const RUNS = 10;
 const SMOOTHING = 10;
@@ -276,14 +276,14 @@ export default function AlgorithmComparison() {
     <div className="space-y-6">
       {/* Controls */}
       <div className="flex items-center gap-4 flex-wrap">
-        <div role="group" aria-label="Metric" className="flex items-center gap-1 glass-card rounded-xl overflow-hidden">
+        <div role="group" aria-label="Metric" className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden">
           {(['return', 'steps'] as const).map(m => (
             <button
               key={m}
               onClick={() => setMetric(m)}
               aria-pressed={metric === m}
               className={`px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                metric === m ? 'bg-accent-cyan/20 text-accent-cyan' : 'text-slate-400 hover:text-white'
+                metric === m ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft hover:text-ink'
               }`}
             >
               {m === 'return' ? 'Return' : 'Steps'}
@@ -292,7 +292,7 @@ export default function AlgorithmComparison() {
         </div>
 
         <div className="flex items-center gap-2">
-          <label className="text-xs text-slate-500 font-mono" htmlFor="cmp-alpha">α</label>
+          <label className="text-xs text-ink-soft font-mono" htmlFor="cmp-alpha">α</label>
           <input
             id="cmp-alpha"
             type="range"
@@ -303,11 +303,11 @@ export default function AlgorithmComparison() {
             onChange={e => setAlpha(parseFloat(e.target.value))}
             className="w-20 accent-accent"
           />
-          <span className="text-xs font-mono text-accent-cyan w-8">{alpha.toFixed(1)}</span>
+          <span className="text-xs font-mono text-accent-deep w-8">{alpha.toFixed(1)}</span>
         </div>
 
         <div className="flex items-center gap-2">
-          <label className="text-xs text-slate-500 font-mono" htmlFor="cmp-epsilon">ε</label>
+          <label className="text-xs text-ink-soft font-mono" htmlFor="cmp-epsilon">ε</label>
           <input
             id="cmp-epsilon"
             type="range"
@@ -318,12 +318,12 @@ export default function AlgorithmComparison() {
             onChange={e => setEpsilon(parseFloat(e.target.value))}
             className="w-20 accent-accent"
           />
-          <span className="text-xs font-mono text-accent-pink w-8">{epsilon.toFixed(2)}</span>
+          <span className="text-xs font-mono text-accent-deep w-8">{epsilon.toFixed(2)}</span>
         </div>
 
         <button
           onClick={() => setSeedBump(s => s + 1)}
-          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-dark-900 cursor-pointer"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink cursor-pointer"
         >
           ↻ Re-run
         </button>
@@ -346,7 +346,10 @@ export default function AlgorithmComparison() {
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-2 cursor-pointer ${
               selected.has(s.name) ? '' : 'opacity-40'
             }`}
-            style={{ backgroundColor: s.color + '20', color: s.color }}
+            /* The dot below is already the series colour, so the label does not have to be — which
+               is just as well, since two of these measure 3.38 and 2.41 against a 4.5 floor. The
+               wash behind stays: a background is not text. */
+            style={{ backgroundColor: s.color + '20', color: textInkFor(s.color) }}
           >
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: s.color }} />
             {s.name}
@@ -357,7 +360,7 @@ export default function AlgorithmComparison() {
       {/* Chart. Focusable so the tooltip is reachable without a pointer. */}
       <canvas
         ref={canvasRef}
-        className="w-full h-72 rounded-xl cursor-crosshair touch-none focus:outline-2 focus:outline-accent-cyan"
+        className="w-full h-72 rounded-xl cursor-crosshair touch-none focus:outline-2 focus:outline-accent"
         onPointerMove={handlePointer}
         onPointerDown={handlePointer}
         onPointerLeave={() => setCursor(null)}
@@ -372,19 +375,19 @@ export default function AlgorithmComparison() {
       {/* Cursor readout — the same information the canvas tooltip shows, in the DOM. */}
       <div aria-live="polite" className="text-xs font-mono min-h-[1.25rem]">
         {cursor && cursorSeries ? (
-          <span style={{ color: COLORS[cursor.name] }}>
+          <span style={{ color: textInkFor(COLORS[cursor.name]) }}>
             {cursor.name} · episode {cursor.episode} ·{' '}
             {metric === 'return' ? 'return' : 'steps'}{' '}
             {cursorSeries.curve[cursor.episode].toFixed(1)}
           </span>
         ) : (
-          <span className="text-slate-600">
+          <span className="text-ink-soft">
             Hover the chart, or focus it and use ← → (shift for ×20), ↑ ↓ to change algorithm.
           </span>
         )}
       </div>
 
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-ink-soft">
         These are real training runs: each curve is {RUNS} independent seeds of the algorithm on
         the Cliff Walking grid above, averaged per episode. Nothing here is pre-baked — move α or ε
         and the agents retrain.
@@ -392,19 +395,19 @@ export default function AlgorithmComparison() {
 
       {/* Details for whichever algorithm the cursor is on */}
       {cursor && hoveredDetails && (
-        <div className="glass-card rounded-xl p-4 border-l-4" style={{ borderColor: COLORS[cursor.name] }}>
-          <h4 className="font-medium mb-2" style={{ color: COLORS[cursor.name] }}>{cursor.name}</h4>
-          <p className="text-sm text-slate-400 mb-3">{hoveredDetails.description}</p>
+        <div className="panel-lab rounded-xl p-4 border-l-4" style={{ borderColor: COLORS[cursor.name] }}>
+          <h4 className="font-medium mb-2" style={{ color: textInkFor(COLORS[cursor.name]) }}>{cursor.name}</h4>
+          <p className="text-sm text-ink-soft mb-3">{hoveredDetails.description}</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div>
-              <div className="text-accent-teal font-medium mb-1">✓ Pros</div>
-              <ul className="text-slate-400 space-y-1">
+              <div className="text-accent-deep font-medium mb-1">✓ Pros</div>
+              <ul className="text-ink-soft space-y-1">
                 {hoveredDetails.pros.map(p => <li key={p}>• {p}</li>)}
               </ul>
             </div>
             <div>
-              <div className="text-accent-rose font-medium mb-1">✗ Cons</div>
-              <ul className="text-slate-400 space-y-1">
+              <div className="text-accent-deep font-medium mb-1">✗ Cons</div>
+              <ul className="text-ink-soft space-y-1">
                 {hoveredDetails.cons.map(c => <li key={c}>• {c}</li>)}
               </ul>
             </div>
@@ -413,16 +416,16 @@ export default function AlgorithmComparison() {
       )}
 
       {/* Measured summary */}
-      <div className="glass-card rounded-xl overflow-x-auto">
+      <div className="panel-lab rounded-xl overflow-x-auto">
         <table className="w-full text-xs">
           <caption className="sr-only">Measured performance over the last 50 episodes</caption>
           <thead>
-            <tr className="border-b border-white/5">
-              <th scope="col" className="text-left p-3 text-slate-500">Algorithm</th>
-              <th scope="col" className="text-center p-3 text-slate-500">Type</th>
-              <th scope="col" className="text-center p-3 text-slate-500">Return (last 50)</th>
-              <th scope="col" className="text-center p-3 text-slate-500">Steps (last 50)</th>
-              <th scope="col" className="text-center p-3 text-slate-500">Gap to optimal</th>
+            <tr className="border-b border-ink/5">
+              <th scope="col" className="text-left p-3 text-ink-soft">Algorithm</th>
+              <th scope="col" className="text-center p-3 text-ink-soft">Type</th>
+              <th scope="col" className="text-center p-3 text-ink-soft">Return (last 50)</th>
+              <th scope="col" className="text-center p-3 text-ink-soft">Steps (last 50)</th>
+              <th scope="col" className="text-center p-3 text-ink-soft">Gap to optimal</th>
             </tr>
           </thead>
           <tbody>
@@ -430,27 +433,27 @@ export default function AlgorithmComparison() {
               const finalReturn = mean(r.returns.slice(-50));
               const gap = OPTIMAL_RETURN - finalReturn;
               return (
-                <tr key={r.name} className="border-b border-white/5">
-                  <th scope="row" className="p-3 font-medium text-left" style={{ color: r.color }}>{r.name}</th>
-                  <td className="p-3 text-center text-slate-400">{r.policy}</td>
-                  <td className="p-3 text-center text-white font-mono">{finalReturn.toFixed(1)}</td>
-                  <td className="p-3 text-center text-slate-300 font-mono">{mean(r.steps.slice(-50)).toFixed(1)}</td>
-                  <td className="p-3 text-center font-mono text-slate-400">{gap.toFixed(1)}</td>
+                <tr key={r.name} className="border-b border-ink/5">
+                  <th scope="row" className="p-3 font-medium text-left" style={{ color: textInkFor(r.color) }}>{r.name}</th>
+                  <td className="p-3 text-center text-ink-soft">{r.policy}</td>
+                  <td className="p-3 text-center text-ink font-mono">{finalReturn.toFixed(1)}</td>
+                  <td className="p-3 text-center text-ink font-mono">{mean(r.steps.slice(-50)).toFixed(1)}</td>
+                  <td className="p-3 text-center font-mono text-ink-soft">{gap.toFixed(1)}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
-        <div className="px-3 py-2 text-[11px] text-slate-500 border-t border-white/5">
+        <div className="px-3 py-2 text-[11px] text-ink-soft border-t border-ink/5">
           * Expected SARSA is on-policy as configured here, but becomes off-policy if the
           expectation is taken under a target policy different from the behaviour policy.
         </div>
       </div>
 
-      <div className="glass-card rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-                    <div className="text-slate-400">
-            <strong className="text-white">What to look for:</strong> Q-Learning learns the optimal
+                    <div className="text-ink-soft">
+            <strong className="text-ink">What to look for:</strong> Q-Learning learns the optimal
             edge path, yet its <em>online</em> return is usually the worst of the four — while
             exploring it keeps falling off the cliff. SARSA settles for the safer route and earns
             more during training. Expected SARSA gives the smoothest curve, and Double Q-Learning

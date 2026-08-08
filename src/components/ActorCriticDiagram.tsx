@@ -264,7 +264,7 @@ export default function ActorCriticDiagram() {
     <div className="space-y-6">
       {/* Controls */}
       <div className="flex items-center gap-4 flex-wrap">
-        <div role="group" aria-label="Architecture" className="flex items-center gap-1 glass-card rounded-xl overflow-hidden">
+        <div role="group" aria-label="Architecture" className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden">
           {([
             { id: 'ac', label: 'One-step AC' },
             { id: 'a2c', label: 'A2C' },
@@ -277,7 +277,7 @@ export default function ActorCriticDiagram() {
               }}
               aria-pressed={mode === m.id}
               className={`px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                mode === m.id ? 'bg-accent-purple/20 text-accent-purple' : 'text-slate-400 hover:text-white'
+                mode === m.id ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft hover:text-ink'
               }`}
             >
               {m.label}
@@ -288,7 +288,7 @@ export default function ActorCriticDiagram() {
         <button
           onClick={runAnimation}
           disabled={isAnimating}
-          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-dark-900 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
         >
           {isAnimating ? 'Animating…' : '▶ Run Data Flow'}
         </button>
@@ -296,7 +296,7 @@ export default function ActorCriticDiagram() {
         {mode === 'a2c' && (
           <>
             <div className="flex items-center gap-2">
-              <label className="text-xs text-slate-500 font-mono" htmlFor="a2c-n">n</label>
+              <label className="text-xs text-ink-soft font-mono" htmlFor="a2c-n">n</label>
               <input
                 id="a2c-n"
                 type="range"
@@ -306,10 +306,10 @@ export default function ActorCriticDiagram() {
                 onChange={e => setNSteps(parseInt(e.target.value))}
                 className="w-20 accent-accent"
               />
-              <span className="text-xs font-mono text-accent-purple w-6">{nSteps}</span>
+              <span className="text-xs font-mono text-accent-deep w-6">{nSteps}</span>
             </div>
             <div className="flex items-center gap-2">
-              <label className="text-xs text-slate-500 font-mono" htmlFor="a2c-workers">workers</label>
+              <label className="text-xs text-ink-soft font-mono" htmlFor="a2c-workers">workers</label>
               <input
                 id="a2c-workers"
                 type="range"
@@ -319,7 +319,7 @@ export default function ActorCriticDiagram() {
                 onChange={e => setWorkers(parseInt(e.target.value))}
                 className="w-20 accent-accent"
               />
-              <span className="text-xs font-mono text-accent-emerald w-6">{workers}</span>
+              <span className="text-xs font-mono text-accent-deep w-6">{workers}</span>
             </div>
           </>
         )}
@@ -342,22 +342,22 @@ export default function ActorCriticDiagram() {
         {scene.stages.map((s, i) => (
           <div
             key={s.label}
-            className="glass-card rounded-xl p-3 transition-colors"
+            className="panel-lab rounded-xl p-3 transition-colors"
             style={{
               boxShadow: i === activeStage && progress < 1 ? `0 0 0 2px ${s.color}` : undefined,
             }}
           >
             <div className="flex items-center gap-2 mb-1">
               <span
-                className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-medium text-dark-900 shrink-0"
+                className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-medium text-accent-deep shrink-0"
                 style={{ backgroundColor: s.color }}
                 aria-hidden="true"
               >
                 {i + 1}
               </span>
-              <span className="text-xs font-medium text-white">{s.label}</span>
+              <span className="text-xs font-medium text-ink">{s.label}</span>
             </div>
-            <p className="text-xs text-slate-500">{s.desc}</p>
+            <p className="text-xs text-ink-soft">{s.desc}</p>
           </div>
         ))}
       </div>
@@ -365,12 +365,12 @@ export default function ActorCriticDiagram() {
       {/* What actually differs */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div
-          className={`glass-card rounded-xl p-4 border-l-4 transition-opacity ${
-            mode === 'ac' ? 'border-accent-amber' : 'border-white/10 opacity-50'
+          className={`panel-lab rounded-xl p-4 border-l-4 transition-opacity ${
+            mode === 'ac' ? 'border-accent' : 'border-ink/10 opacity-50'
           }`}
         >
-          <h4 className="text-sm font-medium text-accent-amber mb-2">One-step Actor-Critic</h4>
-          <ul className="text-xs text-slate-400 space-y-1">
+          <h4 className="text-sm font-medium text-accent-deep mb-2">One-step Actor-Critic</h4>
+          <ul className="text-xs text-ink-soft space-y-1">
             <li>• Critic signal: δ = r + γV(s′) − V(s)</li>
             <li>• One transition per update — highest bias, lowest variance</li>
             <li>• Single environment, update after every step</li>
@@ -378,12 +378,12 @@ export default function ActorCriticDiagram() {
           </ul>
         </div>
         <div
-          className={`glass-card rounded-xl p-4 border-l-4 transition-opacity ${
-            mode === 'a2c' ? 'border-accent-purple' : 'border-white/10 opacity-50'
+          className={`panel-lab rounded-xl p-4 border-l-4 transition-opacity ${
+            mode === 'a2c' ? 'border-accent' : 'border-ink/10 opacity-50'
           }`}
         >
-          <h4 className="text-sm font-medium text-accent-purple mb-2">A2C</h4>
-          <ul className="text-xs text-slate-400 space-y-1">
+          <h4 className="text-sm font-medium text-accent-deep mb-2">A2C</h4>
+          <ul className="text-xs text-ink-soft space-y-1">
             <li>• Critic signal: Â = Σₖ γᵏrₖ + γⁿV(s₊ₙ) − V(s)</li>
             <li>• n = {nSteps} real rewards before bootstrapping — less bias</li>
             <li>• {workers} envs stepped in lockstep, then one batched update</li>
@@ -392,10 +392,10 @@ export default function ActorCriticDiagram() {
         </div>
       </div>
 
-      <div className="glass-card rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-                    <div className="text-slate-400">
-            <strong className="text-white">Why Actor-Critic?</strong> The actor learns{' '}
+                    <div className="text-ink-soft">
+            <strong className="text-ink">Why Actor-Critic?</strong> The actor learns{' '}
             <em>what to do</em>, the critic learns <em>how good states are</em>, and the critic's
             estimate replaces the raw return in the actor's gradient — cutting variance.
             Switching to A2C changes two things concretely: the advantage looks n steps ahead

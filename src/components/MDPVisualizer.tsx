@@ -322,30 +322,30 @@ export default function MDPVisualizer() {
       <div className="flex items-center gap-4 flex-wrap">
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-dark-900"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink"
         >
           {isRunning ? '⏸ Pause' : '▶ Run VI'}
         </button>
         <button
           onClick={valueIterationStep}
           disabled={isRunning}
-          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors disabled:opacity-40"
+          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40"
         >
           Step →
         </button>
-        <button onClick={reset} className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors">
+        <button onClick={reset} className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors">
           ↻ Reset
         </button>
         <button
           onClick={() => setShowBellman(!showBellman)}
           aria-pressed={showBellman}
           className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-            showBellman ? 'bg-accent-amber/20 text-accent-amber' : 'text-slate-400 glass-card'
+            showBellman ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft panel-lab'
           }`}
         >
           {showBellman ? '✓ Show Bellman' : '○ Bellman'}
         </button>
-        <div className="text-sm text-slate-500 font-mono ml-auto">
+        <div className="text-sm text-ink-soft font-mono ml-auto">
           iter = {iteration}
         </div>
       </div>
@@ -353,7 +353,7 @@ export default function MDPVisualizer() {
       {/* Canvas */}
       <canvas
         ref={canvasRef}
-        className="w-full h-80 rounded-xl cursor-grab active:cursor-grabbing touch-none focus:outline-2 focus:outline-accent-cyan"
+        className="w-full h-80 rounded-xl cursor-grab active:cursor-grabbing touch-none focus:outline-2 focus:outline-accent"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -364,27 +364,27 @@ export default function MDPVisualizer() {
         aria-label={`MDP with ${states.length} states after ${iteration} value-iteration sweeps. ${states.map(s => `${s.id} value ${s.value.toFixed(2)}`).join(', ')}.`}
       />
 
-      <div className="text-xs text-slate-600 text-center">
+      <div className="text-xs text-ink-soft text-center">
         Drag or tap a state to select it • arrow keys nudge the selected state • numbers on edges are transition probabilities
       </div>
 
       {/* Bellman Equation Display */}
       {showBellman && selectedStateData && !selectedStateData.isTerminal && (
-        <div className="glass-card rounded-xl p-4">
-          <div className="text-xs font-mono text-slate-500 mb-2">Bellman Optimality Equation for {selectedState}</div>
+        <div className="panel-lab rounded-xl p-4">
+          <div className="text-xs font-mono text-ink-soft mb-2">Bellman Optimality Equation for {selectedState}</div>
           <div className="font-mono text-sm overflow-x-auto">
-            <span className="text-accent-teal">v({selectedState})</span>
-            <span className="text-slate-500"> = max</span>
-            <span className="text-slate-400">₍ₐ₎</span>
-            <span className="text-slate-500"> Σ </span>
-            <span className="text-accent-cyan">p(s'|s,a)</span>
-            <span className="text-slate-500">[</span>
-            <span className="text-accent-amber">r</span>
-            <span className="text-slate-500"> + γ·</span>
-            <span className="text-accent-teal">v(s')</span>
-            <span className="text-slate-500">]</span>
+            <span className="text-accent-deep">v({selectedState})</span>
+            <span className="text-ink-soft"> = max</span>
+            <span className="text-ink-soft">₍ₐ₎</span>
+            <span className="text-ink-soft"> Σ </span>
+            <span className="text-accent-deep">p(s'|s,a)</span>
+            <span className="text-ink-soft">[</span>
+            <span className="text-accent-deep">r</span>
+            <span className="text-ink-soft"> + γ·</span>
+            <span className="text-accent-deep">v(s')</span>
+            <span className="text-ink-soft">]</span>
           </div>
-          <div className="mt-3 text-xs text-slate-400 space-y-1">
+          <div className="mt-3 text-xs text-ink-soft space-y-1">
             {['a', 'b'].map(action => {
               const actionTrans = transitions.filter(t => t.from === selectedState && t.action === action);
               if (actionTrans.length === 0) return null;
@@ -402,8 +402,8 @@ export default function MDPVisualizer() {
               }
               
               return (
-                <div key={action} className={action === 'a' ? 'text-accent-cyan' : 'text-accent-pink'}>
-                  Q({selectedState}, {action}) = {terms.join(' + ')} = <span className="text-white font-medium">{actionValue.toFixed(2)}</span>
+                <div key={action} className={action === 'a' ? 'text-accent-deep' : 'text-accent-deep'}>
+                  Q({selectedState}, {action}) = {terms.join(' + ')} = <span className="text-ink font-medium">{actionValue.toFixed(2)}</span>
                 </div>
               );
             })}
@@ -412,10 +412,10 @@ export default function MDPVisualizer() {
       )}
 
       {/* Insight */}
-      <div className="glass-card rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-                    <div className="text-slate-400">
-            <strong className="text-white">MDP Visualization:</strong> This is a simple MDP with 4 states. 
+                    <div className="text-ink-soft">
+            <strong className="text-ink">MDP Visualization:</strong> This is a simple MDP with 4 states. 
             S3 is the terminal state with reward +10. Watch how value iteration propagates the value 
             backwards through the state space. The Bellman equation shows exactly how each state's value is computed.
           </div>

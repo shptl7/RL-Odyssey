@@ -27,6 +27,19 @@ interface Rule {
 
 const RULES: Rule[] = [
   {
+    /**
+     * The compatibility shim is gone, so these names now resolve to nothing at all — a
+     * `text-slate-400` reintroduced by a copy-paste would render as inherited colour and look
+     * almost right, which is the worst way for a palette to rot. They were swept out of 25 files in
+     * one pass; this is what stops them coming back one file at a time.
+     */
+    name: 'no retired token names',
+    applies: path => /\.(tsx?|css)$/.test(path),
+    pattern:
+      /\b(?:slate-[0-9]{3}|dark-[0-9]{3}|accent-(?:cyan|teal|purple|pink|amber|orange|blue|rose|emerald|indigo)|glass-card|bg-grid-pattern|animate-float|animate-pulse-glow|gradient-text|glow-border|white)\b/g,
+    why: 'these resolved through a shim that no longer exists; use the palette tokens directly',
+  },
+  {
     name: 'no colour outside the palette',
     applies: path => /\.tsx?$/.test(path) && !path.endsWith(`utils${sep}palette.ts`),
     pattern: /#[0-9a-fA-F]{3,8}\b|\brgba?\(/g,
@@ -77,20 +90,35 @@ function sources(dir: string): string[] {
   });
 }
 
+/**
+ * Blanks out comments while keeping every newline, so line numbers still point where a reader
+ * expects. This file is heavily commented and several of those comments name the exact thing they
+ * forbid — including this one — so a checker that reads prose reports its own documentation as a
+ * violation. The previous version stripped line comments and single-line block comments only, which
+ * meant a JSDoc block explaining why a token was retired failed the rule against that token.
+ */
+function stripComments(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, match =>
+    match.replace(/[^\n]/g, ' ')
+  );
+}
+
 export function assertHouseStyle(): void {
   const failures: string[] = [];
 
   for (const file of sources(ROOT)) {
-    const lines = readFileSync(file, 'utf8').split('\n');
+    const source = readFileSync(file, 'utf8');
+    const lines = source.split('\n');
+    const code = stripComments(source).split('\n');
 
     for (const rule of RULES) {
       if (!rule.applies(file)) continue;
 
-      lines.forEach((line, i) => {
-        // A rule's own name and reason are written in prose in this file and in comments elsewhere.
-        const stripped = line.replace(/\/\/.*$|\/\*.*?\*\//g, '');
-        for (const match of stripped.matchAll(rule.pattern)) {
-          if (rule.allowed?.(file, line)) continue;
+      code.forEach((line, i) => {
+        for (const match of line.matchAll(rule.pattern)) {
+          // The allowlists read the original line, because what makes a site legitimate is usually
+          // the comment above or the selector beside it, not the stripped code.
+          if (rule.allowed?.(file, lines[i])) continue;
           failures.push(
             `${relative(process.cwd(), file)}:${i + 1}  ${rule.name} — "${match[0]}"  (${rule.why})`
           );

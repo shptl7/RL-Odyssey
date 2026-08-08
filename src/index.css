@@ -149,53 +149,6 @@
   --shadow-xl: none;
   --shadow-2xl: none;
 
-  /**
-   * === COMPATIBILITY SHIM — Phases 2-7 delete this block ===
-   *
-   * The site had 52 distinct hex values in 309 places and named its palette after a dark theme:
-   * ~700 utility usages across five `slate` shades, `white`, and a `dark-*` scale. Rather than edit
-   * thirty components in the phase whose whole point is "no layout change", the shim redefines those
-   * token names to land on the paper stock, so the entire site flips from this one file.
-   *
-   * Two consequences to know about while it is here:
-   *
-   * 1. The slate scale now runs BACKWARDS from Tailwind's convention. It was being used
-   *    semantically, not numerically — 200/300 for bright text, 400 for secondary, 500/600 for
-   *    metadata — so the mapping follows the meaning: low numbers are the darkest ink. Do not reason
-   *    about these numerically. Each later phase replaces the classes it touches with `text-ink`,
-   *    `text-ink-soft` or `text-second-ink` and this block shrinks accordingly.
-   *
-   * 2. `dark-900` had to pick a side. Twenty-five `text-dark-900` sites are text sitting on an accent
-   *    fill; eight were page or panel backgrounds. It maps to `--accent-deep` for the majority, and
-   *    the eight background sites are edited to `bg-paper` in this same commit.
-   *
-   * Collapsing the ten accent hues onto one `--accent` also flattens all 95 gradient sites, since a
-   * gradient from accent to accent is a solid fill. The now-vestigial gradient classes come out as
-   * later phases reach each component.
-   */
-  --color-white: var(--ink);
-  --color-slate-200: var(--ink);
-  --color-slate-300: var(--ink);
-  --color-slate-400: var(--ink-soft);
-  --color-slate-500: var(--ink-soft);
-  --color-slate-600: var(--ink-soft);
-
-  --color-dark-900: var(--accent-deep);
-  --color-dark-800: var(--paper-sunk);
-  --color-dark-700: var(--paper-sunk);
-  --color-dark-600: var(--rule);
-  --color-dark-500: var(--rule);
-
-  --color-accent-cyan: var(--accent);
-  --color-accent-teal: var(--accent);
-  --color-accent-purple: var(--accent);
-  --color-accent-pink: var(--accent);
-  --color-accent-amber: var(--accent);
-  --color-accent-orange: var(--accent);
-  --color-accent-blue: var(--accent);
-  --color-accent-rose: var(--accent);
-  --color-accent-emerald: var(--accent);
-  --color-accent-indigo: var(--accent);
 }
 
 :root {
@@ -1173,38 +1126,19 @@ body::after {
 }
 
 /**
- * === NEUTRALISED DECORATION — Phases 2-7 delete these class names from the markup ===
+ * The lab panel: recessed stock separated by a hairline.
  *
- * Five classes carried the old vocabulary: an animated cyan grid, two looping decorative animations,
- * a tri-colour gradient wordmark, a frosted panel and a gradient border. All are anti-patterns under
- * the paper design, and all are still referenced by components this phase does not touch. Emptying
- * them here removes the effect immediately without breaking a single className string.
+ * This was `glass-card` — a frosted panel, which §13 bans outright, and which would have made AA
+ * compliance a function of whatever happened to sit underneath it. The declarations below are the
+ * ones it has carried since the palette flipped; only the name has caught up.
  *
- * `glass-card` becomes what it should have been: recessed stock separated by a hairline. Depth from
- * paper, not from blur — and no `backdrop-filter`, which would have made AA compliance a function of
- * whatever sat underneath.
+ * A real border rather than `.panel-sunk`'s inset ring, deliberately. The two are not
+ * interchangeable: a border occupies a pixel of the box and an inset ring does not, and swapping
+ * them across 130 lab panels would reflow every lab by 2px in each axis to no one's benefit.
  */
-.bg-grid-pattern {
-  background-image: none;
-  animation: none;
-}
-
-.animate-float,
-.animate-pulse-glow {
-  animation: none;
-}
-
-.gradient-text {
-  color: var(--ink);
-}
-
-.glass-card {
+.panel-lab {
   background: var(--paper-sunk);
   border: 1px solid var(--rule);
-}
-
-.glow-border {
-  position: relative;
 }
 
 .katex { font-size: 1em !important; }

@@ -47,11 +47,8 @@ test('the module dialog has no violations', async ({ page }) => {
   await page.goto('/#/module/dp');
   await page.evaluate(() => document.fonts.ready);
 
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(TAGS)
-    // The labs are the separate piece of work; the frame around them is not.
-    .exclude('figure.lab-figure')
-    .analyze();
+  // Scanned whole. The labs used to be excluded here; the contrast debt that justified it is paid.
+  const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
 
   expect(summarise(violations)).toEqual([]);
 });

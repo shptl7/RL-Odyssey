@@ -187,14 +187,14 @@ export default function CartPole() {
     <div className="space-y-6">
       {/* Controls */}
       <div className="flex items-center gap-4 flex-wrap">
-        <div role="group" aria-label="Policy" className="flex items-center gap-1 glass-card rounded-xl overflow-hidden">
+        <div role="group" aria-label="Policy" className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden">
           {(['simple', 'random', 'manual'] as const).map((p) => (
             <button
               key={p}
               onClick={() => setPolicy(p)}
               aria-pressed={policy === p}
               className={`px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                policy === p ? 'bg-accent-blue/20 text-accent-blue' : 'text-slate-400'
+                policy === p ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft'
               }`}
             >
               {p === 'simple' ? 'Simple AI' : p === 'random' ? 'Random' : 'Manual'}
@@ -203,15 +203,15 @@ export default function CartPole() {
         </div>
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-dark-900"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
-        <button onClick={reset} className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors">
+        <button onClick={reset} className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors">
           ↻ Reset
         </button>
         {policy === 'manual' && (
-          <span className="text-xs text-slate-500 hidden sm:inline">Use ← → arrow keys</span>
+          <span className="text-xs text-ink-soft hidden sm:inline">Use ← → arrow keys</span>
         )}
       </div>
 
@@ -253,10 +253,10 @@ export default function CartPole() {
           { label: 'Angle (θ)', value: state.theta * 180 / Math.PI, unit: '°' },
           { label: 'Angular Vel (θ̇)', value: state.thetaDot, unit: 'rad/s' },
         ].map((s, i) => (
-          <div key={i} className="glass-card rounded-xl p-3 text-center">
-            <div className="text-xs text-slate-500 mb-1">{s.label}</div>
-            <div className="text-sm font-mono text-white">
-              {s.value.toFixed(3)} <span className="text-slate-600">{s.unit}</span>
+          <div key={i} className="panel-lab rounded-xl p-3 text-center">
+            <div className="text-xs text-ink-soft mb-1">{s.label}</div>
+            <div className="text-sm font-mono text-ink">
+              {s.value.toFixed(3)} <span className="text-ink-soft">{s.unit}</span>
             </div>
           </div>
         ))}
@@ -264,8 +264,8 @@ export default function CartPole() {
 
       {/* Episode history */}
       {episodeHistory.length > 0 && (
-        <div className="glass-card rounded-xl p-4">
-          <div className="text-xs font-mono text-slate-500 mb-2">Episode Lengths (last 20)</div>
+        <div className="panel-lab rounded-xl p-4">
+          <div className="text-xs font-mono text-ink-soft mb-2">Episode Lengths (last 20)</div>
           <div className="flex items-end gap-1 h-16">
             {episodeHistory.map((len, i) => (
               <div
@@ -283,10 +283,10 @@ export default function CartPole() {
       )}
 
       {/* Info */}
-      <div className="glass-card rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-                    <div className="text-slate-400">
-            <strong className="text-white">CartPole:</strong> Balance the pole by moving the cart left or right.
+                    <div className="text-ink-soft">
+            <strong className="text-ink">CartPole:</strong> Balance the pole by moving the cart left or right.
             Episode ends if the pole falls past ±12° or the cart moves beyond ±2.4m.
             The simple AI pushes the cart <em>toward</em> the lean — moving the pivot under the pole
             is what rotates it back upright. It ignores velocity entirely, so it eventually

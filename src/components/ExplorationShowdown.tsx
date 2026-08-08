@@ -10,7 +10,7 @@ import {
   drawXTicks,
   makePlot,
 } from '../utils/chart';
-import { ACCENT, ACCENT_DEEP, FONT_BODY, HEAT, INK, SECOND_INK } from '../utils/palette';
+import { ACCENT, ACCENT_DEEP, FONT_BODY, HEAT, INK, SECOND_INK, textInkFor } from '../utils/palette';
 
 const ARMS_COUNT = 5;
 const MAX_STEPS = 2000;
@@ -278,32 +278,32 @@ export default function ExplorationShowdown() {
         <button
           onClick={() => setIsRunning(r => !r)}
           disabled={step >= MAX_STEPS}
-          className="px-5 py-2.5 rounded-xl text-sm font-medium bg-accent text-dark-900 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="px-5 py-2.5 rounded-xl text-sm font-medium bg-accent text-ink cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {isRunning ? '⏸ Pause Race' : '▶ Run Exploration Race'}
         </button>
         <button
           onClick={doStep}
           disabled={isRunning || step >= MAX_STEPS}
-          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
         >
           Step →
         </button>
         <button
           onClick={randomizeArms}
-          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors cursor-pointer"
+          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors cursor-pointer"
         >
           Randomize probabilities
         </button>
         <button
           onClick={reset}
-          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors cursor-pointer"
+          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors cursor-pointer"
         >
           ↻ Reset
         </button>
 
         <div className="flex items-center gap-2">
-          <label className="text-xs text-slate-500 font-mono" htmlFor="showdown-ucb-c">
+          <label className="text-xs text-ink-soft font-mono" htmlFor="showdown-ucb-c">
             UCB c
           </label>
           <input
@@ -319,11 +319,11 @@ export default function ExplorationShowdown() {
             }}
             className="w-20 accent-accent"
           />
-          <span className="text-xs font-mono text-accent-purple w-8">{ucbC.toFixed(2)}</span>
+          <span className="text-xs font-mono text-accent-deep w-8">{ucbC.toFixed(2)}</span>
         </div>
 
         <div className="flex items-center gap-2 ml-auto">
-          <label className="text-xs text-slate-500 font-mono" htmlFor="showdown-speed">Speed</label>
+          <label className="text-xs text-ink-soft font-mono" htmlFor="showdown-speed">Speed</label>
           <input
             id="showdown-speed"
             type="range"
@@ -333,17 +333,17 @@ export default function ExplorationShowdown() {
             onChange={e => setSpeed(parseInt(e.target.value))}
             className="w-20 accent-accent"
           />
-          <span className="text-xs font-mono text-slate-400 ml-2">
+          <span className="text-xs font-mono text-ink-soft ml-2">
             t = {step}/{MAX_STEPS}
           </span>
         </div>
       </div>
 
       {/* True arm probabilities */}
-      <div className="glass-card rounded-xl p-4">
-        <div className="text-xs font-mono text-slate-500 mb-3 flex items-center justify-between gap-2 flex-wrap">
+      <div className="panel-lab rounded-xl p-4">
+        <div className="text-xs font-mono text-ink-soft mb-3 flex items-center justify-between gap-2 flex-wrap">
           <span>True Arm Payoffs [Bernoulli P(win)]</span>
-          <span className="text-accent-teal font-medium">
+          <span className="text-accent-deep font-medium">
             Optimal: Arm #{arms.findIndex(a => a.trueProb === bestProb) + 1} ({(bestProb * 100).toFixed(0)}%)
           </span>
         </div>
@@ -353,17 +353,17 @@ export default function ExplorationShowdown() {
             return (
               <div
                 key={arm.id}
-                className={`bg-dark-800 rounded-xl p-3 text-center border transition-colors ${
-                  isBest ? 'border-accent' : 'border-white/5'
+                className={`bg-paper-sunk rounded-xl p-3 text-center border transition-colors ${
+                  isBest ? 'border-accent' : 'border-ink/5'
                 }`}
               >
-                <div className="text-xs font-mono text-slate-400">Arm #{arm.id + 1}</div>
-                <div className={`text-xl font-medium my-1 ${isBest ? 'text-accent-teal' : 'text-white'}`}>
+                <div className="text-xs font-mono text-ink-soft">Arm #{arm.id + 1}</div>
+                <div className={`text-xl font-medium my-1 ${isBest ? 'text-accent-deep' : 'text-ink'}`}>
                   {(arm.trueProb * 100).toFixed(0)}%
                 </div>
-                <div className="h-1.5 bg-dark-700 rounded-full overflow-hidden">
+                <div className="h-1.5 bg-paper-sunk rounded-full overflow-hidden">
                   <div
-                    className={`h-full rounded-full ${isBest ? 'bg-accent-teal' : 'bg-slate-500'}`}
+                    className={`h-full rounded-full ${isBest ? 'bg-accent' : 'bg-ink-soft'}`}
                     style={{ width: `${arm.trueProb * 100}%` }}
                   />
                 </div>
@@ -390,30 +390,30 @@ export default function ExplorationShowdown() {
           return (
             <div
               key={strategy.id}
-              className={`glass-card rounded-xl p-4 border-t-2 transition-colors ${
-                i === leader && step > 0 ? 'ring-1 ring-accent-teal/40' : ''
+              className={`panel-lab rounded-xl p-4 border-t-2 transition-colors ${
+                i === leader && step > 0 ? 'ring-1 ring-accent/40' : ''
               }`}
               style={{ borderTopColor: strategy.color }}
             >
               <div className="flex items-center gap-2 mb-2">
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: strategy.color }} />
-                <span className="text-xs font-medium text-white">{strategy.name(params)}</span>
+                <span className="text-xs font-medium text-ink">{strategy.name(params)}</span>
               </div>
 
               <div className="flex justify-between items-baseline mb-2">
-                <div className="text-xs text-slate-500 font-mono">Regret:</div>
-                <div className="text-lg font-medium font-mono" style={{ color: strategy.color }}>
+                <div className="text-xs text-ink-soft font-mono">Regret:</div>
+                <div className="text-lg font-medium font-mono" style={{ color: textInkFor(strategy.color) }}>
                   {agent.currentRegret.toFixed(1)}
                 </div>
               </div>
 
-              <div className="flex justify-between items-baseline text-xs text-slate-400 mb-1">
+              <div className="flex justify-between items-baseline text-xs text-ink-soft mb-1">
                 <span>Wins:</span>
-                <span className="font-mono text-white">{agent.totalReward}</span>
+                <span className="font-mono text-ink">{agent.totalReward}</span>
               </div>
-              <div className="flex justify-between items-baseline text-xs text-slate-400 mb-3">
+              <div className="flex justify-between items-baseline text-xs text-ink-soft mb-3">
                 <span>% optimal arm:</span>
-                <span className="font-mono text-white">
+                <span className="font-mono text-ink">
                   {step > 0
                     ? ((agent.pulls[arms.findIndex(a => a.trueProb === bestProb)] / step) * 100).toFixed(0)
                     : '0'}
@@ -421,10 +421,10 @@ export default function ExplorationShowdown() {
                 </span>
               </div>
 
-              <div className="space-y-1 pt-2 border-t border-white/5">
-                <div className="text-[10px] text-slate-500 font-mono">Arm Pulls Allocation</div>
+              <div className="space-y-1 pt-2 border-t border-ink/5">
+                <div className="text-[10px] text-ink-soft font-mono">Arm Pulls Allocation</div>
                 {/* One continuous bar so the segments sum to exactly 100%. */}
-                <div className="flex h-3 rounded overflow-hidden bg-dark-800">
+                <div className="flex h-3 rounded overflow-hidden bg-paper-sunk">
                   {agent.pulls.map((count, armIdx) => {
                     const pct = step > 0 ? (count / step) * 100 : 20;
                     const isOptimal = arms[armIdx].trueProb === bestProb;
@@ -441,9 +441,9 @@ export default function ExplorationShowdown() {
                     );
                   })}
                 </div>
-                <div className="text-[9px] text-slate-500 flex justify-between">
+                <div className="text-[9px] text-ink-soft flex justify-between">
                   <span>Arm 1</span>
-                  <span className="text-accent-teal">Green = best arm</span>
+                  <span className="text-accent-deep">Green = best arm</span>
                   <span>Arm 5</span>
                 </div>
               </div>
@@ -455,9 +455,9 @@ export default function ExplorationShowdown() {
       {/* Strategy notes */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
         {STRATEGIES.map(s => (
-          <div key={s.id} className="glass-card rounded-xl p-4 border-l-4" style={{ borderLeftColor: s.color }}>
-            <h4 className="font-medium mb-1" style={{ color: s.color }}>{s.name(params)}</h4>
-            <p className="text-slate-400 leading-relaxed">{s.note(params)}</p>
+          <div key={s.id} className="panel-lab rounded-xl p-4 border-l-4" style={{ borderLeftColor: s.color }}>
+            <h4 className="font-medium mb-1" style={{ color: textInkFor(s.color) }}>{s.name(params)}</h4>
+            <p className="text-ink-soft leading-relaxed">{s.note(params)}</p>
           </div>
         ))}
       </div>

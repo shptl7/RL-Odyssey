@@ -127,7 +127,7 @@ export default function MathBlock({ latex, display = false, className = '' }: Ma
       ref={ref}
       /* `math-block` is a handle, not a style: it is how a test can find a formula that has not
          rendered yet, which is exactly the state this component now spends most of its life in. */
-      className={`math-block text-slate-200 ${className}`}
+      className={`math-block text-ink ${className}`}
       style={display ? { display: 'block', minHeight: '2.5rem' } : undefined}
     />
   );

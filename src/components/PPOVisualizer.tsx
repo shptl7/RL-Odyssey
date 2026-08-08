@@ -181,14 +181,14 @@ export default function PPOVisualizer() {
       {/* Controls */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Advantage Switcher */}
-        <div className="glass-card rounded-xl p-4">
-          <label className="text-xs font-mono text-slate-400 block mb-2">Advantage Signal Â_t</label>
+        <div className="panel-lab rounded-xl p-4">
+          <label className="text-xs font-mono text-ink-soft block mb-2">Advantage Signal Â_t</label>
           <div role="group" aria-label="Advantage sign" className="flex gap-2">
             <button
               onClick={() => setAdvantage(1.0)}
               aria-pressed={advantage > 0}
               className={`flex-1 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                advantage > 0 ? 'bg-accent-teal/20 text-accent-teal border border-accent-teal/40 shadow-sm' : 'bg-dark-700 text-slate-400 hover:text-white'
+                advantage > 0 ? 'bg-accent/20 text-accent-deep border border-accent/40 shadow-sm' : 'bg-paper-sunk text-ink-soft hover:text-ink'
               }`}
             >
               Positive (+1.0)
@@ -198,7 +198,7 @@ export default function PPOVisualizer() {
               onClick={() => setAdvantage(-1.0)}
               aria-pressed={advantage < 0}
               className={`flex-1 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                advantage < 0 ? 'bg-accent-rose/20 text-accent-rose border border-accent-rose/40 shadow-sm' : 'bg-dark-700 text-slate-400 hover:text-white'
+                advantage < 0 ? 'bg-accent/20 text-accent-deep border border-accent/40 shadow-sm' : 'bg-paper-sunk text-ink-soft hover:text-ink'
               }`}
             >
               Negative (-1.0)
@@ -208,10 +208,10 @@ export default function PPOVisualizer() {
         </div>
 
         {/* Epsilon Slider */}
-        <div className="glass-card rounded-xl p-4">
-          <div className="flex justify-between text-xs font-mono text-slate-400 mb-2">
+        <div className="panel-lab rounded-xl p-4">
+          <div className="flex justify-between text-xs font-mono text-ink-soft mb-2">
             <label htmlFor="ppo-epsilon">Clipping Range (ε)</label>
-            <span className="text-accent-amber font-medium">{epsilon.toFixed(2)}</span>
+            <span className="text-accent-deep font-medium">{epsilon.toFixed(2)}</span>
           </div>
           <input
             id="ppo-epsilon"
@@ -223,16 +223,16 @@ export default function PPOVisualizer() {
             onChange={(e) => setEpsilon(parseFloat(e.target.value))}
             className="w-full accent-accent"
           />
-          <div className="text-[10px] text-slate-500 mt-2">
+          <div className="text-[10px] text-ink-soft mt-2">
             Clip interval: [{(1 - epsilon).toFixed(2)}, {(1 + epsilon).toFixed(2)}]
           </div>
         </div>
 
         {/* Current Ratio Slider */}
-        <div className="glass-card rounded-xl p-4">
-          <div className="flex justify-between text-xs font-mono text-slate-400 mb-2">
+        <div className="panel-lab rounded-xl p-4">
+          <div className="flex justify-between text-xs font-mono text-ink-soft mb-2">
             <label htmlFor="ppo-ratio">Policy Ratio r_t(θ)</label>
-            <span className="text-accent-cyan font-medium">{currentRatio.toFixed(2)}</span>
+            <span className="text-accent-deep font-medium">{currentRatio.toFixed(2)}</span>
           </div>
           <input
             id="ppo-ratio"
@@ -244,7 +244,7 @@ export default function PPOVisualizer() {
             onChange={(e) => setCurrentRatio(parseFloat(e.target.value))}
             className="w-full accent-accent"
           />
-          <div className="text-[10px] text-slate-500 mt-2">
+          <div className="text-[10px] text-ink-soft mt-2">
             {currentRatio > 1 ? 'Action is MORE likely under new policy' : 'Action is LESS likely under new policy'}
           </div>
         </div>
@@ -259,33 +259,33 @@ export default function PPOVisualizer() {
       />
 
       {/* Math Formulation */}
-      <div className="glass-card rounded-xl p-4 font-mono text-xs text-center border border-white/5 space-y-2">
-        <div className="text-slate-400">
-          <span className="text-accent-teal font-medium">L^CLIP(θ)</span> = <span className="text-white">𝔼̂_t [ min(</span>
-          <span className="text-accent-pink">r_t(θ)·Â_t</span>,{' '}
-          <span className="text-accent-amber">clip(r_t(θ), 1-ε, 1+ε)·Â_t</span>
-          <span className="text-white">) ]</span>
+      <div className="panel-lab rounded-xl p-4 font-mono text-xs text-center border border-ink/5 space-y-2">
+        <div className="text-ink-soft">
+          <span className="text-accent-deep font-medium">L^CLIP(θ)</span> = <span className="text-ink">𝔼̂_t [ min(</span>
+          <span className="text-accent-deep">r_t(θ)·Â_t</span>,{' '}
+          <span className="text-accent-deep">clip(r_t(θ), 1-ε, 1+ε)·Â_t</span>
+          <span className="text-ink">) ]</span>
         </div>
       </div>
 
       {/* Intuitive Explanation */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-        <div className="glass-card rounded-xl p-4 border-l-4 border-accent-teal">
-          <div className="font-medium text-white mb-1 flex items-center gap-1.5 flex-wrap">
+        <div className="panel-lab rounded-xl p-4 border-l-4 border-accent">
+          <div className="font-medium text-ink mb-1 flex items-center gap-1.5 flex-wrap">
             When <MathBlock latex="\hat{A}_t > 0" /> (good action):
           </div>
-          <p className="text-slate-400">
+          <p className="text-ink-soft">
             The gradient encourages increasing <MathBlock latex="r_t(\theta)" /> up to{' '}
             <MathBlock latex="1+\epsilon" />. Beyond that the objective is{' '}
-            <strong className="text-accent-teal">clipped</strong>, so an overly greedy update earns
+            <strong className="text-accent-deep">clipped</strong>, so an overly greedy update earns
             no extra reward and training stays stable.
           </p>
         </div>
-        <div className="glass-card rounded-xl p-4 border-l-4 border-accent-rose">
-          <div className="font-medium text-white mb-1 flex items-center gap-1.5 flex-wrap">
+        <div className="panel-lab rounded-xl p-4 border-l-4 border-accent">
+          <div className="font-medium text-ink mb-1 flex items-center gap-1.5 flex-wrap">
             When <MathBlock latex="\hat{A}_t < 0" /> (bad action):
           </div>
-          <p className="text-slate-400">
+          <p className="text-ink-soft">
             The gradient decreases the action probability. Once{' '}
             <MathBlock latex="r_t(\theta) < 1-\epsilon" /> the objective plateaus, so the algorithm
             doesn't over-penalise a policy on the strength of noisy samples.

@@ -278,14 +278,14 @@ export default function MountainCar() {
     <div className="space-y-6">
       {/* Controls */}
       <div className="flex items-center gap-4 flex-wrap">
-        <div role="group" aria-label="Policy" className="flex items-center gap-1 glass-card rounded-xl overflow-hidden">
+        <div role="group" aria-label="Policy" className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden">
           {(['momentum', 'random', 'manual'] as const).map((p) => (
             <button
               key={p}
               onClick={() => setPolicy(p)}
               aria-pressed={policy === p}
               className={`px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                policy === p ? 'bg-accent-pink/20 text-accent-pink' : 'text-slate-400'
+                policy === p ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft'
               }`}
             >
               {p === 'momentum' ? 'Momentum AI' : p === 'random' ? 'Random' : 'Manual'}
@@ -294,15 +294,15 @@ export default function MountainCar() {
         </div>
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-dark-900"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
-        <button onClick={reset} className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors">
+        <button onClick={reset} className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors">
           ↻ Reset
         </button>
         {policy === 'manual' && (
-          <span className="text-xs text-slate-500 hidden sm:inline">Use ← → arrow keys</span>
+          <span className="text-xs text-ink-soft hidden sm:inline">Use ← → arrow keys</span>
         )}
       </div>
 
@@ -338,24 +338,24 @@ export default function MountainCar() {
 
       {/* State display */}
       <div className="grid grid-cols-2 gap-4">
-        <div className="glass-card rounded-xl p-4 text-center">
-          <div className="text-xs text-slate-500 mb-1">Position</div>
-          <div className="text-lg font-mono text-white">{state.position.toFixed(3)}</div>
-          <div className="mt-2 h-2 bg-dark-700 rounded-full overflow-hidden">
+        <div className="panel-lab rounded-xl p-4 text-center">
+          <div className="text-xs text-ink-soft mb-1">Position</div>
+          <div className="text-lg font-mono text-ink">{state.position.toFixed(3)}</div>
+          <div className="mt-2 h-2 bg-paper-sunk rounded-full overflow-hidden">
             <div 
-              className="h-full bg-accent-pink transition-[width]"
+              className="h-full bg-accent transition-[width]"
               style={{ width: `${((state.position - MIN_POS) / (MAX_POS - MIN_POS)) * 100}%` }}
             />
           </div>
         </div>
-        <div className="glass-card rounded-xl p-4 text-center">
-          <div className="text-xs text-slate-500 mb-1">Velocity</div>
-          <div className="text-lg font-mono text-white">{state.velocity.toFixed(4)}</div>
-          <div className="mt-2 h-2 bg-dark-700 rounded-full overflow-hidden flex">
+        <div className="panel-lab rounded-xl p-4 text-center">
+          <div className="text-xs text-ink-soft mb-1">Velocity</div>
+          <div className="text-lg font-mono text-ink">{state.velocity.toFixed(4)}</div>
+          <div className="mt-2 h-2 bg-paper-sunk rounded-full overflow-hidden flex">
             <div className="w-1/2 flex justify-end">
               {state.velocity < 0 && (
                 <div 
-                  className="h-full bg-accent-rose"
+                  className="h-full bg-accent"
                   style={{ width: `${Math.abs(state.velocity / MIN_VEL) * 100}%` }}
                 />
               )}
@@ -363,7 +363,7 @@ export default function MountainCar() {
             <div className="w-1/2">
               {state.velocity > 0 && (
                 <div 
-                  className="h-full bg-accent-teal"
+                  className="h-full bg-accent"
                   style={{ width: `${(state.velocity / MAX_VEL) * 100}%` }}
                 />
               )}
@@ -373,10 +373,10 @@ export default function MountainCar() {
       </div>
 
       {/* Info */}
-      <div className="glass-card rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-                    <div className="text-slate-400">
-            <strong className="text-white">Mountain Car:</strong> The car is too weak to climb directly. 
+                    <div className="text-ink-soft">
+            <strong className="text-ink">Mountain Car:</strong> The car is too weak to climb directly. 
             You must build momentum by swinging back and forth. The momentum policy pushes in the direction 
             of current velocity to build energy. Reward is -1 per step until reaching the goal.
           </div>

@@ -150,8 +150,8 @@ export default function BackupTreeVisualizer() {
             aria-pressed={selectedId === item.id}
             className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
               selectedId === item.id
-                ? 'bg-accent-cyan/20 text-accent-cyan border border-accent-cyan/40 shadow-sm'
-                : 'glass-card text-slate-400 hover:text-white'
+                ? 'bg-accent/20 text-accent-deep border border-accent/40 shadow-sm'
+                : 'panel-lab text-ink-soft hover:text-ink'
             }`}
           >
             {item.name}
@@ -162,8 +162,8 @@ export default function BackupTreeVisualizer() {
       {/* Main visual panel */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
         {/* SVG Diagram Canvas */}
-        <div className="md:col-span-6 glass-card rounded-2xl p-6 flex flex-col items-center justify-center min-h-[280px] relative overflow-hidden bg-paper">
-          <div className="absolute top-3 left-4 text-xs font-mono text-slate-500">
+        <div className="md:col-span-6 panel-lab rounded-2xl p-6 flex flex-col items-center justify-center min-h-[280px] relative overflow-hidden bg-paper">
+          <div className="absolute top-3 left-4 text-xs font-mono text-ink-soft">
             {current.category}
           </div>
 
@@ -254,17 +254,17 @@ export default function BackupTreeVisualizer() {
           </svg>
 
           {/* Diagram Legend */}
-          <div className="flex items-center gap-4 text-[10px] text-slate-400 mt-2">
+          <div className="flex items-center gap-4 text-[10px] text-ink-soft mt-2">
             <div className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full border-2 border-accent-cyan inline-block bg-paper" />
+              <span className="w-3 h-3 rounded-full border-2 border-accent inline-block bg-paper" />
               <span>State (s)</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-accent-pink inline-block" />
+              <span className="w-2.5 h-2.5 rounded-full bg-accent inline-block" />
               <span>Action (a)</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full border-2 border-accent-teal inline-block bg-dark-800" />
+              <span className="w-3 h-3 rounded-full border-2 border-accent inline-block bg-paper-sunk" />
               <span>Bootstrapped / Next State</span>
             </div>
           </div>
@@ -272,18 +272,18 @@ export default function BackupTreeVisualizer() {
 
         {/* Mathematical formulation & Insight */}
         <div className="md:col-span-6 space-y-4">
-          <div className="glass-card rounded-2xl p-5 border border-white/5">
-            <div className="text-xs font-mono text-slate-500 mb-2">Update Equation</div>
+          <div className="panel-lab rounded-2xl p-5 border border-ink/5">
+            <div className="text-xs font-mono text-ink-soft mb-2">Update Equation</div>
             <div className="py-2 overflow-x-auto text-center">
               <MathBlock latex={current.latex} display />
             </div>
           </div>
 
-          <div className="glass-card rounded-2xl p-5 border-l-4 border-accent-cyan">
-            <div className="text-xs font-medium text-accent-cyan mb-1 uppercase tracking-wider">
+          <div className="panel-lab rounded-2xl p-5 border-l-4 border-accent">
+            <div className="text-xs font-medium text-accent-deep mb-1 uppercase tracking-wider">
               Backup Tree Dynamics
             </div>
-            <p className="text-sm text-slate-300 leading-relaxed">{current.insight}</p>
+            <p className="text-sm text-ink leading-relaxed">{current.insight}</p>
           </div>
         </div>
       </div>
