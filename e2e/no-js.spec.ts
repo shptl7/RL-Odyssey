@@ -58,6 +58,36 @@ test.describe('with JavaScript disabled', () => {
     }
   });
 
+  test('every chapter page ends on the map, with the chapters either side live', async ({
+    page,
+  }) => {
+    /**
+     * The same figure the dialog ends on. It is drawn here by `miniMapMarkup` in the prerenderer and
+     * there by `GridMiniMap`, and both read `miniMapCells`, so the counts below are the live map's
+     * counts — 40 tiles, four of them walls, ten chapters of which one is ringed.
+     */
+    for (const [index, id] of MODULE_IDS.entries()) {
+      await page.goto(`/module/${id}/index.html`);
+
+      const map = page.locator('svg.gw-map');
+      await expect(map, id).toHaveCount(1);
+      await expect(map.locator('rect[fill="var(--wall)"]'), `${id} walls`).toHaveCount(4);
+      await expect(map.locator('.gw-map-here'), `${id} ringed`).toHaveCount(1);
+      await expect(map.locator('.gw-map-chapter'), `${id} hairlines`).toHaveCount(9);
+
+      // The ends of the course have one neighbour, everything between has two.
+      const expected = index === 0 || index === MODULE_IDS.length - 1 ? 1 : 2;
+      await expect(page.locator('.gw-map-link'), `${id} ways out`).toHaveCount(expected);
+    }
+  });
+
+  test('a way out of the map actually goes somewhere', async ({ page }) => {
+    await page.goto('/module/dp/index.html');
+    await page.locator('.gw-map-link').first().click();
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Markov Decision Processes');
+  });
+
   test('the fallback is styled, not raw markup', async ({ page }) => {
     // It ships the built stylesheet, so a reader without JavaScript gets the paper rather than
     // Times New Roman on white.

@@ -1,5 +1,5 @@
-import { GOAL, chapterAt, isWall, tileCoords, tileRows, valueFrom, type TileKey } from '../data/grid';
-import { heatStep } from '../utils/palette';
+import type { TileKey } from '../data/grid';
+import { MINI_MAP, miniMapCells, miniMapPosition } from '../utils/miniMap';
 
 /**
  * Figure 1 as a picture, and — at the end of a chapter — as a way out of it.
@@ -13,18 +13,6 @@ import { heatStep } from '../utils/palette';
  * and a mini-map made of squares is a different room; a reader should recognise this as the thing
  * they were just looking at.
  */
-
-/** 40% of the rendered grid: a 115x56 tile on a 4px gap, rounded to whole user units. */
-const CELL = { width: 46, height: 22 };
-const GAP = 2;
-
-const MAP = {
-  width: 8 * CELL.width + 7 * GAP,
-  height: 5 * CELL.height + 4 * GAP,
-};
-
-/** Rooted at the goal, exactly as the grid renders before anyone points at anything. */
-const VALUES = valueFrom(GOAL);
 
 export interface MiniMapLink {
   tile: TileKey;
@@ -46,22 +34,12 @@ interface Props {
   className?: string;
 }
 
-function position(tile: TileKey) {
-  const { col, row } = tileCoords(tile);
-  return {
-    x: col * (CELL.width + GAP),
-    y: row * (CELL.height + GAP),
-    width: CELL.width,
-    height: CELL.height,
-  };
-}
-
 export default function GridMiniMap({ ringed, links, label, className }: Props) {
   const interactive = links !== undefined && links.length > 0;
 
   return (
     <svg
-      viewBox={`0 0 ${MAP.width} ${MAP.height}`}
+      viewBox={`0 0 ${MINI_MAP.width} ${MINI_MAP.height}`}
       className={className}
       /**
        * `role="img"` makes everything inside presentational, which is right for a picture and wrong
@@ -71,32 +49,23 @@ export default function GridMiniMap({ ringed, links, label, className }: Props) 
       role={interactive ? 'group' : 'img'}
       aria-label={label}
     >
-      {tileRows()
-        .flat()
-        .map(tile => {
-          const wall = isWall(tile);
-
-          return (
-            <rect
-              key={tile}
-              {...position(tile)}
-              rx={2}
-              fill={wall ? 'var(--wall)' : `var(--heat-${heatStep(VALUES.get(tile) ?? 0)})`}
-              /* The chapters keep a hairline even though nothing is labelled: without it the map
-                 shows a gradient across a room rather than where the ten chapters sit in it, which
-                 is the one thing it is here to say. The ringed tile takes the same 1.5px ink ring a
-                 selected tile takes on the grid itself. */
-              className={
-                tile === ringed ? 'gw-map-here' : chapterAt(tile) ? 'gw-map-chapter' : undefined
-              }
-            />
-          );
-        })}
+      {miniMapCells(ringed).map(cell => (
+        <rect
+          key={cell.tile}
+          x={cell.x}
+          y={cell.y}
+          width={cell.width}
+          height={cell.height}
+          rx={MINI_MAP.radius}
+          fill={cell.fill}
+          className={cell.className}
+        />
+      ))}
 
       {/* Drawn last so they sit above every plate, and transparent so the plate still shows. */}
       {links?.map(link => (
         <a key={link.tile} href={link.href} aria-label={link.label} className="gw-map-link">
-          <rect {...position(link.tile)} rx={2} fill="transparent" />
+          <rect {...miniMapPosition(link.tile)} rx={MINI_MAP.radius} fill="transparent" />
         </a>
       ))}
     </svg>

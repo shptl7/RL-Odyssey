@@ -5,6 +5,7 @@ import katex from 'katex';
 import { modules, type Module } from '../src/data/curriculum';
 import { theoryFor } from '../src/data/theory';
 import { CHAPTER_TILES, chapterNumber, tileCoords } from '../src/data/grid';
+import { MINI_MAP, miniMapCells, miniMapPosition } from '../src/utils/miniMap';
 
 /**
  * Emits a static page per chapter, and a static chapter index, so the site works with JavaScript
@@ -40,6 +41,36 @@ function math(latex: string): string {
 }
 
 const TILE_BY_ID = new Map(CHAPTER_TILES.map(chapter => [chapter.id, chapter.tile]));
+
+/**
+ * The mini-map, as markup.
+ *
+ * `GridMiniMap` renders the identical cells in JSX; this writes them as a string, because there is
+ * no React in this build step. Both call `miniMapCells`, so the map here cannot drift from the map
+ * on the site — which was the reason this page went without one until now.
+ *
+ * Announced as a group rather than an image whenever it carries links, for the same reason the
+ * component does it: `role="img"` makes its contents presentational and would silence them.
+ */
+function miniMapMarkup(ringed: string, links: { tile: string; href: string; label: string }[]): string {
+  const cells = miniMapCells(ringed as never)
+    .map(cell => {
+      const cls = cell.className ? ` class="${cell.className}"` : '';
+      return `<rect x="${cell.x}" y="${cell.y}" width="${cell.width}" height="${cell.height}" rx="${MINI_MAP.radius}" fill="${cell.fill}"${cls} />`;
+    })
+    .join('');
+
+  const ways = links
+    .map(link => {
+      const at = miniMapPosition(link.tile as never);
+      return `<a href="${link.href}" aria-label="${escape(link.label)}" class="gw-map-link"><rect x="${at.x}" y="${at.y}" width="${at.width}" height="${at.height}" rx="${MINI_MAP.radius}" fill="transparent" /></a>`;
+    })
+    .join('');
+
+  return `<svg viewBox="0 0 ${MINI_MAP.width} ${MINI_MAP.height}" class="gw-map w-full max-w-[420px]" role="${
+    links.length > 0 ? 'group' : 'img'
+  }" aria-label="The course as a state space, with this chapter marked">${cells}${ways}</svg>`;
+}
 
 function chapterPage(mod: Module, stylesheet: string): string {
   const number = chapterNumber(mod.id);
@@ -187,6 +218,20 @@ function chapterPage(mod: Module, stylesheet: string): string {
           ${before ? `<a class="t-caption" href="../${before.id}/index.html">previous — ${escape(before.title)}</a>` : `<span class="t-caption">this is the first chapter</span>`}
           ${after ? `<a class="t-caption" href="../${after.id}/index.html">next — ${escape(after.title)}</a>` : `<span class="t-caption">this is the last chapter</span>`}
         </nav>
+
+        <figure class="fig-frame measure mb-11">
+          <p class="t-caption mb-4">fig. ${number}.0 — where this chapter sits</p>
+          ${miniMapMarkup(
+            CHAPTER_TILES[number - 1].tile,
+            [before, after]
+              .filter((m): m is Module => Boolean(m))
+              .map(m => ({
+                tile: CHAPTER_TILES[chapterNumber(m.id) - 1].tile,
+                href: `../${m.id}/index.html`,
+                label: `Chapter ${String(chapterNumber(m.id)).padStart(2, '0')}, ${m.title}`,
+              }))
+          )}
+        </figure>
 
         <p class="t-caption measure">
           This is the chapter without JavaScript. Its ${mod.vizDescription ? 'interactive labs' : 'labs'}
