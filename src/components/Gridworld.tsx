@@ -195,9 +195,12 @@ export default function Gridworld({ onOpenModule }: Props) {
                  * reads as deep rust where the agent crossed high-value territory and pale tan where it
                  * crossed cold paper, which is information the line would otherwise not carry.
                  *
-                 * One polyline per walk, not one for the session. They composite against each other
-                 * inside this overlay before it blends, so an edge the agent takes twice is visibly
-                 * darker than one it takes once.
+                 * One pair per walk, not one for the session. The pairs composite against each
+                 * other inside this overlay before it blends, so an edge the agent takes twice is
+                 * visibly darker than one it takes once.
+                 *
+                 * Each pair is the plate and its second impression, offset a single pixel — see the
+                 * note on `.gw-trail` in index.css for why exactly one.
                  */}
                 {size.width > 0 && (
                   <svg
@@ -207,16 +210,23 @@ export default function Gridworld({ onOpenModule }: Props) {
                     viewBox={`0 0 ${size.width} ${size.height}`}
                     preserveAspectRatio="none"
                   >
-                    {trail.map((segment, index) => (
-                      <polyline
-                        key={index}
-                        points={segment
-                          .map(tile => centres.get(tile))
-                          .filter((point): point is Point => point !== undefined)
-                          .map(point => `${point.x},${point.y}`)
-                          .join(' ')}
-                      />
-                    ))}
+                    {trail.map((segment, index) => {
+                      const points = segment
+                        .map(tile => centres.get(tile))
+                        .filter((point): point is Point => point !== undefined);
+
+                      const at = (dx: number, dy: number) =>
+                        points.map(point => `${point.x + dx},${point.y + dy}`).join(' ');
+
+                      return (
+                        <g key={index}>
+                          <polyline className="gw-trail-ink" points={at(0, 0)} />
+                          {/* The second plate, a pixel down and right. Drawn after, so its fringe
+                              falls outside the first rather than under it. */}
+                          <polyline className="gw-trail-offset" points={at(1, 1)} />
+                        </g>
+                      );
+                    })}
                   </svg>
                 )}
 

@@ -651,15 +651,20 @@ body::after {
   }
 
   /**
-   * The overprint layer.
+   * The overprint layer, in two passes.
    *
-   * Multiply, not rgba: a flat 45% coral over five heat steps produces five muddy pinks, whereas
+   * Multiply, not rgba: a flat coral over five heat steps produces five muddy pinks, whereas
    * multiplying darkens each tile within its own hue. The line therefore reads as deep rust where
    * the agent crossed high-value ground and pale tan where it crossed cold paper — the route is
    * encoded twice, once as position and once as weight, for no extra ink.
    *
-   * This is the only `mix-blend-mode` in the codebase and the only place translucency is permitted.
-   * It is print translucency: a second pass of the same plate.
+   * The second pass is the same points a pixel down and right, at a third of the opacity: a plate
+   * landing a hair off register. One pixel, and only one — at two it reads as a mistake rather than
+   * as a press. Nothing else in the design is misregistered; one plate off is an artifact, several
+   * is a filter.
+   *
+   * With the grain, this is one of two blended elements in the codebase and the only place
+   * translucency is permitted. It is print translucency, not screen translucency.
    */
   .gw-trail {
     position: absolute;
@@ -674,17 +679,30 @@ body::after {
   .gw-trail polyline {
     fill: none;
     stroke: var(--accent);
-    stroke-width: 7;
-    stroke-opacity: 0.45;
+    stroke-width: 6;
+    /* Round, and worth checking rather than assuming: mitred corners on a 6px stroke spike visibly
+       at every direction change, and the agent turns a lot. */
     stroke-linejoin: round;
     stroke-linecap: round;
   }
 
-  /* Where multiply is unavailable the stroke has to survive on opacity alone, and 45% of a solid
-     coral over a light tile is heavier than the design wants. */
+  .gw-trail-ink {
+    stroke-opacity: 0.4;
+  }
+
+  .gw-trail-offset {
+    stroke-opacity: 0.14;
+  }
+
+  /* Without multiply the stroke has to survive on opacity alone, and a second plate over a solid
+     coral is a smear rather than an impression. One pass, lighter. */
   @supports not (mix-blend-mode: multiply) {
-    .gw-trail polyline {
+    .gw-trail-ink {
       stroke-opacity: 0.28;
+    }
+
+    .gw-trail-offset {
+      display: none;
     }
   }
 

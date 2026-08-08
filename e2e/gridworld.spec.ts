@@ -254,7 +254,14 @@ test('walks the agent one tile at a time rather than teleporting it', async ({ p
     (window as unknown as { __steps: number[] }).__steps = stamps;
     const observer = new MutationObserver(records => {
       for (const record of records) {
-        if (record.type === 'attributes' && record.attributeName === 'points') {
+        // The ink pass only: each step mutates both plates, and counting both would halve the
+        // apparent cadence.
+        const target = record.target as Element;
+        if (
+          record.type === 'attributes' &&
+          record.attributeName === 'points' &&
+          target.classList.contains('gw-trail-ink')
+        ) {
           stamps.push(performance.now());
         }
       }
@@ -288,7 +295,7 @@ test('walks the agent one tile at a time rather than teleporting it', async ({ p
   expect(Math.abs(agent!.y + agent!.height / 2 - (target!.y + target!.height / 2))).toBeLessThan(4);
 });
 
-test('leaves one overprinted segment per walk, and never fades them', async ({ page }) => {
+test('leaves one overprinted pair per walk, and never fades them', async ({ page }) => {
   const trail = page.locator('.gw-trail');
   await expect(trail).toHaveCSS('mix-blend-mode', 'multiply');
   await expect(trail).toHaveAttribute('aria-hidden', 'true');
@@ -300,20 +307,202 @@ test('leaves one overprinted segment per walk, and never fades them', async ({ p
     await page.waitForTimeout(2200);
   }
 
-  // One per walk, not one for the session: they composite against each other inside the overlay, so
-  // an edge taken twice is visibly darker than one taken once. A single polyline cannot do that.
-  await expect(page.locator('.gw-trail polyline')).toHaveCount(3);
+  // One pair per walk, not one polyline for the session: the pairs composite against each other
+  // inside the overlay, so an edge taken twice is visibly darker than one taken once. A single
+  // polyline cannot do that — a shape does not blend with itself.
+  await expect(page.locator('.gw-trail-ink')).toHaveCount(3);
+  await expect(page.locator('.gw-trail-offset')).toHaveCount(3);
 
-  const opacity = await page.evaluate(
-    () => getComputedStyle(document.querySelector('.gw-trail polyline')!).strokeOpacity
-  );
-  expect(Number(opacity)).toBeCloseTo(0.45, 2);
+  const ink = await page.evaluate(() => {
+    const style = getComputedStyle(document.querySelector('.gw-trail-ink')!);
+    return {
+      opacity: Number(style.strokeOpacity),
+      width: style.strokeWidth,
+      // Mitred corners on a 6px stroke spike visibly at every direction change, and the agent turns
+      // a lot — worth checking rather than assuming.
+      join: style.strokeLinejoin,
+      cap: style.strokeLinecap,
+    };
+  });
+
+  expect(ink.opacity).toBeCloseTo(0.4, 2);
+  expect(ink.width).toBe('6px');
+  expect(ink.join).toBe('round');
+  expect(ink.cap).toBe('round');
 
   // Walking home does not draw a line home: the reset teleports, so the next walk starts a segment.
-  const before = await page.locator('.gw-trail polyline').count();
+  const before = await page.locator('.gw-trail-ink').count();
   await page.getByRole('button', { name: 'walk from the start' }).click();
   await page.waitForTimeout(300);
-  expect(await page.locator('.gw-trail polyline').count()).toBe(before);
+  expect(await page.locator('.gw-trail-ink').count()).toBe(before);
+});
+
+test('lands the second plate exactly one pixel off register', async ({ page }) => {
+  // One pixel, and only one. At two it reads as a mistake rather than as a press, and nothing else
+  // in the design is misregistered at all.
+  await page.locator('a[href="#/module/pg"]').click();
+  await page.waitForTimeout(2400);
+
+  const offsets = await page.evaluate(() => {
+    const parse = (el: Element) =>
+      el
+        .getAttribute('points')!
+        .split(' ')
+        .map(pair => pair.split(',').map(Number));
+
+    const ink = parse(document.querySelector('.gw-trail-ink')!);
+    const offset = parse(document.querySelector('.gw-trail-offset')!);
+
+    return ink.map((point, i) => [offset[i][0] - point[0], offset[i][1] - point[1]]);
+  });
+
+  expect(offsets.length).toBeGreaterThan(4);
+  for (const [dx, dy] of offsets) {
+    expect([dx, dy]).toEqual([1, 1]);
+  }
+
+  const lighter = await page.evaluate(() =>
+    Number(getComputedStyle(document.querySelector('.gw-trail-offset')!).strokeOpacity)
+  );
+  expect(lighter).toBeCloseTo(0.14, 2);
+});
+
+test('deepens over hot tiles and stays pale over cold paper', async ({ page }) => {
+  /**
+   * The acceptance line for the whole overprint: if the trail looks like one uniform pink, the
+   * blend mode is not applying and the line is carrying half the information it should.
+   *
+   * Read off rendered pixels rather than off the stylesheet. The screenshot is fed back into the
+   * page and sampled through a canvas, because what matters is what multiply actually produced —
+   * a stylesheet assertion would pass just as happily with the blend mode removed.
+   */
+  for (const id of ['bandits', 'dp', 'mc', 'pg']) {
+    await page.locator(`a[href="#/module/${id}"]`).click();
+    await page.waitForTimeout(2400);
+  }
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(400);
+
+  const grid = page.locator(GRID);
+  const box = (await grid.boundingBox())!;
+
+  const geometry = await page.evaluate(() => {
+    const points: { x: number; y: number }[] = [];
+    for (const line of document.querySelectorAll('.gw-trail-ink')) {
+      for (const pair of line.getAttribute('points')!.split(' ')) {
+        const [x, y] = pair.split(',').map(Number);
+        points.push({ x, y });
+      }
+    }
+    const tiles = [...document.querySelectorAll<HTMLElement>('.gw-tile')].map(tile => {
+      const rect = tile.getBoundingClientRect();
+      return {
+        step: Number(tile.dataset.step ?? -1),
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+      };
+    });
+    return { points, tiles };
+  });
+
+  /**
+   * Each probe is a pixel the trail runs through, tagged with the plate underneath it.
+   *
+   * The comparison is against the tile's own declared colour rather than against a second sampled
+   * pixel. Finding a "clear" pixel in the same tile sounds simpler and is not: a fixed offset lands
+   * on the label, the value, the gutter or another leg of the same walk, and tile text is dark blue,
+   * so the comparison quietly inverts. The token is what the tile would be with no ink on it.
+   */
+  const probes = geometry.points
+    .map(point => {
+      const tile = geometry.tiles.find(
+        t =>
+          point.x + box.x >= t.left &&
+          point.x + box.x < t.left + t.width &&
+          point.y + box.y >= t.top &&
+          point.y + box.y < t.top + t.height
+      );
+      return tile && tile.step >= 0 ? { step: tile.step, on: point } : null;
+    })
+    .filter((probe): probe is NonNullable<typeof probe> => probe !== null);
+
+  const luminance = ([r, g, b]: number[]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+
+  // Resolved before the page is replaced below. The screenshot has to be sampled somewhere, and the
+  // simplest somewhere is a blank document — but a blank document has no custom properties, so
+  // reading the tokens afterwards silently returns black and every comparison inverts.
+  const plate = await Promise.all(
+    [0, 1, 2, 3, 4].map(async step => {
+      const rgb = (await resolveToken(page, `--heat-${step}`)).match(/\d+/g)!.slice(0, 3).map(Number);
+      return luminance(rgb);
+    })
+  );
+
+  const shot = await grid.screenshot();
+  await page.setContent('<body style="margin:0"></body>');
+
+  const samples = await page.evaluate(
+    async ({ png, probes }) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${png}`;
+      await image.decode();
+
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const ctx = canvas.getContext('2d')!;
+      ctx.drawImage(image, 0, 0);
+
+      // A 5x5 mean, because the grain is one-bit noise and a single pixel would sample it.
+      const patch = (x: number, y: number) => {
+        const data = ctx.getImageData(Math.round(x) - 2, Math.round(y) - 2, 5, 5).data;
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          r += data[i];
+          g += data[i + 1];
+          b += data[i + 2];
+        }
+        const n = data.length / 4;
+        return [r / n, g / n, b / n];
+      };
+
+      return probes.map(probe => ({ step: probe.step, on: patch(probe.on.x, probe.on.y) }));
+    },
+    { png: shot.toString('base64'), probes }
+  );
+
+  const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+
+  const byStep = new Map<number, number[]>();
+  for (const sample of samples) {
+    if (!byStep.has(sample.step)) byStep.set(sample.step, []);
+    byStep.get(sample.step)!.push(luminance(sample.on));
+  }
+
+  const steps = [...byStep.keys()].sort((a, b) => a - b);
+
+  /**
+   * Per plate rather than per pixel. A single probe can sit on a tile boundary and be attributed to
+   * its neighbour, and the headroom shrinks as the plate darkens — multiply has a lot to take off a
+   * pale tile and little off step 4 — so one sample is not evidence either way. The mean across a
+   * plate is.
+   */
+  for (const step of steps) {
+    expect(mean(byStep.get(step)!), `step ${step}: the trail does not darken its plate`).toBeLessThan(
+      plate[step] - 4
+    );
+  }
+  expect(steps.length, 'the walk did not cross tiles of different heat').toBeGreaterThan(1);
+
+  // Not one pink. Multiply darkens each tile within its own hue, so the ink over the coldest tile
+  // the walk crossed and the ink over the hottest are visibly different colours.
+  const coldest = mean(byStep.get(steps[0])!);
+  const hottest = mean(byStep.get(steps[steps.length - 1])!);
+  expect(coldest - hottest, 'the trail is one uniform pink — multiply is not applying').toBeGreaterThan(25);
 });
 
 test('hides the trail where a second ink pass has no meaning', async ({ page }) => {
@@ -334,11 +523,11 @@ test('teleports the agent and draws the whole route when motion is reduced', asy
 
   const started = Date.now();
   await page.locator('a[href="#/module/pg"]').click();
-  await expect(page.locator('.gw-trail polyline')).toHaveCount(1);
+  await expect(page.locator('.gw-trail-ink')).toHaveCount(1);
 
   // The entire route lands in one update. Nine stepped tiles would take a second and a half.
   const points = await page.evaluate(
-    () => document.querySelector('.gw-trail polyline')!.getAttribute('points')!.split(' ').length
+    () => document.querySelector('.gw-trail-ink')!.getAttribute('points')!.split(' ').length
   );
   expect(points).toBeGreaterThan(5);
   expect(Date.now() - started).toBeLessThan(900);
