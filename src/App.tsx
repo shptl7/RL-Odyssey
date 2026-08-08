@@ -24,6 +24,19 @@ const NAV_ITEMS = [
 
 const MODULE_IDS = modules.map(m => m.id);
 
+const NUMBER_WORDS = [
+  'zero', 'one', 'two', 'three', 'four', 'five', 'six',
+  'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
+];
+
+/**
+ * The masthead folio. Derived at build from the curriculum rather than typed, so it cannot end up
+ * claiming eight chapters after a ninth lands — the same drift the README counts used to have.
+ *
+ * It is a folio, not a control: nothing here is clickable.
+ */
+const FOLIO = `no. 01 · ${NUMBER_WORDS[modules.length] ?? modules.length} chapters · two inks`;
+
 const EQUATIONS = [
   { name: 'Bellman Expectation (v_π)', latex: 'v_\\pi(s) = \\sum_a \\pi(a|s) \\sum_{s\',r} p(s\',r|s,a)[r + \\gamma v_\\pi(s\')]', color: ACCENT, module: 'MDPs' },
   { name: 'Bellman Optimality (v*)', latex: 'v_*(s) = \\max_a \\sum_{s\',r} p(s\',r|s,a)[r + \\gamma v_*(s\')]', color: ACCENT, module: 'Dynamic Programming' },
@@ -46,18 +59,32 @@ export default function App() {
         Skip to curriculum
       </a>
 
-      {/* Header. Not sticky, no hamburger — there are three links. */}
-      <header className="border-b border-rule">
-        <div className="max-w-[960px] mx-auto px-6 py-4 flex items-baseline justify-between gap-8">
-          <button
-            onClick={scrollToTop}
-            className="font-serif text-[17px] text-ink cursor-pointer hover:text-accent-deep transition-colors"
-          >
-            RL Odyssey
-            <span className="sr-only"> — back to top</span>
-          </button>
+      {/**
+       * The masthead: the classic thick/thin pair, wordmark against folio, then the nav below.
+       *
+       * Not sticky and no hamburger — there are three links, and a masthead that follows you down
+       * the page is a toolbar wearing a masthead's clothes.
+       */}
+      <header>
+        <div className="max-w-[960px] mx-auto px-6">
+          <div className="h-[3px] bg-ink" />
 
-          <nav className="flex items-baseline gap-4">
+          <div className="flex items-baseline justify-between gap-8 py-4">
+            <button
+              onClick={scrollToTop}
+              className="font-serif text-[29px] leading-9 text-ink cursor-pointer hover:text-accent-deep transition-colors"
+            >
+              RL Odyssey
+              <span className="sr-only"> — back to top</span>
+            </button>
+
+            {/* Static, and derived. A folio states where you are; it does not take you anywhere. */}
+            <p className="t-caption cap-align-folio">{FOLIO}</p>
+          </div>
+
+          <div className="h-[0.75px] bg-ink" />
+
+          <nav className="flex items-baseline gap-5 py-3">
             {NAV_ITEMS.map(item => (
               <button
                 key={item.id}
@@ -147,12 +174,27 @@ export default function App() {
         </div>
       </section>
 
-      <footer className="border-t border-rule px-6 py-8">
-        {/* One line, mono. There is no source-repo or contact link because neither exists yet: the
-            project has no git remote, so a URL here would be a promise the page cannot keep. */}
-        <div className="max-w-[960px] mx-auto t-caption">
-          mit licence · after Sutton &amp; Barto, <cite className="not-italic">Reinforcement
-          Learning: An Introduction</cite>, 2nd edition
+      {/* The masthead's rule pair, mirrored: thin first, then thick, so the page closes the way it
+          opened. There is no source-repo or contact line because neither exists yet — the project
+          has no git remote, and a URL here would be a promise the page cannot keep. */}
+      <footer className="px-6 pb-11">
+        <div className="max-w-[960px] mx-auto">
+          <div className="h-[0.75px] bg-ink" />
+
+          <div className="py-4 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
+            <p className="t-caption">
+              mit licence · after Sutton &amp; Barto, <cite className="not-italic">Reinforcement
+              Learning: An Introduction</cite>, 2nd edition
+            </p>
+            {/* The colophon: what the page is set in, and how many inks it took. */}
+            <p className="t-caption">
+              newsreader · inter · jetbrains mono · two inks
+            </p>
+          </div>
+
+          <div className="h-[3px] bg-ink" />
+
+          <p className="t-caption text-center pt-4">— 1 —</p>
         </div>
       </footer>
 

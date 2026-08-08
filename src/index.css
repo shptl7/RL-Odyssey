@@ -387,6 +387,93 @@ body::after {
     color: var(--second-ink);
   }
 
+  /* Serif headings get balanced ragging; prose and captions get the cheaper `pretty`, which only
+     works on the last few lines and so costs nothing on a long paragraph. */
+  .t-hero,
+  .t-h2,
+  .t-h3 {
+    text-wrap: balance;
+  }
+
+  .t-deck,
+  .t-caption {
+    text-wrap: pretty;
+  }
+
+  /**
+   * The reading measure. 68ch lands around 600px in Inter, comfortably inside the 720px the figures
+   * break out to, and it is tied to the type rather than to the viewport — which is the point of
+   * specifying it in `ch`.
+   */
+  .measure {
+    max-width: min(720px, 68ch);
+  }
+
+  /**
+   * Chapter prose is set with indented paragraphs rather than separated by space.
+   *
+   * This is the single change that does most for the printed feeling, and it is also the one people
+   * get wrong by half: an indent on the *first* paragraph of anything indents against nothing, so it
+   * reads as a typo. First children, and anything following a heading, a figure or a rule, are flush.
+   */
+  .t-prose {
+    hanging-punctuation: first last;
+  }
+
+  .t-prose p {
+    margin: 0;
+    text-indent: 1.2em;
+    text-wrap: pretty;
+  }
+
+  .t-prose > p:first-child,
+  .t-prose h2 + p,
+  .t-prose h3 + p,
+  .t-prose h4 + p,
+  .t-prose figure + p,
+  .t-prose hr + p,
+  .t-prose ol + p,
+  .t-prose ul + p {
+    text-indent: 0;
+  }
+
+  /* Only where the measure is genuinely too narrow to rag well. Above it, hyphenation in a serif
+     reads as a printing fault rather than as typesetting. */
+  @media (max-width: 639px) {
+    .t-prose p {
+      hyphens: auto;
+    }
+  }
+
+  /**
+   * The versal. One on the entire site, at the head of the hero deck.
+   *
+   * Floated rather than `::first-letter`, which cannot be positioned reliably across browsers — the
+   * negative top margin is what drops the cap onto the second line's baseline, and `::first-letter`
+   * gives you no way to apply it that Safari and Chrome agree on.
+   */
+  /**
+   * The masthead pair aligns on cap height, not on baseline.
+   *
+   * Measured: Newsreader's cap at 29px is 20px, JetBrains Mono's at 11px is 8px. Baseline-aligned,
+   * the folio's capitals therefore start 12px below the wordmark's; lifting it by that difference
+   * puts the two sets of caps on one line, which is what a masthead does.
+   */
+  .cap-align-folio {
+    position: relative;
+    top: -12px;
+  }
+
+  .versal {
+    float: left;
+    font-family: var(--font-serif);
+    font-size: 44px;
+    line-height: 44px;
+    font-weight: 400;
+    color: var(--accent);
+    margin: 2px 6px 0 0;
+  }
+
   @media (max-width: 899px) {
     .t-hero {
       line-height: 52px;

@@ -19,7 +19,7 @@ interface TheoryNarrativeProps {
  */
 export default function TheoryNarrative({ sections }: TheoryNarrativeProps) {
   return (
-    <div className="mb-16 max-w-[720px]">
+    <div className="t-prose measure mb-16">
       <h3 className="t-caption border-b border-rule pb-3 mb-8">Theory</h3>
 
       <div className="space-y-11">
@@ -28,7 +28,7 @@ export default function TheoryNarrative({ sections }: TheoryNarrativeProps) {
             <h4 className="t-h3 mb-4">{section.heading}</h4>
 
             {section.body.split(/\n\s*\n/).map((paragraph, p) => (
-              <p key={p} className="t-body mb-4">
+              <p key={p} className="t-body">
                 {paragraph.trim()}
               </p>
             ))}

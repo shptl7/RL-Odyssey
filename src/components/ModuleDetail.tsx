@@ -78,7 +78,7 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
     >
       <div className="max-w-[960px] mx-auto px-6 py-11">
         <div className="flex flex-col-reverse sm:flex-row sm:items-start justify-between gap-8 border-b border-rule pb-8 mb-16">
-          <div className="max-w-[720px]">
+          <div className="measure">
             {/* The breadcrumb is where the chapter came from, in the map's own vocabulary. "fig. 1"
                 is the way back, so it is the one segment that does anything. */}
             <p className="t-caption mb-5">
@@ -162,7 +162,7 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
         {activeTab === 'learn' && (
           <>
             {/* The chapter in one sentence, set as a pull quote — the serif carries the voice. */}
-            <figure className="max-w-[720px] mb-16">
+            <figure className="measure mb-16">
               <figcaption className="t-caption border-b border-rule pb-3 mb-5">
                 The idea in one sentence
               </figcaption>
@@ -171,7 +171,7 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
 
             {theorySections && <TheoryNarrative sections={theorySections} />}
 
-            <section className="max-w-[720px] mb-16">
+            <section className="measure mb-16">
               <h3 className="t-caption border-b border-rule pb-3 mb-5">Core concepts</h3>
               <ol className="list-none">
                 {mod.concepts.map((concept, i) => (
@@ -186,7 +186,7 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
               </ol>
             </section>
 
-            <section className="max-w-[720px] mb-16">
+            <section className="measure mb-16">
               <h3 className="t-caption border-b border-rule pb-3 mb-5">Algorithms</h3>
               <ul className="flex flex-wrap gap-2 list-none">
                 {mod.algorithms.map((algo, i) => (
@@ -221,7 +221,7 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
               </div>
             </section>
 
-            <section className="max-w-[720px] mb-16">
+            <section className="measure mb-16">
               <h3 className="t-caption border-b border-rule pb-3 mb-5">Curated references</h3>
               <ul className="list-none">
                 {mod.resources.map((res, i) => (
