@@ -11,6 +11,7 @@ import { useModuleRoute } from './hooks/useModuleRoute';
 import { useActiveSection } from './hooks/useActiveSection';
 import { scrollToId, scrollToTop } from './utils/scroll';
 import { modules } from './data/curriculum';
+import { ACCENT } from './utils/palette';
 
 const NAV_ITEMS = [
   { id: 'curriculum', label: 'Curriculum', icon: '📚' },
@@ -24,12 +25,12 @@ const SECTION_IDS = NAV_ITEMS.map(item => item.id);
 const MODULE_IDS = modules.map(m => m.id);
 
 const EQUATIONS = [
-  { name: 'Bellman Expectation (v_π)', latex: 'v_\\pi(s) = \\sum_a \\pi(a|s) \\sum_{s\',r} p(s\',r|s,a)[r + \\gamma v_\\pi(s\')]', color: '#a855f7', module: 'MDPs' },
-  { name: 'Bellman Optimality (v*)', latex: 'v_*(s) = \\max_a \\sum_{s\',r} p(s\',r|s,a)[r + \\gamma v_*(s\')]', color: '#00d4ff', module: 'Dynamic Programming' },
-  { name: 'Q-Learning Control Update', latex: 'Q(S_t,A_t) \\leftarrow Q(S_t,A_t) + \\alpha [R_{t+1} + \\gamma \\max_a Q(S_{t+1},a) - Q(S_t,A_t)]', color: '#fb7185', module: 'TD Learning' },
-  { name: 'SARSA (On-Policy Control)', latex: 'Q(S_t,A_t) \\leftarrow Q(S_t,A_t) + \\alpha [R_{t+1} + \\gamma Q(S_{t+1},A_{t+1}) - Q(S_t,A_t)]', color: '#fbbf24', module: 'TD Learning' },
-  { name: 'Policy Gradient Theorem', latex: '\\nabla_\\theta J(\\theta) = \\mathbb{E}_\\pi \\left[ \\nabla_\\theta \\ln \\pi(A_t|S_t,\\theta) \\cdot Q_\\pi(S_t,A_t) \\right]', color: '#f472b6', module: 'Policy Gradients' },
-  { name: 'PPO Clipped Surrogate', latex: 'L^{CLIP}(\\theta) = \\hat{\\mathbb{E}}_t \\left[ \\min(r_t(\\theta)\\hat{A}_t, \\text{clip}(r_t(\\theta), 1-\\epsilon, 1+\\epsilon)\\hat{A}_t) \\right]', color: '#34d399', module: 'Modern DRL' },
+  { name: 'Bellman Expectation (v_π)', latex: 'v_\\pi(s) = \\sum_a \\pi(a|s) \\sum_{s\',r} p(s\',r|s,a)[r + \\gamma v_\\pi(s\')]', color: ACCENT, module: 'MDPs' },
+  { name: 'Bellman Optimality (v*)', latex: 'v_*(s) = \\max_a \\sum_{s\',r} p(s\',r|s,a)[r + \\gamma v_*(s\')]', color: ACCENT, module: 'Dynamic Programming' },
+  { name: 'Q-Learning Control Update', latex: 'Q(S_t,A_t) \\leftarrow Q(S_t,A_t) + \\alpha [R_{t+1} + \\gamma \\max_a Q(S_{t+1},a) - Q(S_t,A_t)]', color: ACCENT, module: 'TD Learning' },
+  { name: 'SARSA (On-Policy Control)', latex: 'Q(S_t,A_t) \\leftarrow Q(S_t,A_t) + \\alpha [R_{t+1} + \\gamma Q(S_{t+1},A_{t+1}) - Q(S_t,A_t)]', color: ACCENT, module: 'TD Learning' },
+  { name: 'Policy Gradient Theorem', latex: '\\nabla_\\theta J(\\theta) = \\mathbb{E}_\\pi \\left[ \\nabla_\\theta \\ln \\pi(A_t|S_t,\\theta) \\cdot Q_\\pi(S_t,A_t) \\right]', color: ACCENT, module: 'Policy Gradients' },
+  { name: 'PPO Clipped Surrogate', latex: 'L^{CLIP}(\\theta) = \\hat{\\mathbb{E}}_t \\left[ \\min(r_t(\\theta)\\hat{A}_t, \\text{clip}(r_t(\\theta), 1-\\epsilon, 1+\\epsilon)\\hat{A}_t) \\right]', color: ACCENT, module: 'Modern DRL' },
 ];
 
 export default function App() {

@@ -223,7 +223,7 @@ export default function PPOVisualizer() {
             step="0.05"
             value={epsilon}
             onChange={(e) => setEpsilon(parseFloat(e.target.value))}
-            className="w-full accent-amber-400"
+            className="w-full accent-accent"
           />
           <div className="text-[10px] text-slate-500 mt-2">
             Clip interval: [{(1 - epsilon).toFixed(2)}, {(1 + epsilon).toFixed(2)}]
@@ -244,7 +244,7 @@ export default function PPOVisualizer() {
             step="0.02"
             value={currentRatio}
             onChange={(e) => setCurrentRatio(parseFloat(e.target.value))}
-            className="w-full accent-cyan-400"
+            className="w-full accent-accent"
           />
           <div className="text-[10px] text-slate-500 mt-2">
             {currentRatio > 1 ? 'Action is MORE likely under new policy' : 'Action is LESS likely under new policy'}

@@ -1,4 +1,5 @@
 import type { CanvasSize } from '../hooks/useCanvas';
+import { ACCENT, FONT_DATA, FONT_VOICE, INK, INK_FAINT, PAPER, RULE, withAlpha } from './palette';
 
 export interface Padding {
   top: number;
@@ -78,7 +79,7 @@ export function drawBackground(
   ctx: CanvasRenderingContext2D,
   size: CanvasSize,
   radius = 12,
-  fill = '#0d0d15'
+  fill = PAPER
 ) {
   ctx.fillStyle = fill;
   ctx.beginPath();
@@ -92,7 +93,7 @@ export function drawHorizontalGrid(
   lines = 4,
   options: { color?: string; labels?: boolean; format?: (v: number) => string } = {}
 ) {
-  const { color = '#1a1a2e', labels = true, format = v => v.toFixed(0) } = options;
+  const { color = RULE, labels = true, format = v => v.toFixed(0) } = options;
   const range = plot.maxY - plot.minY;
 
   ctx.strokeStyle = color;
@@ -105,8 +106,8 @@ export function drawHorizontalGrid(
     ctx.stroke();
 
     if (labels) {
-      ctx.font = '9px JetBrains Mono, monospace';
-      ctx.fillStyle = '#64748b';
+      ctx.font = FONT_DATA(9);
+      ctx.fillStyle = INK_FAINT;
       ctx.textAlign = 'right';
       ctx.fillText(format(plot.maxY - (i / lines) * range), plot.left - 8, y + 3);
     }
@@ -120,8 +121,8 @@ export function drawXTicks(
   ticks = 4,
   bottomOffset = 15
 ) {
-  ctx.font = '9px JetBrains Mono, monospace';
-  ctx.fillStyle = '#64748b';
+  ctx.font = FONT_DATA(9);
+  ctx.fillStyle = INK_FAINT;
   ctx.textAlign = 'center';
   for (let i = 0; i <= ticks; i++) {
     ctx.fillText(
@@ -136,7 +137,7 @@ export function drawSeries(
   ctx: CanvasRenderingContext2D,
   plot: Plot,
   values: readonly number[],
-  options: { color: string; width?: number; dashed?: boolean } = { color: '#00d4ff' }
+  options: { color: string; width?: number; dashed?: boolean } = { color: ACCENT }
 ) {
   if (values.length < 2) return;
   const { color, width = 2, dashed = false } = options;
@@ -163,11 +164,16 @@ export function drawReferenceLine(
   options: { color?: string; label?: string } = {}
 ) {
   if (value < plot.minY || value > plot.maxY) return;
-  const { color = '#34d39950', label } = options;
+  // Callers pass a solid palette colour and the fade is applied here, so nobody spells an alpha by
+  // hand — an accent with a two-digit alpha stapled on is how a palette grows a colour nobody chose,
+  // and the audit found nine of them. The line
+  // is faded so it sits behind the data; the label stays solid, because 9px type at half opacity is
+  // unreadable.
+  const { color = INK_FAINT, label } = options;
   const y = plot.y(value);
 
   ctx.setLineDash([4, 4]);
-  ctx.strokeStyle = color;
+  ctx.strokeStyle = withAlpha(color, 0.55);
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(plot.left, y);
@@ -176,8 +182,8 @@ export function drawReferenceLine(
   ctx.setLineDash([]);
 
   if (label) {
-    ctx.font = '9px JetBrains Mono, monospace';
-    ctx.fillStyle = color.slice(0, 7);
+    ctx.font = FONT_DATA(9);
+    ctx.fillStyle = color;
     ctx.textAlign = 'right';
     ctx.fillText(label, plot.left + plot.width - 2, y - 4);
   }
@@ -193,9 +199,10 @@ export function withClip(ctx: CanvasRenderingContext2D, plot: Plot, fn: () => vo
   ctx.restore();
 }
 
+/** A figure title, so it takes the serif voice rather than bold body text. */
 export function drawTitle(ctx: CanvasRenderingContext2D, text: string, x = 15, y = 22) {
-  ctx.font = 'bold 12px Inter, sans-serif';
-  ctx.fillStyle = '#fff';
+  ctx.font = FONT_VOICE(14);
+  ctx.fillStyle = INK;
   ctx.textAlign = 'left';
   ctx.fillText(text, x, y);
 }
@@ -206,8 +213,9 @@ export function drawAxisTitles(
   xLabel: string,
   yLabel: string
 ) {
-  ctx.font = '10px Inter, sans-serif';
-  ctx.fillStyle = '#64748b';
+  // Axis labels are machine-side, so mono rather than the body face.
+  ctx.font = FONT_DATA(10);
+  ctx.fillStyle = INK_FAINT;
   ctx.textAlign = 'center';
   ctx.fillText(xLabel, size.width / 2, size.height - 8);
 

@@ -231,7 +231,7 @@ export default function DQNVisualizer() {
                   next[i] = parseFloat(e.target.value);
                   setState(next);
                 }}
-                className="w-full accent-cyan-400"
+                className="w-full accent-accent"
               />
               <span className="text-xs font-mono text-accent-cyan">{v.toFixed(2)}</span>
             </div>

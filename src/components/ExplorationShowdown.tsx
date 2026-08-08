@@ -316,7 +316,7 @@ export default function ExplorationShowdown() {
               setUcbC(parseFloat(e.target.value));
               reset();
             }}
-            className="w-20 accent-purple-400"
+            className="w-20 accent-accent"
           />
           <span className="text-xs font-mono text-accent-purple w-8">{ucbC.toFixed(2)}</span>
         </div>
@@ -330,7 +330,7 @@ export default function ExplorationShowdown() {
             max="100"
             value={speed}
             onChange={e => setSpeed(parseInt(e.target.value))}
-            className="w-20 accent-cyan-400"
+            className="w-20 accent-accent"
           />
           <span className="text-xs font-mono text-slate-400 ml-2">
             t = {step}/{MAX_STEPS}

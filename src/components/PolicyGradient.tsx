@@ -288,7 +288,7 @@ export default function PolicyGradient() {
             step="0.01"
             value={alpha}
             onChange={(e) => setAlpha(parseFloat(e.target.value))}
-            className="w-24 accent-pink-400"
+            className="w-24 accent-accent"
           />
           <span className="text-xs font-mono text-accent-pink w-10">{alpha.toFixed(2)}</span>
         </div>

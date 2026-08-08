@@ -1,5 +1,6 @@
 import type { CanvasSize } from '../hooks/useCanvas';
 import { cellKey, isGoal, isWall, type MazeLayout } from '../rl/maze';
+import { ACCENT, INK, PAPER_SUNK, WALL, withAlpha } from './palette';
 
 /**
  * Canvas drawing for the two Sutton & Barto ch. 8 maze labs (src/components/DynaMaze.tsx and
@@ -41,12 +42,15 @@ export function drawMaze(
   agentPosition: readonly [number, number],
   options: MazeDrawOptions = {}
 ): void {
+  // The model tint and this step's backups are the same accent at two strengths, so a learner reads
+  // them as one quantity rather than two unrelated colours; the agent is the solid accent, and the
+  // goal keeps ink so it stays distinct from everything the agent does.
   const {
     topInset = 0,
-    modelColor = '#fb923c1f',
+    modelColor = withAlpha(ACCENT, 0.12),
     highlightCells,
-    highlightColor = '#fb923c66',
-    agentColor = '#00d4ff',
+    highlightColor = withAlpha(ACCENT, 0.4),
+    agentColor = ACCENT,
   } = options;
 
   // cell is sized off a height budget that reserves PADDING, exactly like the width budget below
@@ -66,15 +70,15 @@ export function drawMaze(
       const y = originY + r * cell;
       const key = cellKey(r, c);
 
-      if (isWall(layout, r, c, afterSwitch)) ctx.fillStyle = '#2e2e52';
+      if (isWall(layout, r, c, afterSwitch)) ctx.fillStyle = WALL;
       else if (highlightCells?.has(key)) ctx.fillStyle = highlightColor;
       else if (modelCells.has(key)) ctx.fillStyle = modelColor;
-      else ctx.fillStyle = '#12121a';
+      else ctx.fillStyle = PAPER_SUNK;
 
       ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
 
       if (isGoal(layout, r, c)) {
-        ctx.fillStyle = '#34d399';
+        ctx.fillStyle = INK;
         ctx.font = `${Math.round(cell * STAR_SIZE_FRACTION)}px sans-serif`;
         ctx.textAlign = 'center';
         ctx.fillText('★', x + cell / 2, y + cell * STAR_BASELINE_FRACTION);

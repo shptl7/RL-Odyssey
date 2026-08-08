@@ -158,7 +158,7 @@ export default function BanditSimulator() {
     ctx.fillStyle = grad;
     ctx.fill();
 
-    drawReferenceLine(ctx, plot, optimalMean, { color: '#34d39960', label: 'optimal' });
+    drawReferenceLine(ctx, plot, optimalMean, { label: 'optimal' });
   });
 
   const bestArm = arms.reduce((best, arm, i) => (arm.trueMean > arms[best].trueMean ? i : best), 0);
@@ -177,7 +177,7 @@ export default function BanditSimulator() {
             step="0.01"
             value={epsilon}
             onChange={e => setEpsilon(parseFloat(e.target.value))}
-            className="w-32 accent-cyan-400"
+            className="w-32 accent-accent"
           />
           <span className="text-sm font-mono text-accent-cyan w-10">{epsilon.toFixed(2)}</span>
         </div>

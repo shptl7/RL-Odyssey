@@ -359,7 +359,7 @@ export default function BlackjackMC() {
             max="100"
             value={speed}
             onChange={e => setSpeed(parseInt(e.target.value))}
-            className="w-20 accent-amber-400"
+            className="w-20 accent-accent"
           />
         </div>
         <button

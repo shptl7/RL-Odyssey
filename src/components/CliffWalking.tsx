@@ -248,7 +248,7 @@ export default function CliffWalking() {
                   className="aspect-square flex items-center justify-center text-xs relative rounded-sm transition-colors"
                   style={{ backgroundColor: bg }}
                 >
-                  {cliff && <span className="text-red-900">☠</span>}
+                  {cliff && <span className="text-accent">☠</span>}
                   {goal && <span className="text-accent-emerald">⭐</span>}
                   {start && !isAgent && <span className="text-accent-purple text-[10px]">S</span>}
                   {isAgent && <span className="text-base sm:text-lg">🤖</span>}
@@ -278,7 +278,7 @@ export default function CliffWalking() {
             step="0.01"
             value={epsilon}
             onChange={e => setEpsilon(parseFloat(e.target.value))}
-            className="w-20 accent-rose-400"
+            className="w-20 accent-accent"
           />
           <span className="text-xs font-mono text-accent-rose w-8">{epsilon.toFixed(2)}</span>
         </div>
@@ -292,7 +292,7 @@ export default function CliffWalking() {
             step="0.1"
             value={alpha}
             onChange={e => setAlpha(parseFloat(e.target.value))}
-            className="w-20 accent-cyan-400"
+            className="w-20 accent-accent"
           />
           <span className="text-xs font-mono text-accent-cyan w-8">{alpha.toFixed(1)}</span>
         </div>
@@ -305,7 +305,7 @@ export default function CliffWalking() {
             max="100"
             value={speed}
             onChange={e => setSpeed(parseInt(e.target.value))}
-            className="w-20 accent-amber-400"
+            className="w-20 accent-accent"
           />
         </div>
         <button

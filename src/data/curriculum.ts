@@ -1,3 +1,5 @@
+import { ACCENT } from '../utils/palette';
+
 export interface Module {
   id: string;
   chapter: string;
@@ -19,7 +21,7 @@ export const modules: Module[] = [
     chapter: "Ch. 2",
     title: "Multi-Armed Bandits",
     subtitle: "The Exploration-Exploitation Dilemma",
-    colorAccent: "#00d4ff",
+    colorAccent: ACCENT,
     icon: "🎰",
     concepts: [
       "k-armed Bandit Problem",
@@ -50,7 +52,7 @@ export const modules: Module[] = [
     chapter: "Ch. 3",
     title: "Markov Decision Processes",
     subtitle: "The Mathematical Framework of RL",
-    colorAccent: "#a855f7",
+    colorAccent: ACCENT,
     icon: "🔗",
     concepts: [
       "Agent-Environment Interface",
@@ -81,7 +83,7 @@ export const modules: Module[] = [
     chapter: "Ch. 4",
     title: "Dynamic Programming",
     subtitle: "Planning with Perfect Knowledge",
-    colorAccent: "#34d399",
+    colorAccent: ACCENT,
     icon: "📐",
     concepts: [
       "Policy Evaluation (Prediction)",
@@ -110,7 +112,7 @@ export const modules: Module[] = [
     chapter: "Ch. 5",
     title: "Monte Carlo Methods",
     subtitle: "Learning from Complete Episodes",
-    colorAccent: "#fbbf24",
+    colorAccent: ACCENT,
     icon: "🎲",
     concepts: [
       "First-Visit MC Prediction",
@@ -139,7 +141,7 @@ export const modules: Module[] = [
     chapter: "Ch. 6–7",
     title: "Temporal-Difference Learning",
     subtitle: "Bootstrapping: The Best of Both Worlds",
-    colorAccent: "#fb7185",
+    colorAccent: ACCENT,
     icon: "⚡",
     concepts: [
       "TD(0) Prediction",
@@ -170,7 +172,7 @@ export const modules: Module[] = [
     chapter: "Ch. 8",
     title: "Planning & Learning",
     subtitle: "Models, Simulated Experience, and Dyna",
-    colorAccent: "#fb923c",
+    colorAccent: ACCENT,
     icon: "🗺️",
     concepts: [
       "Models & Simulated Experience",
@@ -200,7 +202,7 @@ export const modules: Module[] = [
     chapter: "Ch. 9–10",
     title: "Function Approximation",
     subtitle: "Scaling to Infinite State Spaces",
-    colorAccent: "#818cf8",
+    colorAccent: ACCENT,
     icon: "🧠",
     concepts: [
       "Value Function Approximation",
@@ -231,7 +233,7 @@ export const modules: Module[] = [
     chapter: "Ch. 11",
     title: "The Deadly Triad",
     subtitle: "When Off-Policy Learning Comes Apart",
-    colorAccent: "#fb7185",
+    colorAccent: ACCENT,
     icon: "💥",
     concepts: [
       "The Deadly Triad",
@@ -261,7 +263,7 @@ export const modules: Module[] = [
     chapter: "Ch. 12",
     title: "Eligibility Traces",
     subtitle: "Averaging Over Every Horizon at Once",
-    colorAccent: "#fbbf24",
+    colorAccent: ACCENT,
     icon: "🕸️",
     concepts: [
       "The λ-Return",
@@ -291,7 +293,7 @@ export const modules: Module[] = [
     chapter: "Ch. 13",
     title: "Policy Gradient Methods",
     subtitle: "Directly Optimizing the Policy",
-    colorAccent: "#f472b6",
+    colorAccent: ACCENT,
     icon: "🎯",
     concepts: [
       "Policy Parameterization",

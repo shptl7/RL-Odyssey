@@ -156,7 +156,7 @@ export default function SarsaLambda() {
             step="0.1"
             value={alpha}
             onChange={e => setAlpha(parseFloat(e.target.value))}
-            className="w-24 accent-cyan-400"
+            className="w-24 accent-accent"
           />
           <span className="text-xs font-mono text-accent-cyan w-8">{alpha.toFixed(1)}</span>
         </div>

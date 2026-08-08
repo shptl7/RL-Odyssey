@@ -239,7 +239,7 @@ export default function DynaMaze() {
             max="50"
             value={planningSteps}
             onChange={e => setPlanningSteps(parseInt(e.target.value))}
-            className="w-24 accent-orange-400"
+            className="w-24 accent-accent"
           />
           <span className="text-xs font-mono text-accent-orange w-6">{planningSteps}</span>
         </div>
@@ -253,7 +253,7 @@ export default function DynaMaze() {
             step="0.05"
             value={alpha}
             onChange={e => setAlpha(parseFloat(e.target.value))}
-            className="w-20 accent-cyan-400"
+            className="w-20 accent-accent"
           />
           <span className="text-xs font-mono text-accent-cyan w-8">{alpha.toFixed(2)}</span>
         </div>
@@ -267,7 +267,7 @@ export default function DynaMaze() {
             step="0.01"
             value={epsilon}
             onChange={e => setEpsilon(parseFloat(e.target.value))}
-            className="w-20 accent-pink-400"
+            className="w-20 accent-accent"
           />
           <span className="text-xs font-mono text-accent-pink w-8">{epsilon.toFixed(2)}</span>
         </div>
