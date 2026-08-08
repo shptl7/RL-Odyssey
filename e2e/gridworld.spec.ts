@@ -317,12 +317,16 @@ test('leaves one overprinted segment per walk, and never fades them', async ({ p
 });
 
 test('hides the trail where a second ink pass has no meaning', async ({ page }) => {
+  // A forced-colours palette has no notion of a second ink pass: the trail would come through as a
+  // flat system colour laid over the tiles, hiding what it is meant to annotate.
   await page.emulateMedia({ forcedColors: 'active' });
   await expect(page.locator('.gw-trail')).toBeHidden();
 
+  // Below 640px it is not hidden but absent, because the grid it annotates is.
   await page.emulateMedia({ forcedColors: 'none' });
   await page.setViewportSize({ width: 500, height: 900 });
-  await expect(page.locator('.gw-trail')).toBeHidden();
+  await expect(page.locator('.gw-trail')).toHaveCount(0);
+  await expect(page.locator(GRID)).toHaveCount(0);
 });
 
 test('teleports the agent and draws the whole route when motion is reduced', async ({ page }) => {

@@ -19,8 +19,16 @@ import {
 import { labCount } from './labRegistry';
 import { heatStep } from '../utils/palette';
 import { useGridworldAgent, type Point } from '../hooks/useGridworldAgent';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import ChapterList from './ChapterList';
 import ChapterPanel from './ChapterPanel';
 import RewardCurve from './RewardCurve';
+
+/**
+ * Below this width Figure 1 stops being a grid. The same number appears in `index.css`, where it
+ * ends the mid-range rules that shrink the grid rather than replacing it.
+ */
+const NARROW = '(max-width: 639px)';
 
 /**
  * Figure 1 — the syllabus as a state space.
@@ -76,6 +84,8 @@ interface Props {
 }
 
 export default function Gridworld({ onOpenModule }: Props) {
+  const narrow = useMediaQuery(NARROW);
+
   const {
     gridRef,
     registerTile,
@@ -151,237 +161,243 @@ export default function Gridworld({ onOpenModule }: Props) {
             chapters, and the page does not grow a title the design does not want. */}
         <h2 className="sr-only">Chapters</h2>
 
-        <figure>
-          <figcaption className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 border-b border-rule pb-3 mb-5">
-            <span className="t-caption">fig. 1 — the syllabus as a state space</span>
-            {/* Not a live region. The heat re-roots on every tile the pointer crosses, and narrating
-                that would bury everything else the reader is trying to hear. */}
-            <span className="t-caption">value estimated from {sourceName(source)}</span>
-          </figcaption>
+        {narrow ? (
+          <ChapterList />
+        ) : (
+          <>
+            <figure>
+              <figcaption className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 border-b border-rule pb-3 mb-5">
+                <span className="t-caption">fig. 1 — the syllabus as a state space</span>
+                {/* Not a live region. The heat re-roots on every tile the pointer crosses, and narrating
+                    that would bury everything else the reader is trying to hear. */}
+                <span className="t-caption">value estimated from {sourceName(source)}</span>
+              </figcaption>
 
-          <div
-            ref={gridRef}
-            role="grid"
-            aria-label="Course chapters arranged as a state space"
-            aria-rowcount={GRID.rows}
-            aria-colcount={GRID.cols}
-            className="gw-grid"
-            onKeyDown={onKeyDown}
-            onMouseLeave={() => setHovered(null)}
-            onBlur={event => {
-              if (!event.currentTarget.contains(event.relatedTarget)) setFocused(null);
-            }}
-          >
-            {/**
-             * The overprint layer, and the grid's first child so that tile text — which is
-             * positioned, and later in the document — paints over it rather than under it.
-             *
-             * Multiply rather than a flat translucent coral: 45% coral over five heat steps gives
-             * five muddy pinks, where multiplying darkens each tile in its own hue. The trail then
-             * reads as deep rust where the agent crossed high-value territory and pale tan where it
-             * crossed cold paper, which is information the line would otherwise not carry.
-             *
-             * One polyline per walk, not one for the session. They composite against each other
-             * inside this overlay before it blends, so an edge the agent takes twice is visibly
-             * darker than one it takes once.
-             */}
-            {size.width > 0 && (
-              <svg
-                className="gw-trail"
-                aria-hidden="true"
-                focusable="false"
-                viewBox={`0 0 ${size.width} ${size.height}`}
-                preserveAspectRatio="none"
+              <div
+                ref={gridRef}
+                role="grid"
+                aria-label="Course chapters arranged as a state space"
+                aria-rowcount={GRID.rows}
+                aria-colcount={GRID.cols}
+                className="gw-grid"
+                onKeyDown={onKeyDown}
+                onMouseLeave={() => setHovered(null)}
+                onBlur={event => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) setFocused(null);
+                }}
               >
-                {trail.map((segment, index) => (
-                  <polyline
-                    key={index}
-                    points={segment
-                      .map(tile => centres.get(tile))
-                      .filter((point): point is Point => point !== undefined)
-                      .map(point => `${point.x},${point.y}`)
-                      .join(' ')}
+                {/**
+                 * The overprint layer, and the grid's first child so that tile text — which is
+                 * positioned, and later in the document — paints over it rather than under it.
+                 *
+                 * Multiply rather than a flat translucent coral: 45% coral over five heat steps gives
+                 * five muddy pinks, where multiplying darkens each tile in its own hue. The trail then
+                 * reads as deep rust where the agent crossed high-value territory and pale tan where it
+                 * crossed cold paper, which is information the line would otherwise not carry.
+                 *
+                 * One polyline per walk, not one for the session. They composite against each other
+                 * inside this overlay before it blends, so an edge the agent takes twice is visibly
+                 * darker than one it takes once.
+                 */}
+                {size.width > 0 && (
+                  <svg
+                    className="gw-trail"
+                    aria-hidden="true"
+                    focusable="false"
+                    viewBox={`0 0 ${size.width} ${size.height}`}
+                    preserveAspectRatio="none"
+                  >
+                    {trail.map((segment, index) => (
+                      <polyline
+                        key={index}
+                        points={segment
+                          .map(tile => centres.get(tile))
+                          .filter((point): point is Point => point !== undefined)
+                          .map(point => `${point.x},${point.y}`)
+                          .join(' ')}
+                      />
+                    ))}
+                  </svg>
+                )}
+
+                {agentPoint && (
+                  <div
+                    className="gw-agent"
+                    aria-hidden="true"
+                    style={{ left: `${agentPoint.x}px`, top: `${agentPoint.y}px` }}
                   />
-                ))}
-              </svg>
-            )}
+                )}
 
-            {agentPoint && (
-              <div
-                className="gw-agent"
-                aria-hidden="true"
-                style={{ left: `${agentPoint.x}px`, top: `${agentPoint.y}px` }}
-              />
-            )}
+                {tileRows().map((row, rowIndex) => (
+                  <div
+                    key={rowIndex}
+                    role="row"
+                    aria-rowindex={rowIndex + 1}
+                    className="gw-row"
+                    /* From the data model rather than the stylesheet, so the grid's shape has one
+                       source and a wider course cannot disagree with its own CSS. */
+                    style={{ gridTemplateColumns: `repeat(${GRID.cols}, minmax(0, 1fr))` }}
+                  >
+                    {row.map((tile, colIndex) => {
+                      const colIndexAttr = colIndex + 1;
+                      const chapter = chapterAt(tile);
 
-            {tileRows().map((row, rowIndex) => (
-              <div
-                key={rowIndex}
-                role="row"
-                aria-rowindex={rowIndex + 1}
-                className="gw-row"
-                /* From the data model rather than the stylesheet, so the grid's shape has one
-                   source and a wider course cannot disagree with its own CSS. */
-                style={{ gridTemplateColumns: `repeat(${GRID.cols}, minmax(0, 1fr))` }}
-              >
-                {row.map((tile, colIndex) => {
-                  const colIndexAttr = colIndex + 1;
-                  const chapter = chapterAt(tile);
+                      if (isWall(tile)) {
+                        /* Walls are scenery. They carry no value, cannot be walked through and are not
+                           a place the reader can go, so they leave the accessibility tree entirely --
+                           aria-colindex on the tiles either side keeps the grid's geometry intact
+                           despite the gap. */
+                        return (
+                          <div
+                            key={tile}
+                            role="gridcell"
+                            aria-hidden="true"
+                            aria-colindex={colIndexAttr}
+                            className="gw-tile gw-tile--wall"
+                          >
+                            <span>—</span>
+                          </div>
+                        );
+                      }
 
-                  if (isWall(tile)) {
-                    /* Walls are scenery. They carry no value, cannot be walked through and are not
-                       a place the reader can go, so they leave the accessibility tree entirely --
-                       aria-colindex on the tiles either side keeps the grid's geometry intact
-                       despite the gap. */
-                    return (
-                      <div
-                        key={tile}
-                        role="gridcell"
-                        aria-hidden="true"
-                        aria-colindex={colIndexAttr}
-                        className="gw-tile gw-tile--wall"
-                      >
-                        <span>—</span>
-                      </div>
-                    );
-                  }
+                      const step = heatStep(values.get(tile) ?? 0);
+                      const heat = {
+                        backgroundColor: `var(--heat-${step})`,
+                        color: `var(--heat-${step}-text)`,
+                      };
+                      // Focus is the single source of truth for both the roving tabindex and the heat's
+                      // root, so every path that moves focus updates both without having to remember to.
+                      const shared = {
+                        tabIndex: tile === activeTile ? 0 : -1,
+                        onMouseEnter: () => setHovered(tile),
+                        onFocus: () => {
+                          setFocused(tile);
+                          setActiveTile(tile);
+                        },
+                      };
 
-                  const step = heatStep(values.get(tile) ?? 0);
-                  const heat = {
-                    backgroundColor: `var(--heat-${step})`,
-                    color: `var(--heat-${step}-text)`,
-                  };
-                  // Focus is the single source of truth for both the roving tabindex and the heat's
-                  // root, so every path that moves focus updates both without having to remember to.
-                  const shared = {
-                    tabIndex: tile === activeTile ? 0 : -1,
-                    onMouseEnter: () => setHovered(tile),
-                    onFocus: () => {
-                      setFocused(tile);
-                      setActiveTile(tile);
-                    },
-                  };
+                      if (chapter) {
+                        const number = String(chapterNumber(chapter.id)).padStart(2, '0');
+                        const title = TITLE_BY_ID.get(chapter.id) ?? chapter.id;
+                        const labs = labCount(chapter.id);
 
-                  if (chapter) {
-                    const number = String(chapterNumber(chapter.id)).padStart(2, '0');
-                    const title = TITLE_BY_ID.get(chapter.id) ?? chapter.id;
-                    const labs = labCount(chapter.id);
+                        /* A genuine anchor, written in the markup rather than created in JS: keyboard
+                           navigable, right-clickable, deep-linkable, and the same URL the dialog has
+                           always used. Ruling 1 in the spec records why this, and not prerendering, is
+                           how the no-JS requirement is met on a site with one route.
 
-                    /* A genuine anchor, written in the markup rather than created in JS: keyboard
-                       navigable, right-clickable, deep-linkable, and the same URL the dialog has
-                       always used. Ruling 1 in the spec records why this, and not prerendering, is
-                       how the no-JS requirement is met on a site with one route.
+                           The cell wraps the anchor rather than being it. Putting role="gridcell" on the
+                           <a> directly is the shorter markup and it silently costs the link role — the
+                           primary navigation of the site then announces as forty cells and nothing says
+                           any of them go anywhere. */
+                        return (
+                          <div
+                            key={tile}
+                            role="gridcell"
+                            aria-colindex={colIndexAttr}
+                            aria-selected={selected === tile}
+                            className="gw-cell"
+                          >
+                            <a
+                              {...shared}
+                              ref={element => {
+                                registerTile(tile, element);
+                              }}
+                              href={`#/module/${chapter.id}`}
+                              aria-label={`Chapter ${number}, ${title}, ${labs} ${labs === 1 ? 'lab' : 'labs'}`}
+                              onClick={event => {
+                                // Modified clicks are the reader asking the browser for the URL, not
+                                // asking the agent to walk. Those are left alone.
+                                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                                event.preventDefault();
+                                select(tile);
+                              }}
+                              className={`gw-tile gw-tile--chapter${selected === tile ? ' gw-tile--selected' : ''}`}
+                              style={heat}
+                            >
+                              <span className="t-tile-label">{chapter.id}</span>
+                              <span className="t-tile-value self-end" aria-hidden="true">
+                                {formatValue(values.get(tile))}
+                              </span>
+                            </a>
+                          </div>
+                        );
+                      }
 
-                       The cell wraps the anchor rather than being it. Putting role="gridcell" on the
-                       <a> directly is the shorter markup and it silently costs the link role — the
-                       primary navigation of the site then announces as forty cells and nothing says
-                       any of them go anywhere. */
-                    return (
-                      <div
-                        key={tile}
-                        role="gridcell"
-                        aria-colindex={colIndexAttr}
-                        aria-selected={selected === tile}
-                        className="gw-cell"
-                      >
-                        <a
+                      return (
+                        <div
                           {...shared}
+                          key={tile}
                           ref={element => {
                             registerTile(tile, element);
                           }}
-                          href={`#/module/${chapter.id}`}
-                          aria-label={`Chapter ${number}, ${title}, ${labs} ${labs === 1 ? 'lab' : 'labs'}`}
-                          onClick={event => {
-                            // Modified clicks are the reader asking the browser for the URL, not
-                            // asking the agent to walk. Those are left alone.
-                            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                            event.preventDefault();
-                            select(tile);
-                          }}
-                          className={`gw-tile gw-tile--chapter${selected === tile ? ' gw-tile--selected' : ''}`}
+                          role="gridcell"
+                          aria-colindex={colIndexAttr}
+                          className="gw-tile"
                           style={heat}
                         >
-                          <span className="t-tile-label">{chapter.id}</span>
+                          {/* Only the start is named. The goal is the hottest tile on the map and the
+                              caption above already calls it the frontier, so a label there would be the
+                              third time the page says the same thing. */}
+                          <span className="t-tile-label">{tile === START ? 'start' : ''}</span>
                           <span className="t-tile-value self-end" aria-hidden="true">
                             {formatValue(values.get(tile))}
                           </span>
-                        </a>
-                      </div>
-                    );
-                  }
-
-                  return (
-                    <div
-                      {...shared}
-                      key={tile}
-                      ref={element => {
-                        registerTile(tile, element);
-                      }}
-                      role="gridcell"
-                      aria-colindex={colIndexAttr}
-                      className="gw-tile"
-                      style={heat}
-                    >
-                      {/* Only the start is named. The goal is the hottest tile on the map and the
-                          caption above already calls it the frontier, so a label there would be the
-                          third time the page says the same thing. */}
-                      <span className="t-tile-label">{tile === START ? 'start' : ''}</span>
-                      <span className="t-tile-value self-end" aria-hidden="true">
-                        {formatValue(values.get(tile))}
-                      </span>
-                    </div>
-                  );
-                })}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </figure>
+            </figure>
 
-        {/**
-         * Legend and parameters.
-         *
-         * The swatches are labelled with the lower bound of each step rather than with a continuous
-         * scale, because the ramp is genuinely discrete — five plates, not a gradient — and a reader
-         * who cannot see where the steps fall will read the banding as an artefact.
-         */}
-        <div className="mt-5 border-t border-rule pt-4 flex flex-wrap items-end justify-between gap-x-11 gap-y-5">
-          <div className="flex items-end gap-4">
-            <span className="t-caption pb-1">value</span>
-            <ul className="flex gap-1 list-none">
-              {HEAT_THRESHOLDS.map((threshold, step) => (
-                <li key={step} className="text-center">
-                  {/* The hairline is what makes step 0 exist: its fill is the paper itself, so
-                      without an edge the legend shows four swatches and five numbers. */}
-                  <span
-                    className="block w-9 h-4 rounded-[4px] border border-rule"
-                    style={{ backgroundColor: `var(--heat-${step})` }}
-                  />
-                  <span className="t-caption block mt-1">{threshold}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+            {/**
+             * Legend and parameters.
+             *
+             * The swatches are labelled with the lower bound of each step rather than with a continuous
+             * scale, because the ramp is genuinely discrete — five plates, not a gradient — and a reader
+             * who cannot see where the steps fall will read the banding as an artefact.
+             */}
+            <div className="mt-5 border-t border-rule pt-4 flex flex-wrap items-end justify-between gap-x-11 gap-y-5">
+              <div className="flex items-end gap-4">
+                <span className="t-caption pb-1">value</span>
+                <ul className="flex gap-1 list-none">
+                  {HEAT_THRESHOLDS.map((threshold, step) => (
+                    <li key={step} className="text-center">
+                      {/* The hairline is what makes step 0 exist: its fill is the paper itself, so
+                          without an edge the legend shows four swatches and five numbers. */}
+                      <span
+                        className="block w-9 h-4 rounded-[4px] border border-rule"
+                        style={{ backgroundColor: `var(--heat-${step})` }}
+                      />
+                      <span className="t-caption block mt-1">{threshold}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
 
-          <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-            <span className="t-caption">
-              γ = {GAMMA} · {GRID.cols} × {GRID.rows} tiles · {WALLS.length} walls
-            </span>
-            <button
-              onClick={resetToStart}
-              className="t-label text-accent hover:text-accent-deep transition-colors cursor-pointer"
-            >
-              walk from the start
-            </button>
-          </div>
-        </div>
+              <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+                <span className="t-caption">
+                  γ = {GAMMA} · {GRID.cols} × {GRID.rows} tiles · {WALLS.length} walls
+                </span>
+                <button
+                  onClick={resetToStart}
+                  className="t-label text-accent hover:text-accent-deep transition-colors cursor-pointer"
+                >
+                  walk from the start
+                </button>
+              </div>
+            </div>
 
-        <ChapterPanel
-          chapter={selectedChapter ? MODULE_BY_ID.get(selectedChapter.id) ?? null : null}
-          tile={selected}
-          onOpen={onOpenModule}
-        />
+            <ChapterPanel
+              chapter={selectedChapter ? MODULE_BY_ID.get(selectedChapter.id) ?? null : null}
+              tile={selected}
+              onOpen={onOpenModule}
+            />
 
-        <RewardCurve episodes={episodes} />
+            <RewardCurve episodes={episodes} />
+          </>
+        )}
       </div>
     </section>
   );

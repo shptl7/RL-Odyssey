@@ -375,6 +375,14 @@ body {
     overflow: hidden;
   }
 
+  /* The value is pushed to the bottom rather than left to `space-between`, which only holds while a
+     tile has two children. Between 640 and 899px the label comes off every non-chapter tile, and
+     without this their values rise to the top while the chapters' stay at the bottom — forty tiles
+     with two different baselines. */
+  .gw-tile .t-tile-value {
+    margin-top: auto;
+  }
+
   .gw-tile--wall {
     background-color: var(--wall);
     color: var(--wall-glyph);
@@ -451,11 +459,41 @@ body {
     }
   }
 
-  /* Below 640px the design abandons the grid for a list, and a trail across a list is nothing. */
-  @media (max-width: 639px) {
-    .gw-trail {
+  /**
+   * Mid-range: 640 to 899px. The grid survives at eight columns, which is the point — a course laid
+   * out as a room does not become a different room on a laptop. It gives up vertical space and the
+   * labels on tiles that are not chapters, because at this width a tile is about 70px and the value
+   * is the thing worth keeping.
+   *
+   * The upper bound is the same 640 the component uses to decide whether a grid exists at all, so
+   * these rules and that decision cannot disagree about which layout is on screen.
+   */
+  @media (max-width: 899px) {
+    .gw-tile {
+      min-height: 46px;
+    }
+
+    .gw-tile:not(.gw-tile--chapter) .t-tile-label {
       display: none;
     }
+  }
+
+  /**
+   * Below 640px: the map is a picture, not a control. Same value function, same wall stock, no
+   * labels and no values — at 280px a tile is 33px across and a number in it would be unreadable.
+   * The ten chapters keep a hairline so the picture says where they are, which is its whole job.
+   */
+  .gw-map-chapter {
+    stroke: color-mix(in srgb, var(--ink) 30%, transparent);
+    stroke-width: 0.75;
+  }
+
+  .gw-list-item h3 {
+    transition: color 180ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .gw-list-item:hover h3 {
+    color: var(--accent);
   }
 
   /* A forced-colours palette has no notion of a second ink pass; the trail would come through as a

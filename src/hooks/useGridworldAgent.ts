@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { GAMMA, START, pathBetween, type TileKey } from '../data/grid';
+import { prefersReducedMotion } from '../utils/scroll';
 
 /** The agent's step. Exactly 170ms, linear — it is a discrete transition, not an ease. */
 export const STEP_MS = 170;
@@ -7,10 +8,6 @@ export const STEP_MS = 170;
 export interface Point {
   x: number;
   y: number;
-}
-
-function prefersReducedMotion(): boolean {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /**
@@ -33,8 +30,9 @@ function prefersReducedMotion(): boolean {
  * teleports, does not draw a line across the map from wherever the agent happened to be.
  */
 export function useGridworldAgent() {
-  const gridRef = useRef<HTMLDivElement | null>(null);
+  const gridElement = useRef<HTMLDivElement | null>(null);
   const tileElements = useRef(new Map<TileKey, HTMLElement>());
+  const resizeObserver = useRef<ResizeObserver | null>(null);
 
   const [centres, setCentres] = useState<Map<TileKey, Point>>(new Map());
   const [size, setSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
@@ -67,7 +65,7 @@ export function useGridworldAgent() {
    * nothing to how far the page happens to be scrolled.
    */
   const measure = useCallback(() => {
-    const grid = gridRef.current;
+    const grid = gridElement.current;
     if (!grid) return;
 
     const next = new Map<TileKey, Point>();
@@ -81,20 +79,34 @@ export function useGridworldAgent() {
     setSize({ width: grid.offsetWidth, height: grid.offsetHeight });
   }, []);
 
-  useLayoutEffect(() => {
-    measure();
-  }, [measure]);
+  /**
+   * A callback ref rather than an object ref plus an effect, because the grid comes and goes: below
+   * 640px Figure 1 is a list and there is no grid to measure at all. An effect keyed on `measure`
+   * would attach its observer once, on a mount that may not have had a grid, and never attach again
+   * when a reader widened the window. This runs on every attach and detach, which is exactly when
+   * the answer changes.
+   *
+   * Refs are attached child-first, so every tile has registered by the time this runs.
+   */
+  const gridRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      gridElement.current = node;
+      resizeObserver.current?.disconnect();
+      resizeObserver.current = null;
 
-  useEffect(() => {
-    const grid = gridRef.current;
-    if (!grid || typeof ResizeObserver === 'undefined') return;
+      if (!node || typeof ResizeObserver === 'undefined') return;
 
-    // Observing the grid rather than the window catches every reflow that moves a tile, including
-    // the one the font swap causes when the self-hosted faces finish loading.
-    const observer = new ResizeObserver(measure);
-    observer.observe(grid);
-    return () => observer.disconnect();
-  }, [measure]);
+      // Observing the grid rather than the window catches every reflow that moves a tile, including
+      // the one the font swap causes when the self-hosted faces finish loading.
+      const observer = new ResizeObserver(measure);
+      observer.observe(node);
+      resizeObserver.current = observer;
+      measure();
+    },
+    [measure]
+  );
+
+  useEffect(() => () => resizeObserver.current?.disconnect(), []);
 
   const cancelWalk = useCallback(() => {
     if (timerRef.current !== null) {
