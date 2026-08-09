@@ -251,7 +251,7 @@ test('finishes the curve the way it finishes the agent', async ({ page }) => {
   // Four walks, not one: the raw series needs two points before it is a line at all, and the mean
   // waits until each bucket holds two samples. One episode draws only the head.
   for (const id of ['bandits', 'mdps', 'dp', 'mc']) {
-    await page.locator(`a[href="#/module/${id}"]`).click();
+    await page.locator(`a.gw-tile[href="#/module/${id}"]`).click();
     await page.waitForTimeout(1800);
   }
 
@@ -365,13 +365,19 @@ test('lists every figure the chapter actually renders', async ({ page }) => {
   await page.goto('/#/module/td');
   await page.getByRole('tab', { name: /interactive labs/i }).click();
 
-  const listed = await page.locator('.fig-list-row .t-caption').first().textContent();
+  /**
+   * Scoped to the dialog. The index at the back of the issue sets its entries with the same ruled
+   * row — term, leader, reference is the same shape as figure, leader, title — so an unscoped
+   * `.fig-list-row` now finds a hundred and twenty index entries on the page underneath.
+   */
+  const dialog = page.getByRole('dialog');
+  const listed = await dialog.locator('.fig-list-row .t-caption').first().textContent();
   expect(listed).toMatch(/^fig\. 5\.\d$/);
 
   // The list and the frames are built from the same source, so their counts cannot disagree —
   // every lab figure, plus the map that closes the chapter.
   const frames = await page.locator('figure.lab-figure').count();
-  await expect(page.locator('.fig-list-row')).toHaveCount(frames + 1);
+  await expect(dialog.locator('.fig-list-row')).toHaveCount(frames + 1);
 });
 
 test.describe('on paper', () => {

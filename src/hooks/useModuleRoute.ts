@@ -15,14 +15,22 @@ interface Route {
    * link carries one, so following a chapter link never drags a reader past the theory.
    */
   figure: number | null;
+  /**
+   * A section of that chapter's narrative, 1-based, from `#/module/<id>/sec/<n>`.
+   *
+   * The index at the back of the issue points here. A term defined in §5.1 is not usefully answered
+   * by opening chapter 5 at the top and leaving the reader to find it, which is what an index that
+   * could only name chapters would be doing.
+   */
+  section: number | null;
 }
 
-const NONE: Route = { id: null, unknownId: null, figure: null };
+const NONE: Route = { id: null, unknownId: null, figure: null, section: null };
 
 /**
- * The href a chapter or figure link points at, so the route format has a single author.
+ * The href a chapter, figure or section link points at, so the route format has a single author.
  *
- * A plain function rather than something the hook hands out: the margin notes that link to a plate
+ * Plain functions rather than something the hook hands out: the margin notes that link to a plate
  * are rendered deep inside the narrative, and threading a callback down to them would make every
  * component in between know about routing in order to pass it along.
  */
@@ -30,20 +38,26 @@ export function figureHref(id: string, figure?: number): string {
   return `${PREFIX}${encodeURIComponent(id)}${figure ? `/fig/${figure}` : ''}`;
 }
 
+export function sectionHref(id: string, section?: number): string {
+  return `${PREFIX}${encodeURIComponent(id)}${section ? `/sec/${section}` : ''}`;
+}
+
 function parseHash(validIds: readonly string[]): Route {
   const hash = window.location.hash;
   if (!hash.startsWith(PREFIX)) return NONE;
 
-  // `<id>` or `<id>/fig/<n>`. The id is decoded on its own so a chapter whose id ever contained
-  // an encoded slash could not smuggle a segment separator through decoding.
+  // `<id>`, `<id>/fig/<n>` or `<id>/sec/<n>`. The id is decoded on its own so a chapter whose id
+  // ever contained an encoded slash could not smuggle a segment separator through decoding.
   const [rawId, ...rest] = hash.slice(PREFIX.length).split('/');
   const id = decodeURIComponent(rawId);
 
-  const figure = rest[0] === 'fig' && /^\d+$/.test(rest[1] ?? '') ? Number(rest[1]) : null;
+  const numbered = /^\d+$/.test(rest[1] ?? '') ? Number(rest[1]) : null;
+  const figure = rest[0] === 'fig' ? numbered : null;
+  const section = rest[0] === 'sec' ? numbered : null;
 
-  if (validIds.includes(id)) return { id, unknownId: null, figure };
+  if (validIds.includes(id)) return { id, unknownId: null, figure, section };
   // Truncated because it comes out of the address bar and ends up on the page.
-  return { id: null, unknownId: id.slice(0, 40), figure: null };
+  return { id: null, unknownId: id.slice(0, 40), figure: null, section: null };
 }
 
 /**
@@ -93,6 +107,7 @@ export function useModuleRoute(validIds: readonly string[]) {
     moduleId: route.id,
     unknownId: route.unknownId,
     figure: route.figure,
+    section: route.section,
     openModule,
     closeModule,
   };

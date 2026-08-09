@@ -37,7 +37,7 @@ async function statesOf(page: import('@playwright/test').Page, button: ReturnTyp
 
 test('a button darkens on hover and depresses by exactly one pixel on press', async ({ page }) => {
   await page.goto('/');
-  await page.locator('a[href="#/module/dp"]').click();
+  await page.locator('a.gw-tile[href="#/module/dp"]').click();
   await page.waitForTimeout(900);
 
   const { rest, hover, active } = await statesOf(
@@ -79,7 +79,7 @@ test('nothing on the site grows when pointed at', async ({ page }) => {
   // the labs, which is where seventeen of the eighteen scales were. Checking one would have missed
   // the other — and did, the first time this was written.
   await page.goto('/');
-  await page.locator('a[href="#/module/dp"]').click();
+  await page.locator('a.gw-tile[href="#/module/dp"]').click();
   await page.waitForTimeout(900);
   expect(await scalesOn(), 'scaled on the landing page').toEqual([]);
 
@@ -116,12 +116,12 @@ test('a selected tile is distinguishable from a hovered one', async ({ page }) =
   // §8's fifth state. Selection has to survive the pointer leaving, which is exactly what
   // distinguishes it from hover — and the reason it cannot be expressed as a hover style.
   await page.goto('/');
-  await page.locator('a[href="#/module/td"]').click();
+  await page.locator('a.gw-tile[href="#/module/td"]').click();
   await page.waitForTimeout(900);
   await page.mouse.move(0, 0);
   await page.waitForTimeout(300);
 
   const selected = page.locator('.gw-tile--selected');
   await expect(selected).toHaveCount(1);
-  await expect(page.locator('a[href="#/module/td"]')).toHaveClass(/gw-tile--selected/);
+  await expect(page.locator('a.gw-tile[href="#/module/td"]')).toHaveClass(/gw-tile--selected/);
 });

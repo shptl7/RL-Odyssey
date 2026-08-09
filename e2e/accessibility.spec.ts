@@ -113,13 +113,15 @@ test('every chapter is reachable by a real anchor', async ({ page }) => {
    * being genuine anchors written into the markup rather than divs with click handlers — that is
    * what makes them keyboard-reachable, right-clickable and deep-linkable on a site with one route.
    *
-   * Deliberately not scoped to the grid: below 640px Figure 1 becomes a list, and every chapter
-   * still has to be one href away.
+   * Scoped to the curriculum section but not to the grid: below 640px Figure 1 becomes a list and
+   * those anchors are not tiles, and every chapter still has to be one href away either way. The
+   * section is also what keeps this about the map now that the index at the back of the issue links
+   * to every chapter too.
    */
   await page.goto('/');
 
   for (const id of MODULE_IDS) {
-    const anchor = page.locator(`a[href="#/module/${id}"]`).first();
+    const anchor = page.locator(`#curriculum a[href="#/module/${id}"]`).first();
     await expect(anchor, `no anchor for ${id}`).toHaveCount(1);
   }
 });
@@ -128,7 +130,8 @@ test('a chapter anchor takes the pinned focus ring', async ({ page }) => {
   await page.goto('/');
 
   const ring = await page.evaluate(() => {
-    const anchor = document.querySelector<HTMLElement>('a[href="#/module/bandits"]');
+    // The curriculum section, so this holds at the width where the map is a list rather than tiles.
+    const anchor = document.querySelector<HTMLElement>('#curriculum a[href="#/module/bandits"]');
     if (!anchor) return null;
     anchor.focus();
     const style = getComputedStyle(anchor);

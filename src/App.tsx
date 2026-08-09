@@ -2,6 +2,7 @@ import { Suspense, lazy, useState } from 'react';
 import Hero from './components/Hero';
 import Gridworld from './components/Gridworld';
 import ProgressDashboard from './components/ProgressDashboard';
+import BackIndex from './components/BackIndex';
 import Resources from './components/Resources';
 
 /**
@@ -62,7 +63,7 @@ const EQUATIONS = [
 
 export default function App() {
   const [showCheatSheet, setShowCheatSheet] = useState(false);
-  const { moduleId, unknownId, figure, openModule, closeModule } = useModuleRoute(MODULE_IDS);
+  const { moduleId, unknownId, figure, section, openModule, closeModule } = useModuleRoute(MODULE_IDS);
 
   return (
     <div className="min-h-screen bg-paper text-ink relative">
@@ -175,7 +176,10 @@ export default function App() {
                 </figcaption>
                 <h3 className="t-h3 mb-4">{eq.name}</h3>
                 {/* A wide formula scrolls sideways, and a region that scrolls has to be reachable by keyboard — axe calls this scrollable-region-focusable, and it is the one violation the audit found. */}
-                <div className="bg-paper-sunk rounded-lg p-5 overflow-x-auto" tabIndex={0}>
+                {/* Unboxed, like the chapters' equations: the fill and radius here were the last of
+                    that idiom left on the site, missed because this section is on the landing page
+                    and the sweep went through the chapter template. */}
+                <div className="equation-body" tabIndex={0}>
                   <div className="min-w-0">
                     <MathBlock latex={eq.latex} display />
                   </div>
@@ -204,6 +208,11 @@ export default function App() {
           </p>
         </div>
       </section>
+
+      {/* The index, where a volume puts one: after the last section and before the colophon. It is
+          also the only way into this site that is not a chapter, which is the reason it is here and
+          not the reason it is set the way it is. */}
+      <BackIndex />
 
       {/* The masthead's rule pair, mirrored: thin first, then thick, so the page closes the way it
           opened. There is no source-repo or contact line because neither exists yet — the project
@@ -250,6 +259,7 @@ export default function App() {
             key={moduleId}
             moduleId={moduleId}
             figure={figure}
+            section={section}
             onClose={closeModule}
           />
         )}

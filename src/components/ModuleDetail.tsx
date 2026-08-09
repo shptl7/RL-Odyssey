@@ -39,6 +39,8 @@ interface Props {
   moduleId: string;
   /** A plate to open at, from `#/module/<id>/fig/<n>`. Null opens the chapter at its beginning. */
   figure?: number | null;
+  /** A section to open at, from `#/module/<id>/sec/<n>`. Where the back-of-book index points. */
+  section?: number | null;
   onClose: () => void;
 }
 
@@ -61,7 +63,12 @@ const PLATE_LABELS: Record<string, string> = {
   pg: 'the return surface a policy gradient climbs',
 };
 
-export default function ModuleDetail({ moduleId, figure: routeFigure, onClose }: Props) {
+export default function ModuleDetail({
+  moduleId,
+  figure: routeFigure,
+  section: routeSection,
+  onClose,
+}: Props) {
   const mod = modules.find(m => m.id === moduleId);
   const [activeTab, setActiveTab] = useState<'learn' | 'practice'>(
     // A figure link asks for a plate, and the plates are on the other tab.
@@ -116,6 +123,16 @@ export default function ModuleDetail({ moduleId, figure: routeFigure, onClose }:
   useEffect(() => {
     if (routeFigure) scrollAfterPaint(figureDomId(chapter, routeFigure));
   }, [routeFigure, chapter, scrollAfterPaint]);
+
+  /**
+   * A section route, which is where the index at the back of the issue points.
+   *
+   * No tab to adjust — sections are on the tab a chapter opens with — so unlike the figure route
+   * this needs nothing during render, only the scroll once the prose is laid out.
+   */
+  useEffect(() => {
+    if (routeSection) scrollAfterPaint(sectionDomId(chapter, routeSection));
+  }, [routeSection, chapter, scrollAfterPaint]);
 
   /**
    * What the running head can name: the narrative's numbered sections on one tab, the numbered

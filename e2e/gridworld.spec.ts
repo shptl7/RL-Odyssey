@@ -53,15 +53,15 @@ test('puts every chapter on its own tile, as an anchor named for the chapter', a
   await expect(tiles).toHaveCount(MODULE_IDS.length);
 
   // The name a screen reader hears. The value number is not in it on purpose.
-  await expect(page.locator(`${GRID} a[href="#/module/bandits"]`)).toHaveAttribute(
+  await expect(page.locator(`${GRID} a.gw-tile[href="#/module/bandits"]`)).toHaveAttribute(
     'aria-label',
     'Chapter 01, Multi-Armed Bandits, 2 labs'
   );
-  await expect(page.locator(`${GRID} a[href="#/module/mc"]`)).toHaveAttribute(
+  await expect(page.locator(`${GRID} a.gw-tile[href="#/module/mc"]`)).toHaveAttribute(
     'aria-label',
     'Chapter 04, Monte Carlo Methods, 1 lab'
   );
-  await expect(page.locator(`${GRID} a[href="#/module/pg"]`)).toHaveAttribute(
+  await expect(page.locator(`${GRID} a.gw-tile[href="#/module/pg"]`)).toHaveAttribute(
     'aria-label',
     'Chapter 10, Policy Gradient Methods, 5 labs'
   );
@@ -76,7 +76,7 @@ test('states the reading order on the map, not only in the accessible name', asy
    */
   for (const [index, chapter] of CHAPTER_TILES.entries()) {
     const number = String(index + 1).padStart(2, '0');
-    const label = page.locator(`${GRID} a[href="#/module/${chapter.id}"] .t-tile-label`);
+    const label = page.locator(`${GRID} a.gw-tile[href="#/module/${chapter.id}"] .t-tile-label`);
 
     await expect(label, chapter.id).toHaveText(`${number} ${chapter.id}`);
     await expect(label.locator('.gw-tile-number'), chapter.id).toHaveText(number);
@@ -152,8 +152,8 @@ test('tints each tile by its heat step, in discrete steps of the ramp', async ({
     return {
       // Top-right corner: the goal, which is this phase's source, so V = 1.
       goal: read('div[role="row"] [role="gridcell"]:last-child'),
-      chapterFour: read('a[href="#/module/mc"]'),
-      chapterOne: read('a[href="#/module/bandits"]'),
+      chapterFour: read('a.gw-tile[href="#/module/mc"]'),
+      chapterOne: read('a.gw-tile[href="#/module/bandits"]'),
       count: tiles.length,
       distinct: new Set(tiles.map(tile => getComputedStyle(tile).backgroundColor)).size,
     };
@@ -193,18 +193,18 @@ test('re-roots the value function on whatever the pointer is over', async ({ pag
   const rooted = status(page);
   await expect(rooted).toHaveText('value estimated from the frontier');
 
-  await page.locator('a[href="#/module/planning"]').hover();
+  await page.locator('a.gw-tile[href="#/module/planning"]').hover();
   await expect(rooted).toHaveText('value estimated from planning');
 
   // The tile the reader is pointing at is by definition zero steps from itself.
-  await expect(page.locator('a[href="#/module/planning"] .t-tile-value')).toHaveText('1.00');
+  await expect(page.locator('a.gw-tile[href="#/module/planning"] .t-tile-value')).toHaveText('1.00');
   const heat4 = await resolveToken(page, '--heat-4');
-  await expect(page.locator('a[href="#/module/planning"]')).toHaveCSS('background-color', heat4);
+  await expect(page.locator('a.gw-tile[href="#/module/planning"]')).toHaveCSS('background-color', heat4);
 
   // Off the map, and it falls back to the goal.
   await page.mouse.move(5, 5);
   await expect(rooted).toHaveText('value estimated from the frontier');
-  await expect(page.locator('a[href="#/module/planning"] .t-tile-value')).toHaveText('0.38');
+  await expect(page.locator('a.gw-tile[href="#/module/planning"] .t-tile-value')).toHaveText('0.38');
 });
 
 test('names unlabelled tiles by their coordinates', async ({ page }) => {
@@ -247,7 +247,7 @@ test('puts one tile in the tab order and moves it with the arrow keys', async ({
 test('arrow keys step over walls rather than stopping at them', async ({ page }) => {
   // Row 2 has a wall at column 2, between chapters 07 and 06. Arrowing right from 07 must land on
   // 06: a key that sometimes does nothing reads as a broken control.
-  await page.locator('a[href="#/module/fa"]').focus();
+  await page.locator('a.gw-tile[href="#/module/fa"]').focus();
   await page.keyboard.press('ArrowRight');
 
   const label = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
@@ -257,9 +257,9 @@ test('arrow keys step over walls rather than stopping at them', async ({ page })
 });
 
 test('keyboard focus re-roots the heat exactly as hover does', async ({ page }) => {
-  await page.locator('a[href="#/module/td"]').focus();
+  await page.locator('a.gw-tile[href="#/module/td"]').focus();
   await expect(status(page)).toHaveText('value estimated from td');
-  await expect(page.locator('a[href="#/module/td"] .t-tile-value')).toHaveText('1.00');
+  await expect(page.locator('a.gw-tile[href="#/module/td"] .t-tile-value')).toHaveText('1.00');
 });
 
 test('selects a chapter instead of opening it, and Enter agrees with the click', async ({ page }) => {
@@ -268,7 +268,7 @@ test('selects a chapter instead of opening it, and Enter agrees with the click',
    * detail panel below the grid that updates on selection, which nothing would ever reach if a click
    * opened the dialog. What matters is that the keyboard and the pointer do the same thing.
    */
-  await page.locator('a[href="#/module/dp"]').click();
+  await page.locator('a.gw-tile[href="#/module/dp"]').click();
   await expect(page.getByRole('dialog')).toBeHidden();
   expect(page.url()).not.toContain('#/module/');
   await expect(page.locator('[aria-selected="true"] a')).toHaveAttribute(
@@ -276,7 +276,7 @@ test('selects a chapter instead of opening it, and Enter agrees with the click',
     'Chapter 03, Dynamic Programming, 2 labs'
   );
 
-  await page.locator('a[href="#/module/traces"]').focus();
+  await page.locator('a.gw-tile[href="#/module/traces"]').focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.locator('[aria-selected="true"]')).toHaveCount(1);
@@ -316,7 +316,7 @@ test('walks the agent one tile at a time rather than teleporting it', async ({ p
     });
   });
 
-  await page.locator('a[href="#/module/pg"]').click();
+  await page.locator('a.gw-tile[href="#/module/pg"]').click();
   await page.waitForFunction(
     () => (window as unknown as { __steps: number[] }).__steps.length >= 8,
     null,
@@ -333,7 +333,7 @@ test('walks the agent one tile at a time rather than teleporting it', async ({ p
   expect(elapsed).toBeGreaterThan(170 * (stamps.length - 1) * 0.6);
 
   const agent = await page.locator('.gw-agent').boundingBox();
-  const target = await page.locator('a[href="#/module/pg"]').boundingBox();
+  const target = await page.locator('a.gw-tile[href="#/module/pg"]').boundingBox();
   expect(Math.abs(agent!.x + agent!.width / 2 - (target!.x + target!.width / 2))).toBeLessThan(4);
   expect(Math.abs(agent!.y + agent!.height / 2 - (target!.y + target!.height / 2))).toBeLessThan(4);
 });
@@ -345,7 +345,7 @@ test('leaves one overprinted pair per walk, and never fades them', async ({ page
   await expect(page.locator('.gw-trail polyline')).toHaveCount(0);
 
   for (const id of ['bandits', 'td', 'triad']) {
-    await page.locator(`a[href="#/module/${id}"]`).click();
+    await page.locator(`a.gw-tile[href="#/module/${id}"]`).click();
     // Longer than the longest walk on this grid: eleven steps at 170ms.
     await page.waitForTimeout(2200);
   }
@@ -383,7 +383,7 @@ test('leaves one overprinted pair per walk, and never fades them', async ({ page
 test('lands the second plate exactly one pixel off register', async ({ page }) => {
   // One pixel, and only one. At two it reads as a mistake rather than as a press, and nothing else
   // in the design is misregistered at all.
-  await page.locator('a[href="#/module/pg"]').click();
+  await page.locator('a.gw-tile[href="#/module/pg"]').click();
   await page.waitForTimeout(2400);
 
   const offsets = await page.evaluate(() => {
@@ -420,7 +420,7 @@ test('deepens over hot tiles and stays pale over cold paper', async ({ page }) =
    * a stylesheet assertion would pass just as happily with the blend mode removed.
    */
   for (const id of ['bandits', 'dp', 'mc', 'pg']) {
-    await page.locator(`a[href="#/module/${id}"]`).click();
+    await page.locator(`a.gw-tile[href="#/module/${id}"]`).click();
     await page.waitForTimeout(2400);
   }
   await page.mouse.move(5, 5);
@@ -565,7 +565,7 @@ test('teleports the agent and draws the whole route when motion is reduced', asy
   await page.emulateMedia({ reducedMotion: 'reduce' });
 
   const started = Date.now();
-  await page.locator('a[href="#/module/pg"]').click();
+  await page.locator('a.gw-tile[href="#/module/pg"]').click();
   await expect(page.locator('.gw-trail .gw-trail-ink')).toHaveCount(1);
 
   // The entire route lands in one update. Nine stepped tiles would take a second and a half.
@@ -598,14 +598,14 @@ test('the detail panel gives direction before a chapter is picked, then the chap
   await expect(panel).toContainText('no chapter selected');
   await expect(panel).toContainText('Click a chapter to send the agent walking');
 
-  await page.locator('a[href="#/module/fa"]').click();
+  await page.locator('a.gw-tile[href="#/module/fa"]').click();
   await expect(panel).toContainText('chapter 07 · tile (1, 2) · 4 labs');
   await expect(panel.getByRole('heading', { name: 'Function Approximation' })).toBeVisible();
   await expect(panel).toContainText('the value function takes features as input');
 });
 
 test('the panel is the door: open chapter routes to the dialog', async ({ page }) => {
-  await page.locator('a[href="#/module/mc"]').click();
+  await page.locator('a.gw-tile[href="#/module/mc"]').click();
   await page.getByRole('button', { name: 'open chapter' }).click();
 
   const dialog = page.getByRole('dialog');
@@ -636,9 +636,9 @@ test('figure 2 plots the return the map already showed for that walk', async ({ 
    * exactly that return, and it is the number the curve reports.
    */
   await page.locator('div[role="row"]').last().locator('[role="gridcell"]').first().hover();
-  await expect(page.locator('a[href="#/module/bandits"] .t-tile-value')).toHaveText('0.72');
+  await expect(page.locator('a.gw-tile[href="#/module/bandits"] .t-tile-value')).toHaveText('0.72');
 
-  await page.locator('a[href="#/module/bandits"]').click();
+  await page.locator('a.gw-tile[href="#/module/bandits"]').click();
   await expect(page.locator('#curriculum figure').nth(1)).toContainText('1 episode');
   await expect(page.locator('.gw-curve')).toHaveAttribute(
     'aria-label',
@@ -650,7 +650,7 @@ test('figure 2 holds the mean back until it is one', async ({ page }) => {
   // With one bucket per episode the "smoothed" series is the raw series drawn thicker on top of
   // itself, which hides the noise it exists to summarise.
   for (const id of ['bandits', 'mdps', 'dp']) {
-    await page.locator(`a[href="#/module/${id}"]`).click();
+    await page.locator(`a.gw-tile[href="#/module/${id}"]`).click();
     await page.waitForTimeout(2200);
   }
   await expect(page.locator('.gw-curve-raw')).toHaveCount(1);
@@ -658,7 +658,7 @@ test('figure 2 holds the mean back until it is one', async ({ page }) => {
   await expect(page.locator('.gw-curve-head')).toHaveCount(1);
 
   for (const id of ['mc', 'td', 'planning']) {
-    await page.locator(`a[href="#/module/${id}"]`).click();
+    await page.locator(`a.gw-tile[href="#/module/${id}"]`).click();
     await page.waitForTimeout(2200);
   }
   await expect(page.locator('.gw-curve-mean')).toHaveCount(1);
@@ -720,7 +720,7 @@ test('re-tints faster than it releases', async ({ page }) => {
   );
   expect(atRest).toBe('0.24s, 0.24s');
 
-  await page.locator('a[href="#/module/planning"]').hover();
+  await page.locator('a.gw-tile[href="#/module/planning"]').hover();
   const onHover = await page.evaluate(
     () => getComputedStyle(document.querySelector('.gw-tile')!).transitionDuration
   );
@@ -737,10 +737,10 @@ test('records each walk as its own plate on a contact sheet', async ({ page }) =
    */
   await expect(page.locator('.contact-frame')).toHaveCount(0);
 
-  await page.locator('a[href="#/module/pg"]').click();
+  await page.locator('a.gw-tile[href="#/module/pg"]').click();
   await expect(page.locator('.contact-frame')).toHaveCount(1);
 
-  await page.locator('a[href="#/module/bandits"]').click();
+  await page.locator('a.gw-tile[href="#/module/bandits"]').click();
   await expect(page.locator('.contact-frame')).toHaveCount(2);
 
   // The plate carries the route, not a picture of one: a walk of N tiles is a polyline of N points.
@@ -761,7 +761,7 @@ test('draws the contact sheet in the same two passes as the map', async ({ page 
   // A thumbnail that used a different ink would read as a different kind of mark. The failure this
   // catches is real and was hit: the plates inherit nothing from `.gw-trail`, so the first version
   // drew filled black polygons — a polyline defaults to a black fill and no stroke.
-  await page.locator('a[href="#/module/traces"]').click();
+  await page.locator('a.gw-tile[href="#/module/traces"]').click();
   await expect(page.locator('.contact-frame')).toHaveCount(1);
 
   const ink = await resolveToken(page, '--accent');

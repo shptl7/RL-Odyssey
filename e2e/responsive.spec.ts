@@ -163,10 +163,20 @@ test.describe('figure 1 across the breakpoints', () => {
     for (const width of [320, 375, 639, 640, 768, 900, 1440, 2560]) {
       await page.setViewportSize({ width, height: 900 });
       for (const id of MODULE_IDS) {
-        // Exactly one, not merely at least one: rendering both layouts and hiding one with CSS would
-        // put every chapter in the document twice.
+        /**
+         * Exactly one, not merely at least one: rendering both layouts and hiding one with CSS
+         * would put every chapter on the map twice.
+         *
+         * Scoped to the curriculum section rather than to the href. Since the index landed at the
+         * back of the issue there are two kinds of link to a chapter on this page, which is what a
+         * contents page and an index have always been — but this test is about the map, and an
+         * unscoped count would now be counting the index.
+         *
+         * The section and not the tile class: below 640px the map is a list rather than a grid and
+         * those anchors are not tiles, which is the whole thing this test exists to check.
+         */
         await expect(
-          page.locator(`a[href="#/module/${id}"]`),
+          page.locator(`#curriculum a[href="#/module/${id}"]`),
           `${id} at ${width}px`
         ).toHaveCount(1);
       }

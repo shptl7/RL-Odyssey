@@ -36,7 +36,7 @@ test('the landing page has none after the agent has walked', async ({ page }) =>
   // Selection, the live region and the trail all only exist once something has happened, and a
   // scan of the resting page never sees them.
   await page.goto('/');
-  await page.locator('a[href="#/module/td"]').click();
+  await page.locator('a.gw-tile[href="#/module/td"]').click();
   await page.waitForTimeout(2200);
 
   const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();

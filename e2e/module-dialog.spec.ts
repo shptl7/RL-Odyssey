@@ -146,7 +146,7 @@ test('every chapter opens as an issue of the same publication', async ({ page })
    * and the wrong setup for asserting it.
    */
   await page.goto('/');
-  await page.locator('a[href="#/module/pg"]').click();
+  await page.locator('a.gw-tile[href="#/module/pg"]').click();
   // The tile selects; the panel below the map is what opens.
   await page.getByRole('button', { name: 'open chapter' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
