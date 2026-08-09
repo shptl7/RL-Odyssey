@@ -304,7 +304,7 @@ export default function ActorCriticDiagram() {
                 max="20"
                 value={nSteps}
                 onChange={e => setNSteps(parseInt(e.target.value))}
-                className="w-20 accent-accent"
+                className="w-20"
               />
               <span className="t-caption text-accent-deep w-6">{nSteps}</span>
             </div>
@@ -317,7 +317,7 @@ export default function ActorCriticDiagram() {
                 max="16"
                 value={workers}
                 onChange={e => setWorkers(parseInt(e.target.value))}
-                className="w-20 accent-accent"
+                className="w-20"
               />
               <span className="t-caption text-accent-deep w-6">{workers}</span>
             </div>

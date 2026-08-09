@@ -317,7 +317,7 @@ export default function ExplorationShowdown() {
               setUcbC(parseFloat(e.target.value));
               reset();
             }}
-            className="w-20 accent-accent"
+            className="w-20"
           />
           <span className="t-caption text-accent-deep w-8">{ucbC.toFixed(2)}</span>
         </div>
@@ -331,7 +331,7 @@ export default function ExplorationShowdown() {
             max="100"
             value={speed}
             onChange={e => setSpeed(parseInt(e.target.value))}
-            className="w-20 accent-accent"
+            className="w-20"
           />
           <span className="t-caption text-ink-soft ml-2">
             t = {step}/{MAX_STEPS}

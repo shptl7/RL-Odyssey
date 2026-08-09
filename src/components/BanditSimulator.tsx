@@ -182,7 +182,7 @@ export default function BanditSimulator() {
             step="0.01"
             value={epsilon}
             onChange={e => setEpsilon(parseFloat(e.target.value))}
-            className="w-32 accent-accent"
+            className="w-32"
           />
           <span className="t-label font-mono text-accent-deep w-10">{epsilon.toFixed(2)}</span>
         </div>

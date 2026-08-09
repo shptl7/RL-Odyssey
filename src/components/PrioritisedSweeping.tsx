@@ -266,7 +266,7 @@ export default function PrioritisedSweeping() {
             setPlanningSteps(Number(e.target.value));
             reset();
           }}
-          className="w-32 accent-accent"
+          className="w-32"
         />
         <span className="t-caption w-6">{planningSteps}</span>
 

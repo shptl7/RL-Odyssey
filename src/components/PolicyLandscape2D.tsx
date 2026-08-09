@@ -374,7 +374,7 @@ export default function PolicyLandscape2D() {
             step="0.01"
             value={learningRate}
             onChange={(e) => setLearningRate(parseFloat(e.target.value))}
-            className="w-full accent-accent"
+            className="w-full"
           />
         </div>
 
@@ -391,7 +391,7 @@ export default function PolicyLandscape2D() {
             step="0.05"
             value={momentum}
             onChange={(e) => setMomentum(parseFloat(e.target.value))}
-            className="w-full accent-accent"
+            className="w-full"
           />
         </div>
 
@@ -408,7 +408,7 @@ export default function PolicyLandscape2D() {
             step="0.01"
             value={noiseLevel}
             onChange={(e) => setNoiseLevel(parseFloat(e.target.value))}
-            className="w-full accent-accent"
+            className="w-full"
           />
         </div>
       </div>

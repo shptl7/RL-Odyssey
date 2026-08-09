@@ -102,7 +102,7 @@ export default function MonteCarloTreeSearch() {
           step={20}
           value={iterations}
           onChange={e => setIterations(Number(e.target.value))}
-          className="w-40 accent-accent"
+          className="w-40"
         />
         <span className="t-caption w-12">{iterations}</span>
 

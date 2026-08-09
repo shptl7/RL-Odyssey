@@ -279,7 +279,7 @@ export default function CliffWalking() {
             step="0.01"
             value={epsilon}
             onChange={e => setEpsilon(parseFloat(e.target.value))}
-            className="w-20 accent-accent"
+            className="w-20"
           />
           <span className="t-caption text-accent-deep w-8">{epsilon.toFixed(2)}</span>
         </div>
@@ -293,7 +293,7 @@ export default function CliffWalking() {
             step="0.1"
             value={alpha}
             onChange={e => setAlpha(parseFloat(e.target.value))}
-            className="w-20 accent-accent"
+            className="w-20"
           />
           <span className="t-caption text-accent-deep w-8">{alpha.toFixed(1)}</span>
         </div>
@@ -306,7 +306,7 @@ export default function CliffWalking() {
             max="100"
             value={speed}
             onChange={e => setSpeed(parseInt(e.target.value))}
-            className="w-20 accent-accent"
+            className="w-20"
           />
         </div>
         <button

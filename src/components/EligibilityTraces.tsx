@@ -175,7 +175,7 @@ export default function EligibilityTraces() {
               step="0.1"
               value={lambda}
               onChange={(e) => setLambda(parseFloat(e.target.value))}
-              className="w-20 accent-accent"
+              className="w-20"
             />
             <span className="t-caption text-accent-deep w-8">{lambda.toFixed(1)}</span>
           </div>
@@ -191,7 +191,7 @@ export default function EligibilityTraces() {
               max="5"
               value={nSteps}
               onChange={(e) => setNSteps(parseInt(e.target.value))}
-              className="w-20 accent-accent"
+              className="w-20"
             />
             <span className="t-caption text-accent-deep w-4">{nSteps}</span>
           </div>
@@ -207,7 +207,7 @@ export default function EligibilityTraces() {
             step="0.1"
             value={alpha}
             onChange={(e) => setAlpha(parseFloat(e.target.value))}
-            className="w-16 accent-accent"
+            className="w-16"
           />
           <span className="t-caption text-accent-deep w-8">{alpha.toFixed(1)}</span>
         </div>
@@ -240,7 +240,7 @@ export default function EligibilityTraces() {
             max="100"
             value={speed}
             onChange={(e) => setSpeed(parseInt(e.target.value))}
-            className="w-16 accent-accent"
+            className="w-16"
           />
         </div>
         <div className="t-label text-ink-soft font-mono ml-auto">

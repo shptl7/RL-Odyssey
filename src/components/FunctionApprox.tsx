@@ -214,7 +214,7 @@ export default function FunctionApprox() {
               setComplexity(next);
               restart(configRef.current.basis, next);
             }}
-            className="w-20 accent-accent"
+            className="w-20"
           />
           <span className="t-caption text-accent-deep w-4">{complexity}</span>
         </div>
@@ -228,7 +228,7 @@ export default function FunctionApprox() {
             step="0.01"
             value={alpha}
             onChange={e => setAlpha(parseFloat(e.target.value))}
-            className="w-20 accent-accent"
+            className="w-20"
           />
           <span className="t-caption text-accent-deep w-8">{alpha.toFixed(2)}</span>
         </div>

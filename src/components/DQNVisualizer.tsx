@@ -253,7 +253,7 @@ export default function DQNVisualizer() {
                   next[i] = parseFloat(e.target.value);
                   setState(next);
                 }}
-                className="w-full accent-accent"
+                className="w-full"
               />
               <span className="t-caption text-accent-deep">{v.toFixed(2)}</span>
             </div>

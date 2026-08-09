@@ -1135,6 +1135,70 @@ body::after {
   }
 
   /**
+   * A slider, as a marker on a ruled scale.
+   *
+   * Thirty of these across sixteen labs, and every one of them carried `accent-accent` and nothing
+   * else — the operating system's widget with a coral tint on it. A page that has rebuilt its
+   * tables, keys, notes, equations and chart legends into print furniture was handing the reader a
+   * platform control the moment they wanted to change a parameter, and it looked like one.
+   *
+   * So: a hairline for the track, and a marker riding on it. The marker takes the agent's own
+   * colours — coral with a deeper edge — because it is the same object as the agent on the map, a
+   * position on a scale, and the palette assigns coral to exactly that. Rectangular rather than
+   * round, because a scale marker is, and because the agent is the one thing here allowed to be a
+   * dot.
+   *
+   * No filled portion. WebKit has no `::-moz-range-progress` and faking one needs the value in CSS,
+   * but the real reason is that a printed scale is not filled in behind its marker — a rule with a
+   * mark on it says the same thing with less.
+   *
+   * The vendor pseudo-elements cannot be grouped: a selector list containing one the browser does
+   * not recognise is dropped whole, so `::-webkit-slider-thumb, ::-moz-range-thumb` in one rule
+   * would style neither. They are written out twice on purpose.
+   */
+  input[type='range'] {
+    appearance: none;
+    background: transparent;
+    /* The track is 1px; this is the hit area, which has to be a finger. */
+    height: 20px;
+    cursor: pointer;
+  }
+
+  input[type='range']:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+
+  input[type='range']::-webkit-slider-runnable-track {
+    height: 1px;
+    background: var(--rule);
+  }
+
+  input[type='range']::-moz-range-track {
+    height: 1px;
+    background: var(--rule);
+  }
+
+  input[type='range']::-webkit-slider-thumb {
+    appearance: none;
+    width: 9px;
+    height: 15px;
+    /* Centres a 15px marker on a 1px track: (1 - 15) / 2. */
+    margin-top: -7px;
+    border-radius: 0;
+    background: var(--accent);
+    border: 1px solid var(--accent-deep);
+  }
+
+  input[type='range']::-moz-range-thumb {
+    width: 9px;
+    height: 15px;
+    border-radius: 0;
+    background: var(--accent);
+    border: 1px solid var(--accent-deep);
+  }
+
+  /**
    * A display equation: under a hairline, in the open, with nothing behind it.
    *
    * These were the last filled panels in the reading column — `bg-paper-sunk` with a radius, which
