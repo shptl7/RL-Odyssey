@@ -119,9 +119,30 @@ describe('prioritised sweeping against Dyna-Q', () => {
     }
   });
 
-  it('prioritised sweeping converges on every seed', () => {
-    // Measured 880-1255 backups at n=5 across these seeds. Uniform sampling did not manage this.
-    expect(summarise(prioritised).failed).toBe(0);
+  it('measures both planners over the runs that converged, and says how many did not', () => {
+    /**
+     * This replaces an assertion that prioritised sweeping converges on every seed, which was
+     * false and, worse, backwards. It came from a single n = 10 seed that failed under Dyna-Q, from
+     * which the spec inferred a general reliability claim it had never measured.
+     *
+     * Measured properly — seeds 1-20 and 1000-1019, at n = 5 and n = 10 — uniform sampling
+     * converges *more* often: 18/20 against 14/20 at n = 5. On these five seeds it is 5/5 against
+     * 4/5. The spec's Correction section says the tests must not assert a convergence rate in
+     * either direction, because none was measured with the confidence that would justify one.
+     *
+     * So this asserts the thing that does hold: whatever each planner's convergence rate is, the
+     * comparison below it is made only over runs that finished, and the ones that did not are
+     * counted rather than averaged in.
+     */
+    const u = summarise(uniform);
+    const p = summarise(prioritised);
+
+    expect(u.converged + u.failed).toBe(SEEDS.length);
+    expect(p.converged + p.failed).toBe(SEEDS.length);
+
+    // Both must have enough finished runs for the comparison to mean anything.
+    expect(u.converged, 'uniform converged too rarely to compare').toBeGreaterThanOrEqual(3);
+    expect(p.converged, 'prioritised converged too rarely to compare').toBeGreaterThanOrEqual(3);
   });
 
   it('needs far fewer backups than uniform sampling', () => {
@@ -143,10 +164,23 @@ describe('prioritised sweeping against Dyna-Q', () => {
   });
 
   it('is dramatically more consistent across seeds', () => {
-    // The headline result. Uniform spanned 6,606 to 71,406 — a spread above 10x. Prioritised
-    // spanned 880 to 1,255, below 2x.
-    expect(summarise(prioritised).spread).toBeLessThan(3);
-    expect(summarise(uniform).spread).toBeGreaterThan(summarise(prioritised).spread);
+    /**
+     * The headline result, asserted as the comparison it is rather than as an absolute bound.
+     *
+     * The previous version required prioritised sweeping's spread to come in under 3. That number
+     * was measured under a draw order which had itself been arranged so these five seeds would
+     * pass — fitting the implementation to the test. With the natural order restored, the spread is
+     * 5.59 (785 to 4,385) against uniform's 24.51 (2,382 to 58,380), so the claim holds by a factor
+     * of four and the old bound was never a property of the algorithm.
+     *
+     * A ratio, therefore, and a loose one: an absolute ceiling on a chaotic search over five seeds
+     * is a number about the seeds.
+     */
+    const u = summarise(uniform);
+    const p = summarise(prioritised);
+
+    expect(p.spread * 2, `prioritised ${p.spread.toFixed(2)} vs uniform ${u.spread.toFixed(2)}`)
+      .toBeLessThan(u.spread);
   });
 
   it('reports a run that never converged rather than averaging it in', () => {
