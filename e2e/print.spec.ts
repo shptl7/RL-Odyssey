@@ -373,3 +373,72 @@ test('lists every figure the chapter actually renders', async ({ page }) => {
   const frames = await page.locator('figure.lab-figure').count();
   await expect(page.locator('.fig-list-row')).toHaveCount(frames + 1);
 });
+
+test.describe('on paper', () => {
+  test.use({ colorScheme: 'light' });
+
+  test('a chapter prints as the whole chapter, not the top of one', async ({ page }) => {
+    /**
+     * The dialog is `position: fixed`, and a fixed element is laid out against the viewport — which
+     * in print is one page. Before the print stylesheet existed, asking for a chapter got you its
+     * first screenful and none of the rest, silently.
+     */
+    await page.goto('/#/module/planning');
+    await expect(page.getByRole('dialog')).toBeVisible();
+
+    await page.emulateMedia({ media: 'print' });
+
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toHaveCSS('position', 'static');
+
+    const height = await dialog.evaluate(el => el.getBoundingClientRect().height);
+    expect(height, 'the chapter is still one screen tall').toBeGreaterThan(3000);
+  });
+
+  test('prints the document and not the controls', async ({ page }) => {
+    await page.goto('/#/module/planning');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.emulateMedia({ media: 'print' });
+
+    const visible = (selector: string) =>
+      page.evaluate(
+        s => [...document.querySelectorAll(s)].filter(e => getComputedStyle(e).display !== 'none').length,
+        selector
+      );
+
+    // Tabs mean nothing on paper: a row of words with no way to say which one you are looking at.
+    expect(await visible('[role="tablist"]'), 'tab strip printed').toBe(0);
+    expect(await visible('[role="dialog"] input[type="range"]'), 'sliders printed').toBe(0);
+
+    // The wordmark is a control on screen and the publication's title on paper. The first version
+    // of this stylesheet hid every button and printed a folio with no masthead above it.
+    expect(await visible('[role="dialog"] .wordmark'), 'the masthead lost its wordmark').toBe(1);
+
+    // The prose is the point, and it is all there.
+    expect(await page.locator('.t-prose p').count()).toBeGreaterThan(8);
+  });
+
+  test('sets the screen texture aside and keeps the trim marks', async ({ page }) => {
+    await page.goto('/');
+    await page.emulateMedia({ media: 'print' });
+
+    // Grain is a screen texture; on paper it is either invisible or it is dirt.
+    const grain = await page.evaluate(() => getComputedStyle(document.body, '::after').display);
+    expect(grain).toBe('none');
+
+    // Crop marks are hidden below 900px on screen. Paper has no narrow viewport.
+    await page.setViewportSize({ width: 700, height: 900 });
+    await expect(page.locator('.crop-marks')).toHaveCSS('display', 'block');
+  });
+
+  test('prints a chapter without the issue in front of it', async ({ page }) => {
+    await page.goto('/');
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('#issue')).toHaveCSS('display', 'block');
+
+    // Unfixing the dialog puts it after the landing page in the flow rather than over it.
+    await page.goto('/#/module/dp');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.locator('#issue')).toHaveCSS('display', 'none');
+  });
+});

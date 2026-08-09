@@ -15,13 +15,19 @@ import { join, relative, sep } from 'node:path';
 
 const ROOT = 'src';
 
+/** Where a match sits, for the rules that care. */
+interface Where {
+  /** Inside an `@media print` block. */
+  print: boolean;
+}
+
 interface Rule {
   name: string;
   /** Which files it applies to. */
   applies: (path: string) => boolean;
   pattern: RegExp;
   /** Sites that are allowed, and why. */
-  allowed?: (path: string, line: string) => boolean;
+  allowed?: (path: string, line: string, where: Where) => boolean;
   why: string;
 }
 
@@ -85,9 +91,13 @@ const RULES: Rule[] = [
     name: 'no !important',
     applies: path => /\.(tsx?|css)$/.test(path),
     pattern: /!important/g,
-    allowed: (_path, line) =>
+    allowed: (_path, line, where) =>
       // The reduced-motion reset has to beat utility classes and inline styles, which is the whole
-      // job; and KaTeX ships its own stylesheet that nothing else can reach.
+      // job; KaTeX ships its own stylesheet nothing else can reach; and a print rule exists to
+      // override a screen rule, which is the entire purpose of a print stylesheet. That last one is
+      // decided by where the line sits rather than by what it says, so a `display: none !important`
+      // written for the screen cannot borrow the exemption.
+      where.print ||
       /animation-duration|animation-iteration-count|transition-duration/.test(line) ||
       /\.katex/.test(line),
     why: 'if the cascade needs forcing, the cascade is wrong',
@@ -127,6 +137,35 @@ function stripComments(source: string): string {
   );
 }
 
+/**
+ * Which lines sit inside an `@media print` block.
+ *
+ * Counted by brace depth from the opening at-rule, because the alternative — allowing the
+ * declarations print happens to use — would let a screen-side `display: none !important` through on
+ * the strength of a rule written for paper.
+ */
+function printBlockLines(source: string): Set<number> {
+  const inside = new Set<number>();
+  const lines = source.split('\n');
+  let depth = 0;
+  let open = false;
+
+  for (const [i, line] of lines.entries()) {
+    if (!open && /@media[^{]*\bprint\b/.test(line)) {
+      open = true;
+      depth = 0;
+    }
+    if (!open) continue;
+
+    inside.add(i);
+    depth += (line.match(/\{/g) ?? []).length;
+    depth -= (line.match(/\}/g) ?? []).length;
+    if (depth <= 0 && line.includes('}')) open = false;
+  }
+
+  return inside;
+}
+
 export function assertHouseStyle(): void {
   const failures: string[] = [];
 
@@ -134,6 +173,7 @@ export function assertHouseStyle(): void {
     const source = readFileSync(file, 'utf8');
     const lines = source.split('\n');
     const code = stripComments(source).split('\n');
+    const printLines = printBlockLines(source);
 
     for (const rule of RULES) {
       if (!rule.applies(file)) continue;
@@ -142,7 +182,7 @@ export function assertHouseStyle(): void {
         for (const match of line.matchAll(rule.pattern)) {
           // The allowlists read the original line, because what makes a site legitimate is usually
           // the comment above or the selector beside it, not the stripped code.
-          if (rule.allowed?.(file, lines[i])) continue;
+          if (rule.allowed?.(file, lines[i], { print: printLines.has(i) })) continue;
           failures.push(
             `${relative(process.cwd(), file)}:${i + 1}  ${rule.name} — "${match[0]}"  (${rule.why})`
           );

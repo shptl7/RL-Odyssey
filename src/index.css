@@ -1434,3 +1434,133 @@ body::after {
 
 .katex { font-size: 1em !important; }
 .katex-display { margin: 0.5em 0 !important; }
+
+/**
+ * Printing.
+ *
+ * The whole design is an imitation of a printed document, and until now it had never been printed:
+ * there was no `@media print` anywhere, so the browser's defaults applied. Two of those defaults
+ * were serious. The chapter dialog is `position: fixed`, which prints exactly one screenful and
+ * silently drops the rest of the chapter; and `overflow-x: hidden` on the body clips anything wider
+ * than the page instead of letting it reflow.
+ *
+ * What survives onto paper is the document: masthead, prose, figures in whatever state the reader
+ * left them, captions, folio. What goes is everything that only means something to a pointer.
+ */
+@media print {
+  @page {
+    /* Generous, because the crop marks sit outside the content box and need somewhere to be. */
+    margin: 16mm;
+  }
+
+  /* The grain is a screen texture. On paper it is either invisible — browsers drop backgrounds by
+     default — or it is dirt. Gone either way, deliberately rather than by accident. */
+  body::after {
+    display: none;
+  }
+
+  body {
+    /* Let wide figures reflow onto the page rather than being cut off at its edge. */
+    overflow-x: visible;
+    background: none;
+  }
+
+  /**
+   * The chapter, unfixed.
+   *
+   * This is the difference between printing a chapter and printing the top of one. A fixed element
+   * is laid out against the viewport, and the viewport is one page.
+   */
+  [role='dialog'] {
+    position: static !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  /**
+   * Anything that only a pointer can mean. The tab list goes too: printed, a tab strip is a row of
+   * words with no way to say which one you are looking at, and the page below it is whichever tab
+   * happened to be open.
+   */
+  button,
+  [role='tablist'],
+  input[type='range'],
+  .gw-map-link,
+  .tap::after {
+    display: none !important;
+  }
+
+  /**
+   * Except the wordmark, which is a control on screen and the publication's title on paper. Hiding
+   * every button took it with them, and the first print of this came out with a folio, a rule and
+   * no masthead.
+   */
+  .wordmark,
+  .t-caption button {
+    display: inline !important;
+    text-decoration: none;
+  }
+
+  /**
+   * A chapter prints as a chapter. The dialog is unfixed above, which puts it after the landing page
+   * in the flow rather than over it, so without this a reader asking for chapter six gets the whole
+   * issue first and the chapter on page four.
+   */
+  body:has([role='dialog']) #issue {
+    display: none !important;
+  }
+
+  /**
+   * The crop marks and the registration target stay, and are the one thing on the page that asks
+   * for its background to be printed. They are hidden below 900px on screen; on paper there is no
+   * such thing as a narrow viewport, so they come back.
+   */
+  .crop-marks,
+  .crop-mark,
+  .reg-target {
+    display: block !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  /* Figures are indivisible: a plate split across a page break is two half-plates. */
+  figure,
+  .fig-frame,
+  .contact-frame,
+  .chapter-plate-figure,
+  .colophon {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* A chapter starts a page, the way a chapter does. */
+  .lab-figure {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  /**
+   * Where a link went, since paper cannot be clicked. Only for links that leave the site: an
+   * in-page `#/module/dp` printed after its own text is noise, and the mini-map's links are already
+   * hidden above.
+   */
+  a[href^='http']::after {
+    content: ' <' attr(href) '>';
+    font-family: var(--font-mono);
+    font-size: 9px;
+    word-break: break-all;
+  }
+
+  /* The data ink has to survive, or every plate, trail and heat step prints as an empty box. */
+  .gw-tile,
+  .gw-swatch,
+  .chapter-plate,
+  .contact-plate,
+  .gw-trail,
+  .gw-curve,
+  canvas,
+  svg {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

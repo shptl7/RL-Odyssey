@@ -131,7 +131,7 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
         <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 py-4">
           <button
             onClick={onClose}
-            className="tap font-serif text-[29px] leading-9 text-ink whitespace-nowrap cursor-pointer hover:text-accent-deep transition-colors"
+            className="wordmark tap font-serif text-[29px] leading-9 text-ink whitespace-nowrap cursor-pointer hover:text-accent-deep transition-colors"
           >
             RL Odyssey
             <span className="sr-only"> — back to the map</span>

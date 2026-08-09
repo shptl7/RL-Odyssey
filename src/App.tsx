@@ -69,6 +69,11 @@ export default function App() {
       {/* The trim marks, at the corners of the content box. They and the target ship together. */}
       <CropMarks />
 
+      {/* Everything the landing page is, wrapped so the print stylesheet can set it aside when a
+          chapter is open — an unfixed dialog is a sibling in the flow, and printing a chapter
+          should not mean printing the whole issue in front of it. */}
+      <div id="issue">
+
       <a
         href="#curriculum"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-3 focus:rounded-lg focus:bg-accent focus:text-ink focus:font-medium"
@@ -97,7 +102,7 @@ export default function App() {
           <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 py-4">
             <button
               onClick={scrollToTop}
-              className="font-serif text-[29px] leading-9 text-ink whitespace-nowrap cursor-pointer hover:text-accent-deep transition-colors"
+              className="wordmark font-serif text-[29px] leading-9 text-ink whitespace-nowrap cursor-pointer hover:text-accent-deep transition-colors"
             >
               RL Odyssey
               <span className="sr-only"> — back to top</span>
@@ -232,6 +237,8 @@ export default function App() {
        * case where the wait is visible, and an empty frame there is better than a spinner that
        * replaces the page with a message about itself.
        */}
+      </div>
+
       <Suspense fallback={null}>
         {moduleId && <ModuleDetail moduleId={moduleId} onClose={closeModule} />}
 
