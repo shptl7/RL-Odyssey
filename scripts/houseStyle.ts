@@ -15,6 +15,20 @@ import { join, relative, sep } from 'node:path';
 
 const ROOT = 'src';
 
+/**
+ * The page shell, which is not under `src` and so was never checked. The favicon lives there as an
+ * inline SVG — nine plates of the heat ramp — and had been carrying an earlier draft of that ramp
+ * since before the values were settled. Every sweep missed it for the same reason: it was not in
+ * the directory being swept.
+ */
+const SHELL = 'index.html';
+
+/** Every colour the stylesheet declares, which is the only set the shell is allowed to use. */
+function palette(): Set<string> {
+  const declared = readFileSync('src/index.css', 'utf8').match(/#[0-9a-fA-F]{6}/g) ?? [];
+  return new Set(declared.map(hex => hex.toLowerCase()));
+}
+
 /** Where a match sits, for the rules that care. */
 interface Where {
   /** Inside an `@media print` block. */
@@ -31,7 +45,24 @@ interface Rule {
   why: string;
 }
 
+const PALETTE = palette();
+
 const RULES: Rule[] = [
+  {
+    /**
+     * The shell may hold colour — the favicon has to be a literal — but only the palette's. Checked
+     * by membership rather than forbidden outright, which is the difference between this rule and
+     * the one below it for components.
+     */
+    name: 'no colour in the shell outside the palette',
+    applies: path => path.endsWith(SHELL),
+    pattern: /(?:%23|#)[0-9a-fA-F]{6}/g,
+    allowed: (_path, line) =>
+      (line.match(/(?:%23|#)[0-9a-fA-F]{6}/g) ?? []).every(found =>
+        PALETTE.has(found.replace('%23', '#').toLowerCase())
+      ),
+    why: 'index.html may only use colours src/index.css declares; regenerate with scripts/favicon.mjs',
+  },
   {
     /**
      * The compatibility shim is gone, so these names now resolve to nothing at all — a
@@ -169,7 +200,7 @@ function printBlockLines(source: string): Set<number> {
 export function assertHouseStyle(): void {
   const failures: string[] = [];
 
-  for (const file of sources(ROOT)) {
+  for (const file of [...sources(ROOT), SHELL]) {
     const source = readFileSync(file, 'utf8');
     const lines = source.split('\n');
     const code = stripComments(source).split('\n');

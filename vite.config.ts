@@ -33,6 +33,23 @@ function gridworldInvariants(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
+  /**
+   * Where the built site will live, which is not always the root of a domain.
+   *
+   * Left unset, Vite writes `/assets/...` into `index.html`, and that is broken the moment the site
+   * is served from a subpath — a GitHub Pages project site is `user.github.io/repo/`, and every
+   * asset request would go to the wrong place. The prerendered chapter pages already used relative
+   * paths and would have survived, so the two halves of the same build disagreed about where they
+   * were: the shell absolute, the chapters relative.
+   *
+   * Set `VITE_BASE` at build time to deploy under a subpath:
+   *
+   *     VITE_BASE=/interactive-rl-learning-platform/ npm run build
+   *
+   * The default is the root, which is what `npm run preview` and a file:// open both want.
+   */
+  base: process.env.VITE_BASE ?? "/",
+
   plugins: [react(), tailwindcss(), gridworldInvariants(), prerenderChapters()],
   resolve: {
     alias: {

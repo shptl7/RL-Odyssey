@@ -27,6 +27,7 @@ npm run dev          # http://localhost:5173
 | `npm run dev` | Vite dev server with HMR |
 | `npm run build` | Typechecks, then builds to `dist/` |
 | `npm run preview` | Serves the built output locally |
+| `node scripts/favicon.mjs` | Rebuilds the favicon from the palette in `src/index.css` |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint over `src/` |
 | `npm test` | Unit tests (Vitest) |
@@ -37,6 +38,17 @@ npm run dev          # http://localhost:5173
 **`dist/` must be served over HTTP — it is not a file you can double-click.** The build is
 code-split into an entry chunk plus one chunk per lab, so it needs a server to fetch them.
 Any static host works (GitHub Pages, Netlify, Vercel, S3, `npm run preview`).
+
+**Serving from a subpath** — a GitHub Pages project site, say — needs the base path set at build
+time, or the shell will ask for `/assets/...` at the domain root and get nothing:
+
+```bash
+VITE_BASE=/your-repo-name/ npm run build
+```
+
+The prerendered chapter pages reference their assets relatively and are correct either way; it is
+`index.html` that needs telling. Nothing else in the build depends on where it is served from,
+including the fonts, which live under `src/` precisely so Vite rewrites their URLs.
 
 Initial payload is ~293 kB raw / ~89 kB gzip of JS and CSS, plus 90 kB of self-hosted fonts and a
 4.3 kB paper-grain tile — about 185 kB over the wire for the landing page. The labs (5–13 kB each),
