@@ -1,12 +1,13 @@
 import { Suspense, useCallback, useState, useEffect } from 'react';
 import { modules } from '../data/curriculum';
-import { theoryFor } from '../data/theory';
+import { sectionForFormula, theoryFor } from '../data/theory';
 import { CHAPTER_TILES, chapterNumber, tileCoords } from '../data/grid';
 import GridMiniMap from './GridMiniMap';
 import { CornerTicks } from './PrintFurniture';
 import ChapterPlate from './ChapterPlate';
 import MathBlock from './MathBlock';
 import TheoryNarrative from './TheoryNarrative';
+import { figureDomId, sectionDomId } from '../utils/anchors';
 import { useProgress } from '../hooks/progressContext';
 import { useDialog } from '../hooks/useDialog';
 import { extraVisualizations, visualizationMap } from './labRegistry';
@@ -38,17 +39,6 @@ interface Props {
   /** A plate to open at, from `#/module/<id>/fig/<n>`. Null opens the chapter at its beginning. */
   figure?: number | null;
   onClose: () => void;
-}
-
-/**
- * The id a plate carries in the DOM, so a figure route has something to scroll to.
- *
- * Chapter-numbered for the same reason the visible caption is: two chapters both have a `fig. 2`,
- * and an id that did not say which would be a collision waiting for the day two chapters render at
- * once.
- */
-function figureDomId(chapter: number, index: number): string {
-  return `fig-${chapter}-${index}`;
 }
 
 const TILE_BY_ID = new Map(CHAPTER_TILES.map(chapter => [chapter.id, chapter.tile]));
@@ -95,22 +85,17 @@ export default function ModuleDetail({ moduleId, figure: routeFigure, onClose }:
    * fallback while the chunk is in flight — which is the right place, because the plate then loads
    * in underneath the reader rather than the reader arriving somewhere else and having to find it.
    */
-  const scrollToFigure = useCallback(
-    (index: number) => {
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => scrollToId(figureDomId(chapter, index)))
-      );
-    },
-    [chapter]
-  );
+  const scrollAfterPaint = useCallback((domId: string) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => scrollToId(domId)));
+  }, []);
 
   /** Following a pointer to a plate in this chapter, where the hash may not change at all. */
   const showFigure = useCallback(
     (index: number) => {
       setActiveTab('practice');
-      scrollToFigure(index);
+      scrollAfterPaint(figureDomId(chapter, index));
     },
-    [scrollToFigure]
+    [chapter, scrollAfterPaint]
   );
 
   /**
@@ -128,8 +113,8 @@ export default function ModuleDetail({ moduleId, figure: routeFigure, onClose }:
   }
 
   useEffect(() => {
-    if (routeFigure) scrollToFigure(routeFigure);
-  }, [routeFigure, scrollToFigure]);
+    if (routeFigure) scrollAfterPaint(figureDomId(chapter, routeFigure));
+  }, [routeFigure, chapter, scrollAfterPaint]);
 
   if (!mod) return null;
 
@@ -316,8 +301,23 @@ export default function ModuleDetail({ moduleId, figure: routeFigure, onClose }:
               />
             )}
 
+            {/**
+             * The syllabus, which is what this list has always been and did not say.
+             *
+             * It reads at first like a summary of the essay above it, and it is not: of the
+             * seventy-eight terms across the ten chapters, forty-three name something no section of
+             * any narrative covers — gradient bandits, asynchronous DP, A3C. The list is a superset,
+             * not a restatement, and calling it "core concepts" left a reader to work that out by
+             * noticing which ones they had not just read about.
+             */}
             <section className="measure mb-16">
-              <h3 className="t-caption border-b border-rule pb-3 mb-5">Core concepts</h3>
+              <h3 className="t-caption border-b border-rule pb-3 mb-5">
+                What the book covers in this chapter
+              </h3>
+              <p className="t-body mb-5">
+                The narrative above takes one path through this material. These are the topics the
+                chapter contains, including the ones it does not stop at.
+              </p>
               <ol className="list-none">
                 {mod.concepts.map((concept, i) => (
                   <li
@@ -344,24 +344,57 @@ export default function ModuleDetail({ moduleId, figure: routeFigure, onClose }:
               </ul>
             </section>
 
+            {/**
+             * The chapter's equations in one place — which is a summary, and now says so.
+             *
+             * Seventeen of these are the same equation the narrative already builds to, printed a
+             * second time on the same tab with nothing connecting the two. Neither copy should go:
+             * an argument needs its equation where it arrives at it, and a chapter is entitled to
+             * list its equations together. What was missing was the link, so each caption now
+             * carries the section that motivates it when there is one. The reference is computed
+             * from the LaTeX rather than written down, so it cannot come loose from either side.
+             */}
             <section className="mb-16">
               <h3 className="t-caption border-b border-rule pb-3 mb-5">
-                Key mathematical formulations
+                Every equation in this chapter
               </h3>
               {/* Formulas are figures, so they break out of the prose column. */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                {mod.formulas.map((formula, i) => (
-                  <figure key={i} className="equation">
-                    <figcaption className="t-caption mb-3">
-                      eq. {number}.{i + 1} — {formula.name}
-                    </figcaption>
-                    <div className="equation-body" tabIndex={0}>
-                      <div className="min-w-0">
-                        <MathBlock latex={formula.latex} display />
+                {mod.formulas.map((formula, i) => {
+                  const from = sectionForFormula(mod.id, formula.latex);
+                  return (
+                    <figure key={i} className="equation">
+                      <figcaption className="t-caption mb-3 flex flex-wrap items-baseline gap-x-3">
+                        <span>
+                          eq. {number}.{i + 1} — {formula.name}
+                        </span>
+                        {/* A citation you can follow. The equation is here because a chapter
+                            lists its equations together; the argument that arrives at it is up
+                            there, and this is the way back to it. */}
+                        {from !== undefined && (
+                          <a
+                            href={`#${sectionDomId(number, from)}`}
+                            /* Not left to the browser. This site routes on the hash, so letting the
+                               anchor navigate would replace `#/module/td` with `#sec-5-2` — a route
+                               that names no chapter, which closes the chapter being read. */
+                            onClick={event => {
+                              event.preventDefault();
+                              scrollAfterPaint(sectionDomId(number, from));
+                            }}
+                            className="text-second-ink underline underline-offset-4 decoration-rule hover:decoration-current transition-colors"
+                          >
+                            §{number}.{from}
+                          </a>
+                        )}
+                      </figcaption>
+                      <div className="equation-body" tabIndex={0}>
+                        <div className="min-w-0">
+                          <MathBlock latex={formula.latex} display />
+                        </div>
                       </div>
-                    </div>
-                  </figure>
-                ))}
+                    </figure>
+                  );
+                })}
               </div>
             </section>
 

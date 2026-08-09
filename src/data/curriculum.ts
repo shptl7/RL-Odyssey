@@ -37,7 +37,7 @@ export const modules: Module[] = [
       { name: "UCB Action Selection", latex: "A_t = \\arg\\max_a \\left[ Q_t(a) + c\\sqrt{\\frac{\\ln t}{N_t(a)}} \\right]" }
     ],
     algorithms: ["ε-Greedy", "UCB1", "Gradient Bandit", "Thompson Sampling"],
-    vizDescription: "Interactive slot machine simulator with live reward distributions, regret curves, and strategy comparison dashboard",
+    vizDescription: "Arms whose values you cannot see, the estimates forming as they are pulled, and the reward each strategy gives up against the best of them",
     keyInsight: "The fundamental tension in RL: should you exploit what you know or explore what you don't?",
     resources: [
       { title: "Bandits Tutorial — Lilian Weng", url: "https://lilianweng.github.io/posts/2018-01-23-multi-armed-bandit/", type: "blog" },
@@ -67,7 +67,7 @@ export const modules: Module[] = [
       { name: "Bellman Optimality (q*)", latex: "q_*(s,a) = \\sum_{s',r} p(s',r|s,a)[r + \\gamma \\max_{a'} q_*(s',a')]" }
     ],
     algorithms: ["Bellman Expectation Equation", "Bellman Optimality Equation"],
-    vizDescription: "Node-graph MDP builder with animated transitions, reward flows, and interactive Bellman equation solver",
+    vizDescription: "A small MDP you build yourself — states, transitions, rewards and a discount — with the Bellman equation solved on whatever you make",
     keyInsight: "MDPs formalize sequential decision-making: the future depends only on the present state, not the history.",
     resources: [
       { title: "David Silver Lecture 2 — MDPs", url: "https://www.youtube.com/watch?v=lfHX2hHRMVQ", type: "video" },
@@ -95,7 +95,7 @@ export const modules: Module[] = [
       { name: "Value Iteration", latex: "v_{k+1}(s) = \\max_a \\sum_{s',r} p(s',r|s,a)[r + \\gamma v_k(s')]" }
     ],
     algorithms: ["Policy Evaluation", "Policy Improvement", "Policy Iteration", "Value Iteration"],
-    vizDescription: "Animated gridworld with step-by-step value iteration, policy arrows updating in real-time, and convergence heatmaps",
+    vizDescription: "A gridworld swept until it settles: the values filling in one pass at a time, and the arrows turning as they do",
     keyInsight: "GPI — the dance between evaluation and improvement — is the central idea underlying almost all RL methods.",
     resources: [
       { title: "David Silver Lecture 3 — DP", url: "https://www.youtube.com/watch?v=Nd1-UUMVfz4", type: "video" },
@@ -123,7 +123,7 @@ export const modules: Module[] = [
       { name: "Weighted IS", latex: "V(s) = \\frac{\\sum_{t \\in \\mathcal{T}(s)} \\rho_{t:T(t)-1} G_t}{\\sum_{t \\in \\mathcal{T}(s)} \\rho_{t:T(t)-1}}" }
     ],
     algorithms: ["First-Visit MC", "Every-Visit MC", "MC with Exploring Starts", "Off-Policy MC"],
-    vizDescription: "Blackjack environment with episode replay, running averages visualization, and importance sampling weight display",
+    vizDescription: "Blackjack learned from played hands alone, with the averages forming, the importance weights when the policy played is not the policy learned, and the hands play never reaches left blank",
     keyInsight: "MC methods learn directly from experience — no model of the environment needed, just complete episode returns.",
     resources: [
       { title: "David Silver Lecture 4 — MC", url: "https://www.youtube.com/watch?v=PnHCvfgC_ZA", type: "video" },
@@ -153,7 +153,7 @@ export const modules: Module[] = [
       { name: "Q-Learning", latex: "Q(S_t,A_t) \\leftarrow Q(S_t,A_t) + \\alpha [R_{t+1} + \\gamma \\max_a Q(S_{t+1},a) - Q(S_t,A_t)]" }
     ],
     algorithms: ["TD(0)", "SARSA", "Q-Learning", "Expected SARSA", "n-step SARSA", "TD(λ)"],
-    vizDescription: "Cliff Walking environment comparing SARSA vs Q-Learning with live Q-value heatmaps and agent paths",
+    vizDescription: "SARSA and Q-learning on the same cliff, showing the route each one settles on and the values behind it",
     keyInsight: "TD combines MC's model-free learning with DP's bootstrapping — updating estimates from estimates.",
     resources: [
       { title: "David Silver Lecture 5 — TD", url: "https://www.youtube.com/watch?v=0g4j2k_Ggc4", type: "video" },
@@ -212,7 +212,7 @@ export const modules: Module[] = [
       { name: "Linear Approx", latex: "\\hat{v}(s,\\mathbf{w}) = \\mathbf{w}^\\top \\mathbf{x}(s)" }
     ],
     algorithms: ["Semi-Gradient TD(0)", "Semi-Gradient SARSA", "Linear Q-Learning", "Gradient MC"],
-    vizDescription: "Interactive surface plot showing value function approximation with adjustable feature basis, weight visualization, and gradient descent animation",
+    vizDescription: "The same target fitted with different feature families and step sizes, with any run whose weights leave a sensible range flagged",
     keyInsight: "We can't visit every state — function approximation lets us generalize from limited experience to vast state spaces.",
     resources: [
       { title: "David Silver Lecture 6 — FA", url: "https://www.youtube.com/watch?v=UoPei5o4fps", type: "video" },
@@ -300,7 +300,7 @@ export const modules: Module[] = [
       { name: "Advantage", latex: "A_\\pi(s,a) = q_\\pi(s,a) - v_\\pi(s)" }
     ],
     algorithms: ["REINFORCE", "REINFORCE with Baseline", "Actor-Critic", "A2C", "PPO"],
-    vizDescription: "Policy parameter space visualization with gradient vectors, loss landscape contour plots, and actor-critic architecture diagram",
+    vizDescription: "A one-parameter policy ascending its own return, with the baseline that decides how noisy the climb is",
     keyInsight: "Instead of learning values and deriving a policy, directly parameterize and optimize the policy itself.",
     resources: [
       { title: "David Silver Lecture 7 — PG", url: "https://www.youtube.com/watch?v=KHZVXao4qXs", type: "video" },

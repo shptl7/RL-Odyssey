@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { modules } from '../curriculum';
 import { labCount } from '../../components/labRegistry';
-import { theory, theoryFor } from './index';
+import { sectionForFormula, theory, theoryFor } from './index';
 import type { TheorySection } from './types';
 
 import { OPTIMAL_RETURN, DEFAULT_CONFIG } from '../../rl/tabular';
@@ -336,5 +336,63 @@ describe('bare figures in the body', () => {
       const used = chapter.some(({ section }) => new RegExp(pattern.source).test(section.body));
       expect(used, `chapter "${id}" no longer contains ${pattern.source}; drop the exemption`).toBe(true);
     }
+  });
+});
+
+describe('the chapter equation summary, and the narrative it duplicates', () => {
+  /**
+   * Seventeen of the thirty-eight equations a chapter lists are the same equation its narrative
+   * already builds to, printed twice on one tab. Neither copy is going: an argument needs its
+   * equation where it arrives at it, and a chapter is entitled to list its equations together. What
+   * these check is that the link between them is real and that it is not lying in either direction.
+   */
+  it('finds the section that motivates a duplicated equation', () => {
+    let linked = 0;
+    for (const mod of modules) {
+      const sections = theoryFor(mod.id) ?? [];
+      for (const formula of mod.formulas) {
+        const at = sectionForFormula(mod.id, formula.latex);
+        if (at === undefined) continue;
+        linked++;
+        expect(at, `${mod.id} "${formula.name}"`).toBeGreaterThanOrEqual(1);
+        expect(at, `${mod.id} "${formula.name}" past the end`).toBeLessThanOrEqual(sections.length);
+        // The section it names must actually carry that equation, not merely exist.
+        expect(sections[at - 1].formula, `${mod.id} "${formula.name}" section has no formula`)
+          .toBeDefined();
+      }
+    }
+    // Guards the guard: a matcher that had quietly stopped matching would pass every assertion
+    // above by never entering the loop body.
+    expect(linked, 'equations linked to a section').toBeGreaterThan(10);
+  });
+
+  it('claims no section for an equation no narrative states', () => {
+    // Notation the chapters use, rearranged into something none of them says. If this resolved,
+    // the matcher is comparing something looser than the equation.
+    expect(
+      sectionForFormula('td', 'V(S_t) \\leftarrow V(S_t) + \\beta\\,[\\,R_{t+1}\\,]')
+    ).toBeUndefined();
+    expect(sectionForFormula('not-a-chapter', 'x = 1')).toBeUndefined();
+  });
+
+  it('matches through spacing, not through meaning', () => {
+    /**
+     * The normalising is only allowed to ignore what the typesetter put there. A different symbol,
+     * or a comma that is part of the notation rather than part of the spacing, has to stay a
+     * different equation — otherwise the summary would cross-reference a section saying something
+     * else.
+     */
+    const sarsa = modules.find(m => m.id === 'td')!.formulas.find(f => f.name === 'SARSA')!;
+    const at = sectionForFormula('td', sarsa.latex);
+    expect(at).toBeDefined();
+
+    // A different symbol.
+    expect(sectionForFormula('td', sarsa.latex.replace('\\alpha', '\\beta'))).toBeUndefined();
+    // A comma from the notation, not from the spacing: Q(S_t,A_t) is not Q(S_t A_t).
+    expect(sectionForFormula('td', sarsa.latex.replace(/,/g, ' '))).toBeUndefined();
+
+    // What it must see through: spacing macros and braces the typesetter put there.
+    expect(sectionForFormula('td', sarsa.latex.replace('\\alpha', '\\alpha\\,'))).toBe(at);
+    expect(sectionForFormula('td', sarsa.latex.replace('[R_{t+1}', '[\\,R_{t+1}'))).toBe(at);
   });
 });

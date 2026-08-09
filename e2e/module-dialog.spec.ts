@@ -347,3 +347,43 @@ test('a figure route is deep-linkable and opens on the labs tab', async ({ page 
   );
   await expect(page.locator('#fig-6-2')).toBeInViewport();
 });
+
+/**
+ * The equation summary at the foot of a chapter, and the narrative it repeats.
+ *
+ * Seventeen of the thirty-eight equations are printed twice on the theory tab with nothing saying
+ * so. The reference is computed from the LaTeX, so what these check is the half a unit test cannot:
+ * that following it lands on the section it names, and that doing so does not throw away the route.
+ */
+test('an equation cites the section that arrives at it, and the citation can be followed', async ({
+  page,
+}) => {
+  await page.goto('/#/module/td', { waitUntil: 'networkidle' });
+
+  // eq. 5.3 is SARSA, which §5.3 of the narrative builds to.
+  const citation = page.getByRole('link', { name: '§5.3' });
+  await expect(citation).toHaveAttribute('href', '#sec-5-3');
+  await citation.click();
+
+  await expect(page.locator('#sec-5-3')).toBeInViewport();
+  await expect(
+    page.locator('#sec-5-3').getByRole('heading', { name: 'From values to control' })
+  ).toBeVisible();
+
+  // The dialog routes on the hash, so a citation that navigated would close the chapter.
+  await expect(page.getByRole('dialog')).toBeVisible();
+  expect(page.url()).toContain('#/module/td');
+});
+
+test('cites only the equations a narrative actually states', async ({ page }) => {
+  await page.goto('/#/module/td', { waitUntil: 'networkidle' });
+
+  // The TD error is listed as an equation of the chapter but is not set as one in the prose, so it
+  // carries no reference. A summary that cited a section for everything would be citing nothing.
+  const captions = page.locator('figure.equation figcaption');
+  const withCitation = await captions.filter({ hasText: '§' }).count();
+  const total = await captions.count();
+
+  expect(withCitation, 'equations citing a section').toBeGreaterThan(0);
+  expect(withCitation, 'equations citing a section').toBeLessThan(total);
+});

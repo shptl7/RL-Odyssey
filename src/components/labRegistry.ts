@@ -59,18 +59,18 @@ export const visualizationMap: Record<string, ComponentType> = {
 /** Everything else a chapter ships, in the order it appears on the labs tab. */
 export const extraVisualizations: Record<string, { title: string; component: ComponentType }[]> = {
   bandits: [
-    { title: 'Exploration Race: ε-Greedy vs UCB1 vs Thompson Sampling vs Optimistic', component: ExplorationShowdown },
+    { title: 'Four Ways to Decide What to Try Next', component: ExplorationShowdown },
   ],
   mdps: [
-    { title: 'Bellman Backup Trees Explorer', component: BackupTreeVisualizer },
+    { title: 'Bellman Backup Trees', component: BackupTreeVisualizer },
   ],
   dp: [
-    { title: 'Bellman Expectation & Optimality Backup Trees', component: BackupTreeVisualizer },
+    { title: 'Expectation and Optimality Backups, as Trees', component: BackupTreeVisualizer },
   ],
   td: [
-    { title: 'Learning Curves Comparison', component: AlgorithmComparison },
+    { title: 'Learning Curves, Side by Side', component: AlgorithmComparison },
     { title: 'n-Step Returns on the 19-State Walk', component: NStepReturns },
-    { title: 'Backup Tree Dynamics', component: BackupTreeVisualizer },
+    { title: 'Backup Trees for the One-Step Updates', component: BackupTreeVisualizer },
   ],
   planning: [
     { title: 'When the Model Is Wrong: Dyna-Q vs Dyna-Q+', component: ModelIsWrong },
@@ -80,18 +80,18 @@ export const extraVisualizations: Record<string, { title: string; component: Com
     { title: 'Monte Carlo Tree Search at Decision Time', component: MonteCarloTreeSearch },
   ],
   fa: [
-    { title: 'Deep Q-Network (DQN) Forward Pass & Replay', component: DQNVisualizer },
-    { title: 'CartPole-v1 Physics Environment', component: CartPole },
-    { title: 'MountainCar-v0 Momentum Environment', component: MountainCar },
+    { title: 'A Deep Q-Network: Forward Pass and Replay Buffer', component: DQNVisualizer },
+    { title: 'CartPole, and the Physics Underneath It', component: CartPole },
+    { title: 'MountainCar, Where the Goal Cannot Be Reached Directly', component: MountainCar },
   ],
   traces: [
     { title: 'SARSA(λ) on Cliff Walking', component: SarsaLambda },
   ],
   pg: [
-    { title: 'PPO Clipped Surrogate Objective Visualizer', component: PPOVisualizer },
-    { title: '2D Non-Convex Policy Gradient Landscape & Vector Field', component: PolicyLandscape2D },
-    { title: 'Actor-Critic (A2C) Data Flow Architecture', component: ActorCriticDiagram },
-    { title: 'PyTorch / NumPy Reference Code Implementations', component: CodeSnippets },
+    { title: 'The Clipped Surrogate Objective PPO Optimises', component: PPOVisualizer },
+    { title: 'A Two-Parameter Policy Landscape, and the Gradient Across It', component: PolicyLandscape2D },
+    { title: 'What Flows Where in an Actor-Critic', component: ActorCriticDiagram },
+    { title: 'The Same Algorithms in PyTorch and NumPy', component: CodeSnippets },
   ],
 };
 

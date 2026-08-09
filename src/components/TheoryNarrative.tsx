@@ -1,6 +1,7 @@
 import MathBlock from './MathBlock';
 import { EndMark } from './PrintFurniture';
 import { figureHref } from '../hooks/useModuleRoute';
+import { sectionDomId } from '../utils/anchors';
 import type { TheorySection } from '../data/theory/types';
 
 interface TheoryNarrativeProps {
@@ -41,7 +42,9 @@ export default function TheoryNarrative({
           const href = lab ? figureHref(lab.moduleId, lab.figure ?? 1) : undefined;
 
           return (
-          <section key={i}>
+          /* Addressable, because the equation summary at the foot of the chapter cites these by
+             number and a citation you cannot follow is a decoration. */
+          <section key={i} id={sectionDomId(chapter, i + 1)} className="scroll-mt-6">
             {/**
              * The margin note, first in the section so the float lands beside the heading rather
              * than beside whatever paragraph happens to follow it.

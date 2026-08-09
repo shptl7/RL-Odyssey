@@ -43,7 +43,7 @@ test('the learning-curve comparison reports measured results, and retrains on ch
   page,
 }) => {
   await openLabs(page, 'td');
-  const compare = lab(page, /Learning Curves Comparison/);
+  const compare = lab(page, /Learning Curves/);
   await compare.scrollIntoViewIfNeeded();
 
   const returnCell = (algo: string) =>
@@ -67,7 +67,7 @@ test('the learning-curve comparison reports measured results, and retrains on ch
 
 test('the learning-curve chart is operable by keyboard', async ({ page }) => {
   await openLabs(page, 'td');
-  const compare = lab(page, /Learning Curves Comparison/);
+  const compare = lab(page, /Learning Curves/);
   const chart = compare.getByRole('img', { name: /Learning curves/ });
   const readout = compare.locator('[aria-live="polite"]');
 
@@ -250,7 +250,7 @@ test('the triad lab exposes each leg as a pressed toggle', async ({ page }) => {
 
 test('the policy landscape is operable by keyboard and climbs J', async ({ page }) => {
   await openLabs(page, 'pg');
-  const land = lab(page, /2D Non-Convex/);
+  const land = lab(page, /Policy Landscape/);
   const canvas = land.getByRole('img', { name: /Performance landscape/ });
   await canvas.scrollIntoViewIfNeeded();
 
