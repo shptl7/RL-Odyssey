@@ -7,7 +7,7 @@
  * must converge to it whatever lambda or n is chosen.
  */
 
-import { NUM_ACTIONS, START, initQ, stepEnv, type QTable } from './cliff';
+import { NUM_ACTIONS, START, initQ, stepEnv } from './cliff';
 import { seededRng } from './random';
 import { epsilonGreedy, type RunConfig, type RunResult } from './tabular';
 
@@ -59,13 +59,11 @@ export interface ChainState {
   position: number;
   step: number;
   /**
-   * Transitions awaiting an n-step update. Kept separate from `history`: the original conflated the
-   * two, which is why the episode-end flush could not be expressed.
+   * Transitions awaiting an n-step update. The original conflated this with a display-only log of
+   * recent transitions, which is why the episode-end flush could not be expressed; they were split
+   * so the buffer holds exactly what the n-step update needs and nothing else.
    */
   buffer: { state: number; reward: number }[];
-  /** Recent transitions, for display only. Never read by the update rules. */
-  history: { state: number; reward: number; tdError: number }[];
-  lastTdError: number;
 }
 
 export function createChainState(): ChainState {
@@ -75,8 +73,6 @@ export function createChainState(): ChainState {
     position: 0,
     step: 0,
     buffer: [],
-    history: [],
-    lastTdError: 0,
   };
 }
 
@@ -103,8 +99,6 @@ export function chainStep(state: ChainState, config: TraceConfig): ChainState {
       position: 0,
       eligibility: new Array<number>(CHAIN_STATES).fill(0),
       buffer: [],
-      history: [],
-      lastTdError: 0,
     };
   }
 
@@ -145,8 +139,6 @@ export function chainStep(state: ChainState, config: TraceConfig): ChainState {
       position: next,
       step: state.step + 1,
       buffer,
-      history: [...state.history, { state: current, reward, tdError: lastTdError }].slice(-10),
-      lastTdError,
     };
   }
 
@@ -182,17 +174,10 @@ export function chainStep(state: ChainState, config: TraceConfig): ChainState {
     position: next,
     step: state.step + 1,
     buffer: [],
-    history: [...state.history, { state: current, reward, tdError }].slice(-10),
-    lastTdError: tdError,
   };
 }
 
 export type SarsaLambdaConfig = RunConfig & { lambda: number };
-
-/** Zeroed traces, shaped like the Q table. */
-function initTraces(): QTable {
-  return initQ();
-}
 
 /**
  * SARSA(lambda) with accumulating traces on Cliff Walking.
@@ -208,7 +193,7 @@ export function runSarsaLambda(cfg: SarsaLambdaConfig): RunResult {
   const steps: number[] = [];
 
   for (let ep = 0; ep < cfg.episodes; ep++) {
-    const E = initTraces();
+    const E = initQ();
     let [r, c] = START;
     let a = epsilonGreedy(Q[r][c], cfg.epsilon, rng);
     let total = 0;
