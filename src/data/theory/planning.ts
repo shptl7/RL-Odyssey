@@ -53,6 +53,7 @@ Dyna-Q+ addresses this by making staleness itself attractive. Track how long it 
     },
     lab: {
       moduleId: 'planning',
+      figure: 2,
       note: 'The lab changes the walls mid-run so you can watch one agent notice and the other keep planning against a memory.',
     },
     cites: [

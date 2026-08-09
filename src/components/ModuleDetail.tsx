@@ -1,4 +1,4 @@
-import { Suspense, useState, useEffect } from 'react';
+import { Suspense, useCallback, useState, useEffect } from 'react';
 import { modules } from '../data/curriculum';
 import { theoryFor } from '../data/theory';
 import { CHAPTER_TILES, chapterNumber, tileCoords } from '../data/grid';
@@ -10,6 +10,7 @@ import TheoryNarrative from './TheoryNarrative';
 import { useProgress } from '../hooks/progressContext';
 import { useDialog } from '../hooks/useDialog';
 import { extraVisualizations, visualizationMap } from './labRegistry';
+import { scrollToId } from '../utils/scroll';
 
 /**
  * One chapter, as a document.
@@ -34,7 +35,20 @@ function LabFallback() {
 
 interface Props {
   moduleId: string;
+  /** A plate to open at, from `#/module/<id>/fig/<n>`. Null opens the chapter at its beginning. */
+  figure?: number | null;
   onClose: () => void;
+}
+
+/**
+ * The id a plate carries in the DOM, so a figure route has something to scroll to.
+ *
+ * Chapter-numbered for the same reason the visible caption is: two chapters both have a `fig. 2`,
+ * and an id that did not say which would be a collision waiting for the day two chapters render at
+ * once.
+ */
+function figureDomId(chapter: number, index: number): string {
+  return `fig-${chapter}-${index}`;
 }
 
 const TILE_BY_ID = new Map(CHAPTER_TILES.map(chapter => [chapter.id, chapter.tile]));
@@ -56,13 +70,17 @@ const PLATE_LABELS: Record<string, string> = {
   pg: 'the return surface a policy gradient climbs',
 };
 
-export default function ModuleDetail({ moduleId, onClose }: Props) {
+export default function ModuleDetail({ moduleId, figure: routeFigure, onClose }: Props) {
   const mod = modules.find(m => m.id === moduleId);
-  const [activeTab, setActiveTab] = useState<'learn' | 'practice'>('learn');
+  const [activeTab, setActiveTab] = useState<'learn' | 'practice'>(
+    // A figure link asks for a plate, and the plates are on the other tab.
+    routeFigure ? 'practice' : 'learn'
+  );
   const { isModuleComplete, toggleModuleComplete, setLastVisited } = useProgress();
   const dialogRef = useDialog<HTMLDivElement>(onClose);
   // Chapters ship one at a time; a module with no narrative registered renders as it always did.
   const theorySections = theoryFor(moduleId);
+  const chapter = chapterNumber(moduleId);
 
   // Mark as visited - must be in useEffect to avoid render loop
   useEffect(() => {
@@ -70,6 +88,48 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
       setLastVisited(moduleId);
     }
   }, [moduleId, setLastVisited]);
+
+  /**
+   * Scroll a plate into view. Two frames, not one: the labs tab has to render before the figure
+   * exists to scroll to. The labs themselves are lazy, so this may scroll to the `Suspense`
+   * fallback while the chunk is in flight — which is the right place, because the plate then loads
+   * in underneath the reader rather than the reader arriving somewhere else and having to find it.
+   */
+  const scrollToFigure = useCallback(
+    (index: number) => {
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => scrollToId(figureDomId(chapter, index)))
+      );
+    },
+    [chapter]
+  );
+
+  /** Following a pointer to a plate in this chapter, where the hash may not change at all. */
+  const showFigure = useCallback(
+    (index: number) => {
+      setActiveTab('practice');
+      scrollToFigure(index);
+    },
+    [scrollToFigure]
+  );
+
+  /**
+   * Arriving at a figure route: from another chapter's pointer, or from the address bar.
+   *
+   * The tab is adjusted during render rather than in an effect, which is React's own answer for
+   * "a prop changed and some state has to follow it" — an effect would render the theory tab first
+   * and then replace it, a visible flash on a link whose whole job is to land somewhere. The scroll
+   * stays in an effect because it needs the DOM the render produces.
+   */
+  const [figureShown, setFigureShown] = useState(routeFigure ?? null);
+  if (routeFigure !== figureShown) {
+    setFigureShown(routeFigure ?? null);
+    if (routeFigure) setActiveTab('practice');
+  }
+
+  useEffect(() => {
+    if (routeFigure) scrollToFigure(routeFigure);
+  }, [routeFigure, scrollToFigure]);
 
   if (!mod) return null;
 
@@ -79,7 +139,9 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
   const labCount = (hasInteractive ? 1 : 0) + extraViz.length;
   const isComplete = isModuleComplete(moduleId);
 
-  const number = chapterNumber(mod.id);
+  // Same value as `chapter` above, which had to be computed before the early return so the hooks
+  // could use it. Kept under its old name because the layout below reads `{number}` in a dozen places.
+  const number = chapter;
   const tile = TILE_BY_ID.get(mod.id);
   const position = tile ? tileCoords(tile) : null;
 
@@ -240,7 +302,19 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
               <blockquote className="t-h3">{mod.keyInsight}</blockquote>
             </figure>
 
-            {theorySections && <TheoryNarrative sections={theorySections} chapter={number} />}
+            {theorySections && (
+              <TheoryNarrative
+                sections={theorySections}
+                chapter={number}
+                /* Only for a plate in this chapter. A pointer to another chapter's lab is a real
+                   navigation, and the anchor's own href already does it. */
+                onOpenFigure={(targetId, index) => {
+                  if (targetId !== moduleId) return false;
+                  showFigure(index);
+                  return true;
+                }}
+              />
+            )}
 
             <section className="measure mb-16">
               <h3 className="t-caption border-b border-rule pb-3 mb-5">Core concepts</h3>
@@ -326,7 +400,7 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
              * separately-built labs read as one document — none of them was touched to achieve it.
              */}
             {hasInteractive && VisualizationComponent && (
-              <figure className="lab-figure fig-frame mb-16">
+              <figure id={figureDomId(number, 1)} className="lab-figure fig-frame mb-16 scroll-mt-6">
                 <CornerTicks />
                 <p className="t-caption mb-3">{figureNumber(1)} — primary simulation</p>
                 <h3 className="t-h3 mb-6">Interactive Lab: {mod.title}</h3>
@@ -340,7 +414,7 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
             )}
 
             {extraViz.map((viz, i) => (
-              <figure key={i} className="lab-figure mb-16">
+              <figure key={i} id={figureDomId(number, i + 2)} className="lab-figure mb-16 scroll-mt-6">
                 <p className="t-caption mb-3">{figureNumber(i + 2)}</p>
                 <h3 className="t-h3 mb-6">{viz.title}</h3>
                 <Suspense fallback={<LabFallback />}>

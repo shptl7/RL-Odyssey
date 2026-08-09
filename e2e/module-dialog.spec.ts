@@ -299,3 +299,50 @@ test('every chapter starts at its own beginning, however you arrived', async ({ 
   );
   expect(scrolled, 'opened part-way down the chapter').toBeLessThan(40);
 });
+
+/**
+ * The margin pointers, which used to be dead.
+ *
+ * Every one of them read `#/module/<the chapter you are already in>`, so following one changed the
+ * hash to what it already was, fired no `hashchange`, and did nothing. Two of the fourteen crossed
+ * chapters and worked, which is why it looked fine. These check the two halves separately: that the
+ * link lands the reader on the plate, and that the route it produces is deep-linkable.
+ */
+test('a margin pointer opens the plate its sentence is about', async ({ page }) => {
+  await page.goto('/#/module/traces', { waitUntil: 'networkidle' });
+
+  // §12.4 points at the control lab, which is the second plate in the chapter, not the first.
+  const pointer = page.getByRole('link', { name: /control lab runs three trace lengths/i });
+  await expect(pointer).toHaveAttribute('href', '#/module/traces/fig/2');
+  await pointer.click();
+
+  await expect(page.getByRole('tab', { name: /interactive labs/i })).toHaveAttribute(
+    'aria-selected',
+    'true'
+  );
+
+  const plate = page.locator('#fig-9-2');
+  await expect(plate).toBeVisible();
+  await expect(plate.getByRole('heading', { name: /SARSA/i })).toBeInViewport();
+});
+
+test('a pointer still works when the hash already names its plate', async ({ page }) => {
+  // The case a hash route cannot cover on its own: arrive at the figure, go back to the theory,
+  // then follow the same pointer again. The hash never changes, so nothing would fire.
+  await page.goto('/#/module/planning/fig/2', { waitUntil: 'networkidle' });
+  await page.getByRole('tab', { name: /theory/i }).click();
+  await expect(page.locator('#fig-6-2')).toBeHidden();
+
+  await page.getByRole('link', { name: /changes the walls mid-run/i }).click();
+  await expect(page.locator('#fig-6-2')).toBeVisible();
+});
+
+test('a figure route is deep-linkable and opens on the labs tab', async ({ page }) => {
+  await page.goto('/#/module/planning/fig/2', { waitUntil: 'networkidle' });
+
+  await expect(page.getByRole('tab', { name: /interactive labs/i })).toHaveAttribute(
+    'aria-selected',
+    'true'
+  );
+  await expect(page.locator('#fig-6-2')).toBeInViewport();
+});

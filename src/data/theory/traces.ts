@@ -50,6 +50,7 @@ On Cliff Walking, where the optimal route earns a return of -13, this shows up a
     },
     lab: {
       moduleId: 'traces',
+      figure: 2,
       note: 'The control lab runs three trace lengths on Cliff Walking against the one-step baseline from the previous chapter.',
     },
     cites: [{ name: 'OPTIMAL_RETURN', value: '-13' }],

@@ -1,11 +1,17 @@
 import MathBlock from './MathBlock';
 import { EndMark } from './PrintFurniture';
+import { figureHref } from '../hooks/useModuleRoute';
 import type { TheorySection } from '../data/theory/types';
 
 interface TheoryNarrativeProps {
   sections: readonly TheorySection[];
   /** The chapter number, so a section can be cited as §5.2 the way the book cites one. */
   chapter: number;
+  /**
+   * Show a plate in this chapter. Returns whether it handled the request — false means the target
+   * is another chapter, and the link should navigate the way any link does.
+   */
+  onOpenFigure: (moduleId: string, figure: number) => boolean;
 }
 
 /**
@@ -20,13 +26,21 @@ interface TheoryNarrativeProps {
  * heading to "theory" for a screen reader and for the e2e test that looks for it. A mono caption
  * gets the same quiet treatment without touching the name.
  */
-export default function TheoryNarrative({ sections, chapter }: TheoryNarrativeProps) {
+export default function TheoryNarrative({
+  sections,
+  chapter,
+  onOpenFigure,
+}: TheoryNarrativeProps) {
   return (
     <div className="t-prose measure mb-16">
       <h3 className="t-caption border-b border-rule pb-3 mb-8">Theory</h3>
 
       <div className="space-y-11">
-        {sections.map((section, i) => (
+        {sections.map((section, i) => {
+          const lab = section.lab;
+          const href = lab ? figureHref(lab.moduleId, lab.figure ?? 1) : undefined;
+
+          return (
           <section key={i}>
             {/**
              * The margin note, first in the section so the float lands beside the heading rather
@@ -43,12 +57,42 @@ export default function TheoryNarrative({ sections, chapter }: TheoryNarrativePr
 
               {section.note && <span className="margin-note-body block mb-3">{section.note}</span>}
 
-              {section.lab && (
+              {/**
+               * The pointer names a plate, not a chapter.
+               *
+               * It used to be `#/module/<its own id>` — the chapter the reader was already in — so
+               * twelve of the fourteen pointers changed nothing at all when followed. They looked
+               * right because the two that cross chapters worked. A figure route sends the reader to
+               * the labs tab and to the plate the sentence is about, which is what the sentence was
+               * always promising.
+               */}
+              {lab && (
                 <a
-                  href={`#/module/${section.lab.moduleId}`}
+                  href={href}
+                  /* The href is the whole behaviour for a pointer to another chapter, and it is
+                     what makes every pointer copyable and middle-clickable. The handler exists for
+                     the one case a hash cannot cover: a reader already at this figure's route who
+                     has since switched back to the theory tab. Setting an unchanged hash fires no
+                     `hashchange`, so without this the link would be dead again — in exactly the
+                     situation someone re-reads a section and follows its pointer a second time. */
+                  onClick={event => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+                    if (!onOpenFigure(lab.moduleId, lab.figure ?? 1)) return;
+                    event.preventDefault();
+                    /* Replace rather than push: the jump is within a chapter already in the
+                       history, and an extra entry would make the Close button unwind to the same
+                       chapter instead of leaving it. Guarded because the History API is unavailable
+                       under `file://`, which is a way this build is meant to be openable. */
+                    try {
+                      window.history.replaceState(null, '', href);
+                    } catch {
+                      /* The address bar keeps the chapter without the plate. The reader is looking
+                         at the right plate either way. */
+                    }
+                  }}
                   className="margin-note-body block underline underline-offset-4 decoration-rule hover:decoration-current transition-colors"
                 >
-                  {section.lab.note}
+                  {lab.note}
                 </a>
               )}
             </aside>
@@ -79,7 +123,8 @@ export default function TheoryNarrative({ sections, chapter }: TheoryNarrativePr
             )}
 
           </section>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

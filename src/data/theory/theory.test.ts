@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { modules } from '../curriculum';
+import { labCount } from '../../components/labRegistry';
 import { theory, theoryFor } from './index';
 import type { TheorySection } from './types';
 
@@ -182,6 +183,24 @@ describe('chapter source files', () => {
       const where = `${id}[${index}] lab`;
       expect(moduleIds, `${where} moduleId`).toContain(section.lab.moduleId);
       expect(section.lab.note.trim(), `${where} note`).not.toBe('');
+    }
+  });
+
+  it('point at a plate that chapter actually has', () => {
+    /**
+     * The figure number is what the link scrolls to, and a number past the end of a chapter's labs
+     * would scroll to nothing — a dead pointer again, in the quietest possible way. Checked against
+     * the registry the labs tab renders from, so adding a lab cannot make this pass by accident and
+     * removing one cannot make it fail silently.
+     */
+    for (const { id, index, section } of allSections) {
+      if (!section.lab) continue;
+      const figure = section.lab.figure ?? 1;
+      const available = labCount(section.lab.moduleId);
+      expect(figure, `${id}[${index}] lab figure`).toBeGreaterThanOrEqual(1);
+      expect(figure, `${id}[${index}] lab figure, chapter has ${available}`).toBeLessThanOrEqual(
+        available
+      );
     }
   });
 });

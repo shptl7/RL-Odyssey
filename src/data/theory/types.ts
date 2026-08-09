@@ -22,8 +22,15 @@ export interface TheorySection {
   body: string;
   /** The formula this section motivates, rendered in display mode below the body. */
   formula?: { name: string; latex: string };
-  /** A module whose lab demonstrates this section. `note` must not name a control. */
-  lab?: { moduleId: string; note: string };
+  /**
+   * A lab that demonstrates this section. `note` must not name a control.
+   *
+   * `figure` is the plate's number within that chapter — 1 is the primary simulation, 2 onwards are
+   * the extra labs in the order the labs tab lists them. It defaults to 1, which is right for a
+   * chapter with one lab and wrong for the two chapters where a section points at a later plate, so
+   * `theory.test.ts` checks every number against the registry rather than trusting the default.
+   */
+  lab?: { moduleId: string; note: string; figure?: number };
   /**
    * A margin note: a term the body has just defined, pulled out into the gutter as a gloss.
    *

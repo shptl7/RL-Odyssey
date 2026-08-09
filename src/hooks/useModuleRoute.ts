@@ -7,16 +7,43 @@ interface Route {
   id: string | null;
   /** A chapter that does not, so the page can say so instead of rendering nothing. */
   unknownId: string | null;
+  /**
+   * A figure within that chapter, 1-based, from `#/module/<id>/fig/<n>`.
+   *
+   * Null for a plain chapter link, which is the difference that matters: null means "open the
+   * chapter and leave it where it opens", a number means "open it at that plate". Only a figure
+   * link carries one, so following a chapter link never drags a reader past the theory.
+   */
+  figure: number | null;
+}
+
+const NONE: Route = { id: null, unknownId: null, figure: null };
+
+/**
+ * The href a chapter or figure link points at, so the route format has a single author.
+ *
+ * A plain function rather than something the hook hands out: the margin notes that link to a plate
+ * are rendered deep inside the narrative, and threading a callback down to them would make every
+ * component in between know about routing in order to pass it along.
+ */
+export function figureHref(id: string, figure?: number): string {
+  return `${PREFIX}${encodeURIComponent(id)}${figure ? `/fig/${figure}` : ''}`;
 }
 
 function parseHash(validIds: readonly string[]): Route {
   const hash = window.location.hash;
-  if (!hash.startsWith(PREFIX)) return { id: null, unknownId: null };
+  if (!hash.startsWith(PREFIX)) return NONE;
 
-  const id = decodeURIComponent(hash.slice(PREFIX.length));
-  if (validIds.includes(id)) return { id, unknownId: null };
+  // `<id>` or `<id>/fig/<n>`. The id is decoded on its own so a chapter whose id ever contained
+  // an encoded slash could not smuggle a segment separator through decoding.
+  const [rawId, ...rest] = hash.slice(PREFIX.length).split('/');
+  const id = decodeURIComponent(rawId);
+
+  const figure = rest[0] === 'fig' && /^\d+$/.test(rest[1] ?? '') ? Number(rest[1]) : null;
+
+  if (validIds.includes(id)) return { id, unknownId: null, figure };
   // Truncated because it comes out of the address bar and ends up on the page.
-  return { id: null, unknownId: id.slice(0, 40) };
+  return { id: null, unknownId: id.slice(0, 40), figure: null };
 }
 
 /**
@@ -62,5 +89,11 @@ export function useModuleRoute(validIds: readonly string[]) {
     }
   }, []);
 
-  return { moduleId: route.id, unknownId: route.unknownId, openModule, closeModule };
+  return {
+    moduleId: route.id,
+    unknownId: route.unknownId,
+    figure: route.figure,
+    openModule,
+    closeModule,
+  };
 }

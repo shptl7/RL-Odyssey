@@ -62,7 +62,7 @@ const EQUATIONS = [
 
 export default function App() {
   const [showCheatSheet, setShowCheatSheet] = useState(false);
-  const { moduleId, unknownId, openModule, closeModule } = useModuleRoute(MODULE_IDS);
+  const { moduleId, unknownId, figure, openModule, closeModule } = useModuleRoute(MODULE_IDS);
 
   return (
     <div className="min-h-screen bg-paper text-ink relative">
@@ -242,7 +242,17 @@ export default function App() {
       <Suspense fallback={null}>
         {/* Keyed by chapter, so each one mounts fresh. Without it React reuses the instance and
             a chapter opened from the previous one inherits its tab and its scroll position. */}
-        {moduleId && <ModuleDetail key={moduleId} moduleId={moduleId} onClose={closeModule} />}
+        {/* Keyed on the chapter alone, not on the figure: a figure link within a chapter must not
+            remount it, or following one would tear down and rebuild every lab on the tab it is
+            trying to scroll to. The figure arrives as a prop and is handled by an effect. */}
+        {moduleId && (
+          <ModuleDetail
+            key={moduleId}
+            moduleId={moduleId}
+            figure={figure}
+            onClose={closeModule}
+          />
+        )}
 
         {showCheatSheet && <CheatSheetModal onClose={() => setShowCheatSheet(false)} />}
       </Suspense>
