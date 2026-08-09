@@ -24,6 +24,7 @@ const ModelIsWrong = lazy(() => import('./ModelIsWrong'));
 const PrioritisedSweeping = lazy(() => import('./PrioritisedSweeping'));
 const ExpectedVsSample = lazy(() => import('./ExpectedVsSample'));
 const TrajectorySampling = lazy(() => import('./TrajectorySampling'));
+const MonteCarloTreeSearch = lazy(() => import('./MonteCarloTreeSearch'));
 const FunctionApprox = lazy(() => import('./FunctionApprox'));
 const BairdCounterexample = lazy(() => import('./BairdCounterexample'));
 const PolicyGradient = lazy(() => import('./PolicyGradient'));
@@ -74,6 +75,7 @@ export const extraVisualizations: Record<string, { title: string; component: Com
     { title: 'Prioritised Sweeping vs Uniform Planning', component: PrioritisedSweeping },
     { title: 'Expected vs Sample Updates', component: ExpectedVsSample },
     { title: 'Trajectory Sampling vs Exhaustive Sweeps', component: TrajectorySampling },
+    { title: 'Monte Carlo Tree Search at Decision Time', component: MonteCarloTreeSearch },
   ],
   fa: [
     { title: 'Deep Q-Network (DQN) Forward Pass & Replay', component: DQNVisualizer },
