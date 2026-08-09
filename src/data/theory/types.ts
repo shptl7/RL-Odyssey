@@ -24,6 +24,14 @@ export interface TheorySection {
   formula?: { name: string; latex: string };
   /** A module whose lab demonstrates this section. `note` must not name a control. */
   lab?: { moduleId: string; note: string };
+  /**
+   * A margin note: a term the body has just defined, pulled out into the gutter as a gloss.
+   *
+   * It must restate something the prose already says, never add a claim — the margin is where a
+   * reader looks to be reminded, not to be taught something the argument skipped. Kept under about
+   * 90 characters, because the gutter is 176px wide.
+   */
+  note?: string;
   /** Figures in `body` that the code owns. */
   cites?: readonly TheoryCitation[];
 }

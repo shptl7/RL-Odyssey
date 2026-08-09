@@ -1,4 +1,28 @@
 import { expect, test } from '@playwright/test';
+import { resolveToken } from './helpers';
+
+/**
+ * WCAG contrast from two colour strings, so the colophon can be checked against real paint.
+ *
+ * Both spellings, on purpose: `resolveToken` hands back whatever the custom property holds, which is
+ * `#rrggbb` for the ramp, while anything read off `getComputedStyle` arrives as `rgb()`.
+ */
+function contrast(a: string, b: string): number {
+  const parse = (c: string) => {
+    const hex = c.trim().match(/^#([0-9a-fA-F]{6})/);
+    if (hex) return [0, 2, 4].map(i => parseInt(hex[1].slice(i, i + 2), 16));
+    return (c.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+  };
+  const lum = (rgb: number[]) =>
+    0.2126 * chan(rgb[0]) + 0.7152 * chan(rgb[1]) + 0.0722 * chan(rgb[2]);
+  const [hi, lo] = [lum(parse(a)), lum(parse(b))].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+function chan(value: number): number {
+  const v = value / 255;
+  return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+}
 
 /**
  * The screen and the print furniture.
@@ -296,4 +320,56 @@ test('frames the figures without printing on them', async ({ page }) => {
   });
 
   expect(collisions, 'a corner tick is printing on figure text').toBe(0);
+});
+
+test('the colophon states numbers it computed, not numbers someone typed', async ({ page }) => {
+  /**
+   * The five ratios printed here come from `heatContrasts()`, which measures the ramp against the
+   * text colour each plate is paired with. That is the whole point of putting them on the page: a
+   * heat value edited without checking it changes what the site says about itself, in the same
+   * commit that reddens palette.test.ts. A colophon nobody can trust is worse than none.
+   */
+  await page.goto('/');
+
+  const printed = await page
+    .locator('.colophon-row', { hasText: 'ramp' })
+    .locator('dd')
+    .textContent();
+
+  const ratios = (printed ?? '').match(/\d+\.\d{2}/g) ?? [];
+  expect(ratios, 'five steps, five measurements').toHaveLength(5);
+
+  // Recomputed here from the tokens the page is actually painted with, rather than transcribed.
+  for (const [i, ratio] of ratios.entries()) {
+    const plate = await resolveToken(page, `--heat-${i}`);
+    const text = await resolveToken(page, `--heat-${i}-text`);
+    const measured = contrast(plate, text);
+    expect(Number(ratio), `step ${i}`).toBeCloseTo(measured, 1);
+    // And every one of them clears AA for body text, which is the reason to print them.
+    expect(measured, `step ${i} contrast`).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+test('closes the argument with one end-mark, and the chapter with a folio', async ({ page }) => {
+  await page.goto('/#/module/td');
+
+  // One per chapter: it marks the end of the argument, not the end of every paragraph.
+  await expect(page.locator('.end-mark')).toHaveCount(1);
+
+  // The end-mark is decoration and must not be read out; the folio is not and must be.
+  await expect(page.locator('.end-mark')).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.getByText('— 5 of 10 —')).toBeVisible();
+});
+
+test('lists every figure the chapter actually renders', async ({ page }) => {
+  await page.goto('/#/module/td');
+  await page.getByRole('tab', { name: /interactive labs/i }).click();
+
+  const listed = await page.locator('.fig-list-row .t-caption').first().textContent();
+  expect(listed).toMatch(/^fig\. 5\.\d$/);
+
+  // The list and the frames are built from the same source, so their counts cannot disagree —
+  // every lab figure, plus the map that closes the chapter.
+  const frames = await page.locator('figure.lab-figure').count();
+  await expect(page.locator('.fig-list-row')).toHaveCount(frames + 1);
 });

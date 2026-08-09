@@ -3,6 +3,7 @@ import type { TheorySection } from './types';
 export const pgTheory: readonly TheorySection[] = [
   {
     heading: 'Optimising the policy directly',
+    note: 'policy gradient — adjusting the policy’s own parameters instead of reading a value table',
     body: `Every method up to now has learned values and derived behaviour from them, by taking the action with the highest estimate. That indirection has three costs, and they are not small.
 
 The resulting policy is deterministic. Sometimes the best policy is not: in a game where you must be unpredictable, or a partially observed problem where two situations look identical but need different actions, the optimal behaviour is genuinely stochastic and a greedy rule cannot express it. Second, the policy changes discontinuously. A tiny revision to two close estimates can flip which action is best, so a small learning step produces a large behavioural jump — which is a poor foundation for stable improvement. Third, the maximisation itself is awkward. Over a handful of discrete actions it is a scan; over a continuous action space it is an optimisation problem you have to solve at every single step.

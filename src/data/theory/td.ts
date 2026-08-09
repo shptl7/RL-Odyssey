@@ -3,6 +3,7 @@ import type { TheorySection } from './types';
 export const tdTheory: readonly TheorySection[] = [
   {
     heading: 'Bootstrapping without a model',
+    note: 'bootstrapping — updating an estimate from another estimate, rather than from a finished return',
     body: `The last two chapters each gave up something. Dynamic programming bootstrapped — it built estimates from other estimates, propagating information backward efficiently — but it needed the transition probabilities. Monte Carlo needed no model, but it could only learn from complete returns, so it waited for episodes to end and inherited their full variance.
 
 Temporal-difference learning takes both. Sample a single transition from the environment, as Monte Carlo does. Then, instead of waiting to see how the episode turns out, substitute your current estimate of the state you landed in for the entire remaining return.

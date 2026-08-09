@@ -3,6 +3,7 @@ import type { TheorySection } from './types';
 export const planningTheory: readonly TheorySection[] = [
   {
     heading: 'A model is a thing you can query',
+    note: 'model — anything that answers "if I took this action here, what would happen"',
     body: `Dynamic programming was handed a model and used it. The two chapters after it threw models away and learned from experience alone. There is an obvious third option that neither took: learn a model from experience, then use it.
 
 A model, for this purpose, is anything that answers the question "if I took this action here, what would happen". The useful distinction is what it returns. A distribution model gives you every possible outcome with its probability, which is what dynamic programming's sweeps required. A sample model gives you one outcome drawn from that distribution, which is far cheaper to learn and, as it turns out, enough.

@@ -3,6 +3,7 @@ import type { TheorySection } from './types';
 export const dpTheory: readonly TheorySection[] = [
   {
     heading: 'When you already know the rules',
+    note: 'dynamic programming — planning with the transition probabilities already in hand',
     body: `The previous chapter ended with a system of equations relating the values of states to each other, and no way to solve it. Dynamic programming solves it, under one assumption: you have the transition probabilities and rewards in hand. You know, for every state and action, where you might land and what you would earn.
 
 That assumption almost never holds, which makes it fair to ask why the chapter matters. It matters because the algorithms here are the shape every later method takes. Temporal-difference learning, Dyna, and deep RL are all recognisable as this chapter's updates with the parts you cannot compute replaced by parts you can sample. Read this as the specification that the rest of the subject approximates.

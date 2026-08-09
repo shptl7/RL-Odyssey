@@ -913,6 +913,222 @@ body::after {
   }
 
   /**
+   * The colophon: a two-column term-and-value list, set on the same 4px unit as everything else.
+   *
+   * The terms are a fixed 88px column rather than `auto`, so the values align down a single edge —
+   * a definition list whose second column starts in eight different places is a table pretending it
+   * is not one. Below 560px the two columns stack, because 88px plus a reading measure does not fit.
+   */
+  /**
+   * The chapter's frontispiece.
+   *
+   * Capped in height rather than width so ten plates of ten different shapes — 4x12 for the cliff,
+   * 8x90 for Baird's — all occupy the same band of the page. `preserveAspectRatio` on the SVG keeps
+   * each one's proportions, which are its problem's proportions and not a layout decision.
+   */
+  .chapter-plate-figure {
+    margin-top: 32px;
+  }
+
+  .chapter-plate {
+    display: block;
+    /* Fill the measure, then cap the height. Sizing by height alone left the squarer fields — 48
+       sweeps by 25 states — occupying a third of the column while the wide ones filled it, so the
+       plates read as inconsistently important rather than as a set. Capping the other way lets each
+       one take the width it can and letterbox in the direction it has to. */
+    width: 100%;
+    height: auto;
+    max-height: 220px;
+  }
+
+  /**
+   * The contact sheet: uniform frames on a uniform pitch, the way a proof sheet is printed.
+   *
+   * `auto-fill` rather than a fixed column count, so the sheet reflows from six across to two
+   * without a breakpoint — a proof sheet has as many frames per row as the paper allows, which is
+   * exactly what `auto-fill` means.
+   */
+  .contact-sheet {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+    gap: 16px;
+  }
+
+  .contact-plate {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: var(--paper);
+    /* A frame, so the sheet reads as frames. Without it the plates dissolve into the page and the
+       routes look like marks made directly on the paper. */
+    box-shadow: inset 0 0 0 1px var(--rule);
+    border-radius: 2px;
+  }
+
+  /**
+   * The route, in the same ink and the same two passes as Figure 1.
+   *
+   * Every one of these declarations is load-bearing and none is inherited: `.gw-trail polyline`
+   * supplies them on the map, and this SVG is not inside it. Without `fill: none` a polyline is a
+   * filled polygon, and the first cut of this drew five black blobs — the default fill is black and
+   * the default stroke is none, so leaving both out gets exactly the opposite of a line.
+   *
+   * `stroke-width` is 9 against the map's 6 because these plates are drawn at the same viewBox and
+   * displayed a third the size; 6 would come out as two screen pixels.
+   */
+  .contact-trail {
+    mix-blend-mode: multiply;
+  }
+
+  .contact-trail polyline {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 9;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .contact-caption {
+    margin-top: 4px;
+  }
+
+  /**
+   * Margin notes.
+   *
+   * The chapter column is 960px and the reading measure is capped at 720, so roughly 190px sits
+   * empty to the right of every paragraph. This is what a book puts there: the section number, and
+   * pointers that would interrupt the argument if they were set in it.
+   *
+   * Floated with a negative margin larger than its own width — 192 against 176 — which is what puts
+   * the box entirely outside the measure instead of carving a notch out of it. A float narrower than
+   * its negative margin reserves no space in the flow, so the prose keeps its full width and its
+   * rag; anything else and every annotated paragraph would be a different width from its neighbours.
+   *
+   * `clear: right` so two notes near each other stack down the margin rather than overlapping.
+   */
+  .margin-note {
+    float: right;
+    clear: right;
+    width: 176px;
+    margin-right: -192px;
+    margin-bottom: 16px;
+    /* The structure ink: a margin note is apparatus, not argument. */
+    color: var(--second-ink);
+  }
+
+  .margin-note-number {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 16px;
+    margin-bottom: 4px;
+  }
+
+  .margin-note-body {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  /**
+   * Below 960px the column cannot hold a 720px measure and a 176px margin at once, so the note stops
+   * being a margin note and becomes what it is on paper when the page is too narrow: a small
+   * indented block in the flow, set off by a rule on the side it used to sit on.
+   */
+  @media (max-width: 959px) {
+    .margin-note {
+      float: none;
+      width: auto;
+      margin-right: 0;
+      margin-top: 8px;
+      padding-left: 12px;
+      border-left: 1px solid var(--rule);
+    }
+
+    .margin-note-number {
+      display: inline;
+      margin-right: 8px;
+    }
+
+    .margin-note-body {
+      display: inline;
+    }
+  }
+
+  /**
+   * The list of figures: number, leader, title.
+   *
+   * The leader is a dotted bottom border on an element that grows to fill whatever is left, which is
+   * how a contents page has always worked and is why the dots always reach the title however long
+   * the number or the title happens to be. `align-items: baseline` puts the dots on the baseline
+   * rather than the box's bottom edge, which is the difference between a leader and an underline.
+   */
+  .fig-list {
+    display: grid;
+    gap: 8px;
+  }
+
+  .fig-list-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .fig-list-leader {
+    flex: 1;
+    min-width: 16px;
+    /* `--rule` is the hairline ink and disappears entirely as 1px dots — a leader has to be followed
+       across the page, which is more work than sitting still. The structure ink at 40% is quiet and
+       still legible. */
+    border-bottom: 1px dotted color-mix(in srgb, var(--second-ink) 40%, transparent);
+    /* Sits on the baseline of the type either side of it, not below the line box. */
+    transform: translateY(-0.25em);
+  }
+
+  /* 44px above, 32px below — both on the 4px unit, and the lower one keeps the last row clear of
+     the footer's rule, which it was sitting directly on. */
+  .colophon {
+    padding-top: 44px;
+    padding-bottom: 32px;
+  }
+
+  .colophon-list {
+    display: grid;
+    gap: 8px;
+  }
+
+  .colophon-row {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 16px;
+    align-items: baseline;
+  }
+
+  @media (max-width: 559px) {
+    .colophon-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2px;
+    }
+  }
+
+  /**
+   * The end-mark, closing a passage the way a printed article closes one.
+   *
+   * In the data ink, and the only ornament in the design that is purely an ornament — the argument
+   * ending is not information the page holds anywhere else. Sized in `em` so it tracks whatever it
+   * follows, and given two ems of lead so it does not read as punctuation on the last word.
+   */
+  .end-mark {
+    display: inline-block;
+    width: 0.5em;
+    height: 0.5em;
+    margin-left: 0.5em;
+    background: var(--accent);
+    /* Nudged off the baseline onto the optical centre of the lowercase, where a printer sets it. */
+    transform: translateY(-0.05em);
+  }
+
+  /**
    * The recessed panel.
    *
    * An inset ring rather than a border: a border on a radiused box picks up subpixel artifacts at

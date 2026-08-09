@@ -114,6 +114,36 @@ export function textInkFor(colour: string): string {
 }
 
 /**
+ * WCAG relative luminance and contrast, so the page can state its own measured numbers instead of
+ * carrying numbers somebody typed once.
+ *
+ * The colophon prints the heat ramp's five ratios and `palette.test.ts` asserts them against the AA
+ * floor, both from this. A ramp value edited without checking it therefore changes what the page
+ * says about itself and reddens the suite in the same commit, which is the only arrangement where
+ * a published contrast figure can be trusted.
+ */
+function channel(value: number): number {
+  const v = value / 255;
+  return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+}
+
+export function luminance(hex: string): number {
+  const h = hex.replace('#', '').slice(0, 6);
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+}
+
+export function contrastRatio(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Each heat plate against the text colour it is paired with. */
+export function heatContrasts(): number[] {
+  return HEAT.map((plate, i) => contrastRatio(plate, HEAT_TEXT[i]));
+}
+
+/**
  * `#rrggbb` plus an alpha, as the 8-digit hex canvas accepts. The old code spelled these inline —
  * `'#34d39960'`, `'#fbbf2488'` — which is exactly how a palette grows a fifty-third colour nobody
  * chose.

@@ -21,6 +21,7 @@ Call this the forward view: computing it at time t means looking ahead at return
   },
   {
     heading: 'Traces: the same thing computed backwards',
+    note: 'eligibility trace — one number per state, decayed each step and bumped on a visit',
     body: `Here is a way to get the same average without looking ahead. For every state, keep one extra number: its eligibility trace, decayed by a fixed fraction each step and incremented by one on a visit, so a recently visited state carries a trace near one and a long-past one has decayed toward zero. Run ordinary one-step TD, but apply the single TD error already in hand to every state in proportion to its trace, instead of only to the state just left.
 
 This is the backward view: it needs nothing but what has already happened, so it updates after every transition exactly as TD(0) does. It is more than a plausible heuristic — hold its updates back and apply them together at the end of an episode, and for each state the sum of them equals what the forward lambda-return would have produced had you waited for the future. The agreement is between those sums, not between the individual updates, which differ step by step. That equivalence is the chapter's central result, the reason the trick is principled rather than convenient.

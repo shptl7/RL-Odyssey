@@ -4,6 +4,7 @@ import { theoryFor } from '../data/theory';
 import { CHAPTER_TILES, chapterNumber, tileCoords } from '../data/grid';
 import GridMiniMap from './GridMiniMap';
 import { CornerTicks } from './PrintFurniture';
+import ChapterPlate from './ChapterPlate';
 import MathBlock from './MathBlock';
 import TheoryNarrative from './TheoryNarrative';
 import { useProgress } from '../hooks/progressContext';
@@ -38,6 +39,23 @@ interface Props {
 
 const TILE_BY_ID = new Map(CHAPTER_TILES.map(chapter => [chapter.id, chapter.tile]));
 
+/**
+ * What each plate is a picture of. These are captions, not decoration: the field is real output
+ * from the chapter's own algorithm, and without a caption a reader has no way to know that.
+ */
+const PLATE_LABELS: Record<string, string> = {
+  bandits: 'the posterior over an arm’s value, collapsing as the pulls compound',
+  mdps: 'each state’s value arriving, one sweep per column, under the random policy',
+  dp: 'the same board under a max: settled in three sweeps, where the mean took twenty-four',
+  mc: 'the same values again, averaged from sampled episodes rather than swept',
+  td: 'best action value per square, after 600 episodes of Q-learning on the cliff',
+  planning: 'the maze’s optimal values, which is what having a model buys',
+  fa: 'approximation error per pass, collapsing but never to nothing',
+  triad: 'eight weights under off-policy semi-gradient TD, diverging',
+  traces: 'eligibility traces decaying behind a walk',
+  pg: 'the return surface a policy gradient climbs',
+};
+
 export default function ModuleDetail({ moduleId, onClose }: Props) {
   const mod = modules.find(m => m.id === moduleId);
   const [activeTab, setActiveTab] = useState<'learn' | 'practice'>('learn');
@@ -67,6 +85,17 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
 
   /** Figures inside a chapter are numbered from it, so `fig. 3.2` cannot be mistaken for `fig. 1`. */
   const figureNumber = (index: number) => `fig. ${number}.${index}`;
+
+  /**
+   * Every plate in this chapter, in the order it is laid out: the primary simulation if there is
+   * one, then the extra labs, then the map that closes the chapter. Derived from the same two
+   * sources the frames render from, so the list cannot describe a figure that is not there.
+   */
+  const figures = [
+    ...(hasInteractive ? [{ id: figureNumber(1), title: `Interactive Lab: ${mod.title}` }] : []),
+    ...extraViz.map((viz, i) => ({ id: figureNumber(i + 2), title: viz.title })),
+    { id: figureNumber(0), title: 'Where this chapter sits' },
+  ];
 
   // The chapters either side in teaching order — the ones the mini-map at the end makes live.
   const before = number > 1 ? modules.find(m => m.id === CHAPTER_TILES[number - 2].id) : undefined;
@@ -133,6 +162,22 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
               {mod.title}
             </h2>
             <p className="t-deck mt-3">{mod.subtitle}</p>
+
+            {/**
+             * The frontispiece, under the deck rather than beside it: the header's right-hand side
+             * already holds two controls, and a plate next to them would read as a third.
+             *
+             * Captioned, because a field with no caption is decoration — and this one is not
+             * decoration, it is the chapter's own algorithm run and printed.
+             */}
+            <figure className="chapter-plate-figure">
+              <ChapterPlate moduleId={mod.id} label={PLATE_LABELS[mod.id] ?? mod.title} />
+              {PLATE_LABELS[mod.id] && (
+                <figcaption className="t-caption mt-3">
+                  plate {String(number).padStart(2, '0')} — {PLATE_LABELS[mod.id]}
+                </figcaption>
+              )}
+            </figure>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
@@ -195,7 +240,7 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
               <blockquote className="t-h3">{mod.keyInsight}</blockquote>
             </figure>
 
-            {theorySections && <TheoryNarrative sections={theorySections} />}
+            {theorySections && <TheoryNarrative sections={theorySections} chapter={number} />}
 
             <section className="measure mb-16">
               <h3 className="t-caption border-b border-rule pb-3 mb-5">Core concepts</h3>
@@ -320,6 +365,32 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
          * adjacent to each other, by build-enforced invariant, so grid adjacency would be an empty
          * set every time.
          */}
+        {/**
+         * The list of figures, as a book carries one — every plate in this chapter, numbered, in the
+         * order it appears. It is built from the same `figures` array the frames are, so a lab added
+         * to a chapter appears here without anyone remembering to add it.
+         *
+         * On the labs tab only. On the theory tab the figures it lists are not rendered, and a
+         * contents page for things that are not there is worse than no contents page.
+         */}
+        {activeTab === 'practice' && figures.length > 0 && (
+          <nav className="measure mt-16" aria-labelledby="figures-title">
+            <h3 id="figures-title" className="t-caption border-b border-rule pb-3 mb-5">
+              figures in this chapter
+            </h3>
+
+            <ol className="fig-list">
+              {figures.map(figure => (
+                <li key={figure.id} className="fig-list-row">
+                  <span className="t-caption whitespace-nowrap">{figure.id}</span>
+                  <span className="fig-list-leader" aria-hidden="true" />
+                  <span className="t-caption text-ink">{figure.title}</span>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
+
         {tile && (
           <figure className="fig-frame mt-16">
             <CornerTicks />
@@ -355,6 +426,19 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
             ← back to the map
           </button>
         </div>
+
+        {/**
+         * The drop folio, closing the chapter the way the landing page closes the issue.
+         *
+         * No running head above, deliberately: this chapter already opens with the masthead and a
+         * breadcrumb naming its number and title, so a running head would be the third place on one
+         * screen saying the same thing. A folio is the half of the pair that adds something — it
+         * says where you are in the sequence, at the point where you have finished.
+         */}
+        <div className="h-[3px] bg-ink" />
+        <p className="t-caption text-center pt-4 pb-8">
+          — {number} of {CHAPTER_TILES.length} —
+        </p>
       </div>
     </div>
   );

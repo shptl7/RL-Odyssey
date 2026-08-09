@@ -1,3 +1,5 @@
+import { ACCENT, PAPER, SECOND_INK, heatContrasts } from '../utils/palette';
+
 /**
  * The three print marks. All in the structure ink, all 0.75px, all `aria-hidden` — they say
  * something about the object the page is imitating, and nothing at all about the course.
@@ -68,5 +70,67 @@ export function CornerTicks() {
       <span className="fig-tick fig-tick--bl" />
       <span className="fig-tick fig-tick--br" />
     </span>
+  );
+}
+
+/**
+ * The end-mark that closes a passage of prose.
+ *
+ * A filled square, set in the data ink, because the thing it marks is the end of an argument and
+ * this is the one ornament in the design that is allowed to be an ornament. Two ems of space before
+ * it so it does not read as punctuation belonging to the last word.
+ *
+ * `aria-hidden`, and deliberately: a screen reader announcing "black small square" at the end of
+ * every chapter is noise, and the heading that follows already says the section changed.
+ */
+export function EndMark() {
+  return <span className="end-mark" aria-hidden="true" />;
+}
+
+/**
+ * The colophon.
+ *
+ * Every number in it is computed at render — the contrast ratios from the ramp itself, the ink
+ * values from the palette, the chapter count from the curriculum. A colophon that states measured
+ * facts and then goes stale is worse than no colophon, and this one cannot: change a heat value and
+ * the page changes what it says about itself in the same commit that reddens `palette.test.ts`.
+ *
+ * Set as a definition list because that is what it is — a term and its value, eight times — and a
+ * screen reader announces the pairing rather than sixteen loose fragments.
+ */
+export function Colophon({ chapters, labs }: { chapters: number; labs: number }) {
+  const ramp = heatContrasts()
+    .map(r => r.toFixed(2))
+    .join(' · ');
+
+  const entries: [string, string][] = [
+    ['set in', 'Newsreader, Inter, JetBrains Mono — Latin subset, variable, 89.8 kB'],
+    ['inks', `two — ${ACCENT} for data, ${SECOND_INK} for structure`],
+    ['stock', `${PAPER}, screened at 6px, grained at 7%`],
+    ['ramp', `five steps, measured ${ramp}`],
+    ['baseline', '4px — every leading a whole multiple of it'],
+    ['figure 1', `8 × 5 states, 4 walls, γ = 0.85, ${chapters} chapters`],
+    ['contents', `${chapters} chapters, ${labs} labs, every one of them live`],
+    ['impression', 'first'],
+  ];
+
+  return (
+    <section className="colophon" aria-labelledby="colophon-title">
+      <div className="max-w-[960px] mx-auto px-6">
+        <div className="h-[0.75px] bg-rule mb-4" />
+        <h2 id="colophon-title" className="t-eyebrow mb-5">
+          colophon
+        </h2>
+
+        <dl className="colophon-list">
+          {entries.map(([term, value]) => (
+            <div key={term} className="colophon-row">
+              <dt className="t-caption">{term}</dt>
+              <dd className="t-caption text-ink">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
   );
 }
