@@ -50,6 +50,19 @@ export function value(weights: readonly number[], state: number, mode: FeatureMo
   return sum;
 }
 
+/**
+ * Chapter 11's second half: the methods that keep all three legs and converge anyway.
+ *
+ * `semi-gradient` is the rule the counterexample breaks. The other two are what the field does
+ * instead of giving an ingredient up, and both are on this problem for the same reason the
+ * counterexample is — it is the case that is supposed to be impossible, so it is the case worth
+ * checking a fix against.
+ */
+export type Method = 'semi-gradient' | 'tdc' | 'emphatic';
+
+/** The secondary step size TDC's helper vector uses. Larger than alpha, as the method wants. */
+export const BETA = 0.05;
+
 export interface TriadConfig {
   /** Leg one: aliased features are the approximation; tabular removes it. */
   featureMode: FeatureMode;
@@ -58,6 +71,8 @@ export interface TriadConfig {
   /** Leg three: false makes the behaviour policy the target policy. */
   offPolicy: boolean;
   alpha: number;
+  /** Which update rule to apply. The legs above stay exactly as they are for all of them. */
+  method: Method;
 }
 
 export const DEFAULT_TRIAD_CONFIG: TriadConfig = {
@@ -65,6 +80,7 @@ export const DEFAULT_TRIAD_CONFIG: TriadConfig = {
   gamma: GAMMA,
   offPolicy: true,
   alpha: ALPHA,
+  method: 'semi-gradient',
 };
 
 export interface BairdState {
@@ -73,6 +89,19 @@ export interface BairdState {
   step: number;
   /** Updates actually applied. Off-policy, a dashed action has ratio 0 and changes nothing. */
   updates: number;
+  /**
+   * TDC's second weight vector, which estimates the part of the error the semi-gradient rule
+   * leaves out. Unused by the other methods, and zero-initialised because it starts knowing
+   * nothing about that correction.
+   */
+  helper: number[];
+  /**
+   * Emphatic TD's followon trace: how much this state's update should count, given how much the
+   * target policy would have led here. Starts at one — the first state is followed by definition.
+   */
+  followon: number;
+  /** The previous step's importance ratio, which the followon trace needs and nothing else does. */
+  lastRho: number;
 }
 
 export interface BairdDraws {
@@ -83,7 +112,15 @@ export interface BairdDraws {
 }
 
 export function createBairdState(): BairdState {
-  return { weights: [...INITIAL_WEIGHTS], state: 0, step: 0, updates: 0 };
+  return {
+    weights: [...INITIAL_WEIGHTS],
+    state: 0,
+    step: 0,
+    updates: 0,
+    helper: new Array<number>(NUM_WEIGHTS).fill(0),
+    followon: 1,
+    lastRho: 1,
+  };
 }
 
 export function drawBaird(rng: Rng = Math.random): BairdDraws {
@@ -91,8 +128,12 @@ export function drawBaird(rng: Rng = Math.random): BairdDraws {
 }
 
 /**
- * One transition and one semi-gradient off-policy TD update. Pure: never mutates `state`, and every
- * random choice arrives in `draws`, so a React state updater may replay it safely.
+ * One transition and one update. Pure: never mutates `state`, and every random choice arrives in
+ * `draws`, so a React state updater may replay it safely.
+ *
+ * Which update depends on `config.method`. The transition, the features, the importance ratio and
+ * all three legs of the triad are identical across the three — the only thing that changes is what
+ * is done with the error, which is the point: the fixes are not a different problem.
  */
 export function bairdStep(state: BairdState, config: TriadConfig, draws: BairdDraws): BairdState {
   const solid = config.offPolicy ? draws.action < BEHAVIOUR_SOLID_PROB : true;
@@ -107,20 +148,73 @@ export function bairdStep(state: BairdState, config: TriadConfig, draws: BairdDr
     : Math.min(SOLID_TARGET - 1, Math.floor(draws.dashedTarget * (NUM_STATES - 1)));
 
   const weights = [...state.weights];
+  const helper = [...state.helper];
   let updates = state.updates;
 
+  const current = features(state.state, config.featureMode);
+  const successor = features(next, config.featureMode);
+  const delta =
+    0 + config.gamma * value(state.weights, next, config.featureMode) -
+    value(state.weights, state.state, config.featureMode);
+
+  /**
+   * The followon trace, advanced every step whether or not an update lands.
+   *
+   * It is a running answer to "how much would the target policy have come this way", and a step
+   * the target policy would never have taken sets it back to the interest alone. Advancing it only
+   * on the steps that update would be counting from the wrong history.
+   */
+  const followon = 1 + config.gamma * state.lastRho * state.followon;
+
   if (rho !== 0) {
-    const current = features(state.state, config.featureMode);
-    const delta =
-      0 + config.gamma * value(state.weights, next, config.featureMode) -
-      value(state.weights, state.state, config.featureMode);
-    for (let i = 0; i < weights.length; i++) {
-      weights[i] += config.alpha * rho * delta * current[i];
+    if (config.method === 'semi-gradient') {
+      for (let i = 0; i < weights.length; i++) {
+        weights[i] += config.alpha * rho * delta * current[i];
+      }
+    } else if (config.method === 'tdc') {
+      /**
+       * TD with gradient correction. The first term is the semi-gradient update unchanged; the
+       * second is the term it drops, estimated by `helper` rather than computed — which is the
+       * whole trick, because the exact term needs an expectation over the next state that a single
+       * sample cannot provide.
+       *
+       * `helper` tracks the error the features can explain, so `delta - helperᵀx` is what is left
+       * over, and it is that leftover the correction is built from.
+       */
+      let helperDotCurrent = 0;
+      for (let i = 0; i < helper.length; i++) helperDotCurrent += helper[i] * current[i];
+
+      for (let i = 0; i < weights.length; i++) {
+        weights[i] +=
+          config.alpha * rho * (delta * current[i] - config.gamma * successor[i] * helperDotCurrent);
+      }
+      for (let i = 0; i < helper.length; i++) {
+        helper[i] += BETA * rho * (delta - helperDotCurrent) * current[i];
+      }
+    } else {
+      /**
+       * Emphatic TD. The same semi-gradient update, weighted by the followon trace.
+       *
+       * That reweighting is what repairs the on-policy convergence argument: the argument needs
+       * updates distributed the way the target policy would distribute them, and the trace supplies
+       * the missing weight rather than changing where the data came from.
+       */
+      for (let i = 0; i < weights.length; i++) {
+        weights[i] += config.alpha * followon * rho * delta * current[i];
+      }
     }
     updates += 1;
   }
 
-  return { weights, state: next, step: state.step + 1, updates };
+  return {
+    weights,
+    helper,
+    state: next,
+    step: state.step + 1,
+    updates,
+    followon,
+    lastRho: rho,
+  };
 }
 
 /** Batch run, for the tests and for the lab's chart. `history` records the weights each step. */

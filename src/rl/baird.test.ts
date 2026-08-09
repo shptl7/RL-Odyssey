@@ -141,3 +141,102 @@ describe('bairdStep purity', () => {
     expect(ALPHA).toBe(0.01);
   });
 });
+
+/**
+ * Chapter 11's second half, on the problem the first half is about.
+ *
+ * The claim these methods make is not "faster" but "does not leave" — so the assertions below are
+ * about boundedness and about where the values end up, checked at the same 5000 steps, the same
+ * seeds and the same three legs the divergence uses. Nothing about the problem is relaxed.
+ */
+describe('the methods that keep all three legs', () => {
+  it('TDC stays bounded where the semi-gradient rule leaves', () => {
+    /**
+     * Measured on this machine: max |w| is 10 on every seed, which is w6's own starting value —
+     * nothing ever exceeds where the run began. The semi-gradient rule reaches 10^6 to 10^7 on the
+     * same seeds, so the bound below sits five orders of magnitude clear of that and still an order
+     * clear of what TDC actually does.
+     */
+    for (const seed of SEEDS) {
+      const { maxAbsWeight } = runBaird({ ...DEFAULT_TRIAD_CONFIG, method: 'tdc' }, STEPS, seed);
+      expect(maxAbsWeight, `seed ${seed}`).toBeLessThan(100);
+    }
+  });
+
+  it('TDC keeps going in the right direction rather than merely stalling', () => {
+    /**
+     * Bounded is not the same as learning, and a rule that did nothing would pass the test above.
+     * The values must be closer to the truth — zero everywhere — after a long run than after a
+     * short one. They are not close to zero at either length: on this problem TDC descends the
+     * projected error very slowly, reaching about 0.05 only after millions of updates. Asserting it
+     * had converged by 5000 steps would be asserting something false.
+     */
+    const short = runBaird({ ...DEFAULT_TRIAD_CONFIG, method: 'tdc' }, 2000, 1);
+    const long = runBaird({ ...DEFAULT_TRIAD_CONFIG, method: 'tdc' }, 200000, 1);
+    const worst = (weights: readonly number[]) =>
+      Math.max(...Array.from({ length: NUM_STATES }, (_, s) => Math.abs(value(weights, s, 'aliased'))));
+
+    expect(worst(long.weights)).toBeLessThan(worst(short.weights));
+  });
+
+  it('emphatic TD beats the semi-gradient rule and is still not usable here', () => {
+    /**
+     * Two measurements, both true, and the second is the one worth having.
+     *
+     * Emphatic TD converges in expectation on this problem. Its followon trace multiplies by about
+     * seven every time the behaviour policy takes the target policy's action, and runs of those are
+     * rare in exactly the proportion that makes the mean finite and the variance not — so a single
+     * sampled run leaves anyway, later and from a lower altitude than the semi-gradient rule. That
+     * is a reported property of the method rather than a defect in this implementation, and it is
+     * why the figure does not offer it.
+     */
+    for (const seed of SEEDS) {
+      const emphatic = runBaird({ ...DEFAULT_TRIAD_CONFIG, method: 'emphatic' }, STEPS, seed);
+      const semiGradient = runBaird(DEFAULT_TRIAD_CONFIG, STEPS, seed);
+      expect(emphatic.maxAbsWeight, `seed ${seed} vs semi-gradient`).toBeLessThan(
+        semiGradient.maxAbsWeight
+      );
+    }
+
+    // And left long enough, it goes anyway.
+    expect(runBaird({ ...DEFAULT_TRIAD_CONFIG, method: 'emphatic' }, 50000, 1).maxAbsWeight)
+      .toBeGreaterThan(1e10);
+  });
+
+  it('advances the followon trace on every step, including the ones that update nothing', () => {
+    /**
+     * The trace is a claim about the history, not about the updates. A dashed action contributes no
+     * update at all off-policy, but it does reset how much the target policy would have followed
+     * this way — so a version that only advanced the trace when an update fired would be counting
+     * from a history that never happened.
+     */
+    const config: TriadConfig = { ...DEFAULT_TRIAD_CONFIG, method: 'emphatic' };
+    const rng = seededRng(3);
+    let state = createBairdState();
+    let sawSkippedUpdate = false;
+
+    for (let i = 0; i < 200; i++) {
+      const before = state;
+      state = bairdStep(before, config, drawBaird(rng));
+      expect(state.followon, `step ${i}`).toBeCloseTo(
+        1 + config.gamma * before.lastRho * before.followon,
+        10
+      );
+      if (state.updates === before.updates) sawSkippedUpdate = true;
+    }
+
+    // Guards the guard: if every step updated, the assertion above never met the case it is for.
+    expect(sawSkippedUpdate, 'a dashed action never came up in 200 steps').toBe(true);
+  });
+
+  it('leaves the helper vector alone unless TDC is the method', () => {
+    const rng = seededRng(5);
+    for (const method of ['semi-gradient', 'emphatic'] as const) {
+      let state = createBairdState();
+      for (let i = 0; i < 200; i++) {
+        state = bairdStep(state, { ...DEFAULT_TRIAD_CONFIG, method }, drawBaird(rng));
+      }
+      expect(state.helper.every(h => h === 0), method).toBe(true);
+    }
+  });
+});

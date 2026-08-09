@@ -79,7 +79,7 @@ src/
                 useGridworldAgent (Figure 1's agent, its trail and the tile geometry)
   utils/        palette.ts (every colour on the site), miniMap.ts (the map, as data),
                 chart.ts (plot primitives), mazeCanvas.ts, scroll.ts (reduced-motion aware)
-  components/   Page sections + 26 lab components (28 lab slots across modules —
+  components/   Page sections + 27 lab components (29 lab slots across modules —
                   BackupTreeVisualizer is reused in three), lazy-loaded per module
   data/         curriculum.ts — module content, formulas, resources
                 grid.ts       — the 8x5 map: walls, chapter tiles, BFS, value function

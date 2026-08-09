@@ -23,6 +23,19 @@ import {
 import { DYNA_PLUS_KAPPA } from '../../rl/dyna';
 import { THETA_THRESHOLD, X_THRESHOLD } from '../../rl/cartpole';
 import { CHAIN_GAMMA } from '../../rl/traces';
+import {
+  DEFAULT_TRIAD_CONFIG,
+  INITIAL_WEIGHTS as BAIRD_INITIAL_WEIGHTS,
+  SOLID_TARGET as BAIRD_W6,
+  runBaird as runBairdChapter11,
+  value as bairdValue,
+} from '../../rl/baird';
+import {
+  LEFT_REWARD as WALK_LEFT_REWARD,
+  NUM_STATES as WALK_STATES,
+  RIGHT_REWARD as WALK_RIGHT_REWARD,
+  TRUE_VALUES as WALK_TRUE_VALUES,
+} from '../../rl/nstep';
 
 /**
  * The only figures the prose is allowed to state. Values are derived from the live constants,
@@ -46,6 +59,26 @@ const CITABLE: Record<string, string> = {
   CARTPOLE_ANGLE_DEG: String(Math.round((THETA_THRESHOLD * 180) / Math.PI)),
   CARTPOLE_X_LIMIT: String(X_THRESHOLD),
   CHAIN_GAMMA: String(CHAIN_GAMMA),
+  WALK_STATES: String(WALK_STATES),
+  WALK_LEFT_REWARD: String(WALK_LEFT_REWARD),
+  WALK_RIGHT_REWARD: String(WALK_RIGHT_REWARD),
+  // Both ends of the true value function, from the array the error is measured against — so the
+  // prose cannot state a range the walk does not have.
+  WALK_LOW_VALUE: WALK_TRUE_VALUES[0].toFixed(1),
+  WALK_EDGE_VALUE: WALK_TRUE_VALUES[WALK_STATES - 1].toFixed(1),
+  BAIRD_W6_INITIAL: String(BAIRD_INITIAL_WEIGHTS[BAIRD_W6]),
+  /**
+   * Where TDC actually is after the run the figure performs — measured, not remembered.
+   *
+   * The prose says the values sit near 1.9 and are therefore nowhere near the answer, which is a
+   * claim about this method on this problem at this step count. Retuning any of the three would
+   * change the number, and this is the arrangement where the paragraph finds out.
+   */
+  TDC_VALUE_AT_5000: bairdValue(
+    runBairdChapter11({ ...DEFAULT_TRIAD_CONFIG, method: 'tdc' }, 5000, 1).weights,
+    0,
+    'aliased'
+  ).toFixed(1),
 };
 
 /**

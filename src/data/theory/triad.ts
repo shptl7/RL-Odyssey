@@ -42,10 +42,55 @@ The general way to remove bootstrapping without going myopic is to learn from a 
     },
   },
   {
+    heading: 'The error nobody was minimising',
+    note: 'semi-gradient — an update that follows only part of the gradient of the error it names',
+    body: `Before there can be a fix there has to be an admission, and it is in the name. The semi-gradient rule is called semi-gradient because it is not the gradient of anything. The obvious objective — the squared difference between your estimate and the bootstrapped target — has a gradient with two terms, since the weights appear on both sides of that difference. The rule keeps the term for the estimate and drops the term for the target. That is a choice, not an oversight; it is what makes the update cheap and what makes it work on-policy. But an update that is not a gradient has no objective descending underneath it to guarantee it stops anywhere, which is what the previous section watched happen.
+
+So pick an objective and descend it properly. The natural candidate is the Bellman error: how far the value function is from satisfying its own Bellman equation, across the states you actually visit. Descending that honestly does converge. It is also, on close inspection, not learnable — two problems can produce identical data streams and have different Bellman errors, so no algorithm reading only the data can tell which one it is in. An objective the data cannot distinguish is not an objective you can minimise from data.
+
+What is left is the projected Bellman error. Apply the Bellman operator, then project the result back onto the space of functions your features can actually represent, and measure the gap there. Anything outside that space was never reachable, so the part of the error that lies outside it is not a mistake the weights can correct. Zero projected error is exactly the fixed point the on-policy methods were converging to all along — the difference is that now it is something being minimised rather than something being stumbled into.`,
+  },
+  {
+    heading: 'Putting the missing term back',
+    body: `The gradient-TD methods do the obvious thing with that objective: they descend it, keeping all three legs of the triad in place. The update comes out as the semi-gradient rule plus the term it dropped, so it is the same arithmetic with a correction added rather than a different algorithm.
+
+There is one obstacle, and getting around it is the whole idea. The dropped term contains an expectation over the next state multiplied by another expectation involving the same next state — a product of two expectations, which a single sampled transition cannot give you an unbiased estimate of. Sampling both from the same transition would correlate them and bias the result.
+
+So the correction is not computed, it is learned. A second weight vector is kept alongside the first, updated to track the part of the TD error the features can explain, at its own step size. Whatever it has learned so far is used to build the correction term, and the main weights descend using that. Two vectors, two step sizes, one of them doing nothing but supplying a quantity the other cannot sample.
+
+On Baird's counterexample this holds. No weight climbs above 10 — where the run started — against six orders of magnitude for the semi-gradient rule on the same features, the same bootstrapped target, and the same behaviour policy. What it does not do is arrive quickly: the values sit near 1.9 for the length of a five-thousand-step run and only approach zero after millions of updates. That is worth being exact about, because bounded and correct are different claims and this method is making only the first one on this timescale.`,
+    formula: {
+      name: 'TDC, with the correction its helper vector supplies',
+      latex:
+        '\\mathbf{w} \\leftarrow \\mathbf{w} + \\alpha\\, \\rho_t\\, \\bigl(\\delta_t \\mathbf{x}_t - \\gamma\\, \\mathbf{x}_{t+1}\\, (\\mathbf{x}_t^{\\top} \\mathbf{v})\\bigr)',
+    },
+    lab: {
+      moduleId: 'triad',
+      note: 'The figure offers the update rule as a fourth control, and it removes none of the three legs.',
+    },
+    cites: [
+      { name: 'BAIRD_W6_INITIAL', value: '10' },
+      { name: 'TDC_VALUE_AT_5000', value: '1.9' },
+    ],
+  },
+  {
+    heading: 'Fixing the distribution instead of the update',
+    body: `Emphatic TD attacks the same failure from the other side. The on-policy convergence argument needs updates distributed the way the target policy would distribute them, and off-policy learning breaks that by drawing states from the behaviour policy instead. Rather than correcting the update, correct how much each update counts.
+
+Every state carries a running quantity called the followon: how much the target policy would have led here, accumulated from the ratios along the way. Weight each update by it and the distribution the argument requires is restored without touching where the data came from — the semi-gradient rule underneath is left completely alone.
+
+In expectation this converges on Baird's counterexample, with all three legs present, and it needs no second weight vector. The trouble is in the sampling. On this problem the followon multiplies by about seven every time the behaviour policy happens to take the target policy's action, and runs of those are rare in exactly the proportion that makes the average finite and the spread not. A single sampled run therefore leaves anyway — later than the semi-gradient rule and from a lower altitude, but it leaves, and that is a reported property of the method rather than something wrong with one implementation. It is the reason the figure does not offer it as a control: a reader would take away that the method fails, and what is actually true is that a provably convergent method can be unusable from samples, which is a more useful thing to know and a worse thing to demonstrate with a chart.`,
+    formula: {
+      name: 'The followon trace, and the update it weights',
+      latex:
+        'F_t = I_t + \\gamma \\rho_{t-1} F_{t-1}, \\qquad \\mathbf{w} \\leftarrow \\mathbf{w} + \\alpha\\, F_t\\, \\rho_t\\, \\delta_t\\, \\nabla \\hat{v}(S_t,\\mathbf{w})',
+    },
+  },
+  {
     heading: 'What this costs you',
     body: `None of this makes the triad avoidable in ordinary practice. Function approximation, bootstrapping, and off-policy learning are close to a definition of what makes reinforcement learning useful outside small examples, so giving one of them up is rarely on the table.
 
-What the field does instead is manage the risk rather than remove an ingredient. Target networks and large replay buffers in deep reinforcement learning are, among other things they do, ways of weakening the bootstrapping and off-policy legs enough to keep training stable without giving either one up. There are also methods with genuine convergence guarantees under all three ingredients at once — gradient-TD and emphatic TD are the standard examples — and they form the second half of this chapter, not implemented in this lab.
+What the field does instead is manage the risk rather than remove an ingredient. Target networks and large replay buffers in deep reinforcement learning are, among other things they do, ways of weakening the bootstrapping and off-policy legs enough to keep training stable without giving either one up. The two sections above are the other answer: methods with genuine guarantees under all three ingredients at once, bought with a second weight vector in one case and a reweighting of every update in the other.
 
 The practical lesson is that a diverging run is not necessarily a bug in your code. It can be the algorithm doing exactly what the theory says it will.`,
   },

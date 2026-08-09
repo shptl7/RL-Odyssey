@@ -64,9 +64,67 @@ Expected SARSA attacks a different noise source. Rather than sampling the next a
   },
   {
     heading: 'Between one step and the whole episode',
+    note: 'the n-step return — n real rewards, then a bootstrap from the state you reached',
     body: `TD and Monte Carlo look like rivals but they are the endpoints of one dial. One-step TD bootstraps after a single transition. Monte Carlo never bootstraps and uses the whole return. Nothing stops you from bootstrapping after two transitions, or ten.
 
-Those n-step methods interpolate, and in practice the interior of the range usually beats both ends: enough real reward to keep the bias down, enough bootstrapping to keep the variance down and the credit moving backward quickly. The catch is that an n-step return needs n steps of waiting, which reintroduces a little of what TD was meant to remove.
+The quantity that says this precisely is the n-step return: take the next n rewards as they actually arrived, then substitute your current estimate for everything after that. At n equal to one it is the TD target. At an n longer than any episode the bootstrap term never applies and it is the full return, which is Monte Carlo's target. Every value in between is a legitimate target in its own right, and each one is a different answer to the same question — how much of what really happened to trust before falling back on what you currently believe.
+
+Two things move together as n grows. More real reward enters the target, so it leans less on estimates that are still wrong and the bias falls. And more of the episode's randomness enters it too, so the variance rises. Neither end of that trade is obviously right, which is exactly why the dial exists.`,
+    formula: {
+      name: 'The n-step return',
+      latex:
+        'G_{t:t+n} = R_{t+1} + \\gamma R_{t+2} + \\cdots + \\gamma^{n-1} R_{t+n} + \\gamma^{n} V_{t+n-1}(S_{t+n})',
+    },
+  },
+  {
+    heading: 'What it costs to wait',
+    body: `There is a price that the return itself does not show. The n-step return for the state at time t is not available until time t plus n, because the first n rewards in it have not happened yet. So an n-step method updates on a delay: it walks n steps, and only then adjusts the state it left behind. Nothing can be learned about the last n states of an episode until the episode ends and the remaining targets are filled in from what is left.
+
+That is a genuine reintroduction of what one-step TD was for. The reason TD beat Monte Carlo on continuing tasks was that it never had to wait for an ending; an n-step method waits for a shorter one, but it does wait. The implementation makes this visible rather than hiding it — the update index trails the current step by exactly n, and no amount of collecting the episode first changes what the method is, only when you notice the cost.
+
+It is worth being precise about the boundary, because it is the same quiet bug the one-step case has. If the episode ends inside the window, the return is whatever rewards actually arrived and no bootstrap term at all. Leaving the bootstrap in credits a state that does not exist, and the run does not fail — it learns slightly wrong values at the end of every episode, forever.`,
+    formula: {
+      name: 'n-step TD',
+      latex:
+        'V_{t+n}(S_t) \\leftarrow V_{t+n-1}(S_t) + \\alpha\\,[\\,G_{t:t+n} - V_{t+n-1}(S_t)\\,]',
+    },
+  },
+  {
+    heading: 'Where the dial actually wants to sit',
+    body: `The claim that the interior beats both ends is a claim about a measurement, so it needs a problem where the answer is known exactly and nothing varies but n. The standard one is a random walk on 19 states: a coin flip at each step, terminals on either side paying -1 and +1, and every reward in between zero. Its true values are a straight line from -0.9 to +0.9 — not an estimate of the answer but the answer, since for a fair walk on a line the value of a state is just how far along it sits.
+
+Sweep n against the step size and the picture is consistent. Neither end wins. One-step TD only does well at a large step size and still does not reach the accuracy that two or four steps do; the longest returns are worse again at every step size they are given. And the best step size falls as n grows, which is the variance showing up as a constraint rather than as an error: a target carrying more of the episode's noise cannot be trusted as far in a single update.
+
+This is also the honest reason the interior is not a free lunch. A method that needs a smaller step size needs more experience to use it, so the n that wins over ten episodes is not automatically the n that wins over a thousand — which the figure will show you directly if you give it the longer budget.`,
+    lab: {
+      moduleId: 'td',
+      figure: 3,
+      note: 'The figure sweeps every n against every step size, and marks where each one does best.',
+    },
+    cites: [
+      { name: 'WALK_STATES', value: '19' },
+      { name: 'WALK_LEFT_REWARD', value: '-1' },
+      { name: 'WALK_RIGHT_REWARD', value: '1' },
+      { name: 'WALK_LOW_VALUE', value: '-0.9' },
+      { name: 'WALK_EDGE_VALUE', value: '0.9' },
+    ],
+  },
+  {
+    heading: 'The same dial, for control',
+    body: `Everything above was prediction. Moving it to control needs no new idea: keep values for state-action pairs instead of states, and let the return run over n rewards before bootstrapping from a pair rather than from a state. That is n-step SARSA, and one-step SARSA is the case n equal to one, exactly as before.
+
+The gain in control is easier to see than in prediction. When a long episode ends in a single success, one-step SARSA moves the value of one pair — the last one — and the credit has to seep backward one episode at a time. An n-step update moves the last n pairs on the same episode, so a single lucky trajectory teaches a whole tail of the path at once instead of only its final step.
+
+Off-policy is where n-step methods get expensive. A one-step off-policy target could avoid importance sampling entirely, because Q-learning's max does not care how the action was chosen. Over n steps there is no such escape: every action in the window had to be taken by the behaviour policy, and the correction is the product of n ratios. A product of ratios is a high-variance object — one improbable action anywhere in the window can zero the whole update or blow it up — which is what motivates the tree-backup methods that reach the same n-step target without ever forming that product.`,
+    formula: {
+      name: 'n-step SARSA',
+      latex:
+        'Q_{t+n}(S_t,A_t) \\leftarrow Q_{t+n-1}(S_t,A_t) + \\alpha\\,[\\,G_{t:t+n} - Q_{t+n-1}(S_t,A_t)\\,]',
+    },
+  },
+  {
+    heading: 'Averaging over every n at once',
+    body: `Those n-step methods interpolate, and in practice the interior of the range usually beats both ends: enough real reward to keep the bias down, enough bootstrapping to keep the variance down and the credit moving backward quickly. The catch is the one above — an n-step return needs n steps of waiting, which reintroduces a little of what TD was meant to remove.
 
 Eligibility traces achieve the same averaging without the delay. Keep a decaying record of how recently each state was visited, and apply every TD error to all of them in proportion. One online update then adjusts a whole trail of recent states at once, giving you an average over all n simultaneously. The decay rate is the dial, and it is usually the parameter worth tuning before the others.`,
     lab: {

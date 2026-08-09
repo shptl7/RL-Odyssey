@@ -51,6 +51,28 @@ The lesson is about scaling rather than about one basis being better. A Fourier 
     },
   },
   {
+    heading: 'When discounting stops saying anything',
+    note: 'a continuing task — no episodes, no terminal state, no natural place to stop the sum',
+    body: `Everything so far has quietly assumed episodes. A discount factor is what makes an infinite sum of rewards finite, and a discount is easy to justify when there is an ending somewhere and the discount only decides how much of it you care about. On a task that genuinely never ends, and where the approximator cannot give each state its own value, that justification comes apart in a way that is easy to miss.
+
+Here is the problem. In a continuing task with function approximation there is no start state and no episode boundary, so the thing being optimised has to be an average over the states the policy actually spends its time in. Work out what the discounted return averages to under that distribution and the discount factor comes out as a constant multiplier on the whole objective. A constant multiplier changes no ordering. Which means that with function approximation on a continuing task, the discount is not selecting a different policy at all — it is scaling the same one, and the number you spent an afternoon tuning was rescaling your objective rather than changing which behaviour it prefers.
+
+That is not an argument against discounting everywhere. In an episodic task, or in a tabular continuing one where the policy can be improved at each state independently, the discount does real work. It is an argument that on this particular combination the discount has stopped meaning what it is usually taken to mean, and something else has to carry the idea of caring about the future.`,
+  },
+  {
+    heading: 'Average reward, and what is left after you subtract it',
+    body: `The replacement is to optimise the rate directly: the average reward per step under the policy, in the long run, from the state distribution that policy settles into. No discount appears, because nothing needs to be made finite — a rate is finite already. A better policy is one that collects more per step, which is what you meant in the first place.
+
+Values do not disappear, they change what they measure. Once the rate is the objective, the useful thing to know about a state is not how much reward follows it — that is infinite for every state, and equally so — but how much better or worse the immediate future is than the going rate. Subtract the average from every reward and sum what is left, and the sum converges. That is the differential return, and the values built from it are differential values: not totals but excesses, a statement about a state relative to the average rather than in isolation.
+
+The learning rule barely changes. The TD error takes the same shape with the discount gone and the current estimate of the average reward subtracted from the reward, and the average itself is estimated the same way as everything else here — an incremental update toward the errors it is being used to compute. The result is Differential SARSA, which is the ordinary algorithm with two edits and no new machinery.`,
+    formula: {
+      name: 'The differential TD error',
+      latex:
+        '\\delta_t = R_{t+1} - \\bar{R}_t + \\hat{q}(S_{t+1},A_{t+1},\\mathbf{w}) - \\hat{q}(S_t,A_t,\\mathbf{w})',
+    },
+  },
+  {
     heading: 'What this costs you',
     body: `You trade guarantees for reach. Tabular methods converged to the right answer and could not be applied to anything large; these methods apply to almost anything and promise much less.
 

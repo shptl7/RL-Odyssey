@@ -1,11 +1,13 @@
 import { useCallback, useMemo, useState } from 'react';
 import {
   ALPHA,
+  BETA,
   DEFAULT_TRIAD_CONFIG,
   GAMMA,
   NUM_WEIGHTS,
   runBaird,
   type FeatureMode,
+  type Method,
   type TriadConfig,
 } from '../rl/baird';
 import { useCanvas } from '../hooks/useCanvas';
@@ -73,8 +75,20 @@ function formatLogTick(v: number): string {
  */
 const MAX_LOG_Y = logAbsWeight(1e7);
 
-function describeConfig(featureMode: FeatureMode, bootstrap: boolean, offPolicy: boolean): string {
+const METHOD_LABEL: Record<Method, string> = {
+  'semi-gradient': 'semi-gradient TD',
+  tdc: 'TDC',
+  emphatic: 'emphatic TD',
+};
+
+function describeConfig(
+  featureMode: FeatureMode,
+  bootstrap: boolean,
+  offPolicy: boolean,
+  method: Method
+): string {
   return (
+    `${METHOD_LABEL[method]}, ` +
     `${featureMode === 'aliased' ? 'aliased' : 'tabular'} features, ` +
     `bootstrapping ${bootstrap ? 'on (γ = 0.99)' : 'off (γ = 0)'}, ` +
     `${offPolicy ? 'off-policy' : 'on-policy'} behaviour`
@@ -85,10 +99,11 @@ export default function BairdCounterexample() {
   const [featureMode, setFeatureMode] = useState<FeatureMode>(DEFAULT_TRIAD_CONFIG.featureMode);
   const [bootstrap, setBootstrap] = useState(DEFAULT_TRIAD_CONFIG.gamma > 0);
   const [offPolicy, setOffPolicy] = useState(DEFAULT_TRIAD_CONFIG.offPolicy);
+  const [method, setMethod] = useState<Method>(DEFAULT_TRIAD_CONFIG.method);
 
   const config: TriadConfig = useMemo(
-    () => ({ featureMode, gamma: bootstrap ? GAMMA : 0, offPolicy, alpha: ALPHA }),
-    [featureMode, bootstrap, offPolicy]
+    () => ({ featureMode, gamma: bootstrap ? GAMMA : 0, offPolicy, alpha: ALPHA, method }),
+    [featureMode, bootstrap, offPolicy, method]
   );
 
   // Computed only by compute, below — never during render or on a toggle click, so a run over
@@ -105,7 +120,8 @@ export default function BairdCounterexample() {
     (resultConfig: TriadConfig, current: TriadConfig) =>
       resultConfig.featureMode !== current.featureMode ||
       resultConfig.gamma !== current.gamma ||
-      resultConfig.offPolicy !== current.offPolicy,
+      resultConfig.offPolicy !== current.offPolicy ||
+      resultConfig.method !== current.method,
     []
   );
 
@@ -171,8 +187,8 @@ export default function BairdCounterexample() {
   const chartAriaLabel = !result
     ? isComputing
       ? 'Weight trajectory chart is computing.'
-      : `Weight trajectory chart has not been computed yet, currently set to ${describeConfig(featureMode, bootstrap, offPolicy)}. Use the run button below the chart.`
-    : `Weight trajectories for Baird's counterexample over ${STEPS} steps, log scale of absolute weight, currently set to ${describeConfig(featureMode, bootstrap, offPolicy)}. Maximum absolute weight reached: ${result.maxAbsWeight.toExponential(2)}.`;
+      : `Weight trajectory chart has not been computed yet, currently set to ${describeConfig(featureMode, bootstrap, offPolicy, method)}. Use the run button below the chart.`
+    : `Weight trajectories for Baird's counterexample over ${STEPS} steps, log scale of absolute weight, currently set to ${describeConfig(featureMode, bootstrap, offPolicy, method)}. Maximum absolute weight reached: ${result.maxAbsWeight.toExponential(2)}.`;
 
   const toggleButtonClass = (active: boolean) =>
     `px-3 py-1.5 t-figure-note font-medium transition-colors cursor-pointer ${
@@ -244,6 +260,44 @@ export default function BairdCounterexample() {
           </div>
         </div>
 
+        {/**
+         * The fourth control, and the only one that does not remove a leg. Chapter 11's second half
+         * is about keeping all three and changing what is done with the error instead, so this sits
+         * with the other three rather than apart from them — the toggles above stay exactly where
+         * they are while it is switched.
+         */}
+        <div className="flex items-start gap-3 flex-wrap">
+          <span className="t-figure-note text-ink-soft font-mono w-32 shrink-0 pt-1.5">
+            Update rule
+          </span>
+          <div className="flex flex-col gap-1.5 max-w-xl">
+            <div role="group" aria-label="Update rule" className="key-ruled w-fit">
+              <button
+                onClick={() => setMethod('semi-gradient')}
+                aria-pressed={method === 'semi-gradient'}
+                className={toggleButtonClass(method === 'semi-gradient')}
+              >
+                Semi-gradient
+              </button>
+              <button
+                onClick={() => setMethod('tdc')}
+                aria-pressed={method === 'tdc'}
+                className={toggleButtonClass(method === 'tdc')}
+              >
+                TDC (β = {BETA})
+              </button>
+            </div>
+            <p className="t-caption text-ink-soft">
+              TDC adds back the term the semi-gradient rule drops, estimated by a second weight
+              vector rather than computed — the exact term needs an expectation over the next state
+              that one sample cannot supply. It keeps every leg of the triad and stays bounded
+              anyway. It does not reach the answer quickly: on this problem it descends the
+              projected error slowly enough that the values are still near 1.9 after five thousand
+              steps, and only approach zero after millions.
+            </p>
+          </div>
+        </div>
+
         <div className="flex items-center gap-3 flex-wrap">
           <span className="t-figure-note text-ink-soft font-mono w-32 shrink-0">Behaviour</span>
           <div
@@ -283,7 +337,7 @@ export default function BairdCounterexample() {
 
           {stale && (
             <span className="t-figure-note text-accent-deep">
-              Shown chart used {describeConfig(resultConfig!.featureMode, resultConfig!.gamma > 0, resultConfig!.offPolicy)}
+              Shown chart used {describeConfig(resultConfig!.featureMode, resultConfig!.gamma > 0, resultConfig!.offPolicy, resultConfig!.method)}
               {' '}— recompute to reflect the toggles above.
             </span>
           )}
@@ -314,7 +368,7 @@ export default function BairdCounterexample() {
 
       {/* Chart */}
       <p className="t-figure-note text-ink-soft">
-        The vertical axis is held fixed across all four configurations below, so a bounded run
+        The vertical axis is held fixed across every setting of the controls above, so a bounded run
         shows it by staying low — not by the axis shrinking to fit around it.
       </p>
       <canvas ref={canvasRef} className="w-full h-72 rounded-xl" role="img" aria-label={chartAriaLabel} />
@@ -326,9 +380,10 @@ export default function BairdCounterexample() {
 
       <p className="t-figure-note text-ink-soft">
         The true value function is zero everywhere here, and w&nbsp;=&nbsp;0 expresses it exactly
-        — nothing about this problem is too hard for the approximator to represent. Turn any
-        single toggle off above and no weight ever climbs above 10 in magnitude — w6's own starting
-        value; leave all three set and they leave for six orders of magnitude instead.
+        — nothing about this problem is too hard for the approximator to represent. Remove any
+        single leg of the triad and no weight ever climbs above 10 in magnitude — w6&rsquo;s own
+        starting value; leave all three set and they leave for six orders of magnitude instead.
+        Switching the update rule to TDC keeps all three legs and stays under that same 10.
       </p>
 
       <div className="note-ruled t-label">
@@ -341,11 +396,26 @@ export default function BairdCounterexample() {
             it starts as the largest weight, since its initial value is 10, but that head start
             evaporates — it drifts down, crosses zero, and finishes almost two orders of magnitude
             smaller in absolute value than every other weight, the visibly lowest line on the log
-            axis. Flip any one toggle off and every curve, including w7, settles near the bottom
+            axis. Remove any one leg and every curve, including w7, settles near the bottom
             of the chart instead: tabular features remove the aliasing that lets every update
             touch the shared weight; on-policy behaviour removes the mismatch between the data the
             update trusts and the policy actually followed; and &gamma;&nbsp;=&nbsp;0 removes the
-            bootstrapped target that off-policy semi-gradient TD extrapolates from.
+            bootstrapped target that off-policy semi-gradient TD extrapolates from. TDC is the
+            interesting one, because it removes nothing: the same aliased features, the same
+            bootstrapped target, the same behaviour policy, and w7 goes flat rather than up.
+          </div>
+        </div>
+      </div>
+
+      <div className="note-ruled t-label">
+        <div className="flex items-start gap-3">
+          <div className="text-ink-soft">
+            <strong className="text-ink">Bounded is not the same as solved:</strong> under TDC the
+            values settle near 1.9 and stay there for the length of this run. That is not the
+            answer — the answer is zero — and it is not a bug either. TDC descends the projected
+            error, and on this problem that descent is slow enough that the values only approach
+            zero after millions of updates rather than thousands. What five thousand steps shows is
+            the claim the method actually makes, which is that the weights do not leave.
           </div>
         </div>
       </div>

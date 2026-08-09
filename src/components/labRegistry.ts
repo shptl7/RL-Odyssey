@@ -18,6 +18,7 @@ const BanditSimulator = lazy(() => import('./BanditSimulator'));
 const ExplorationShowdown = lazy(() => import('./ExplorationShowdown'));
 const GridWorldDP = lazy(() => import('./GridWorldDP'));
 const CliffWalking = lazy(() => import('./CliffWalking'));
+const NStepReturns = lazy(() => import('./NStepReturns'));
 const BlackjackMC = lazy(() => import('./BlackjackMC'));
 const DynaMaze = lazy(() => import('./DynaMaze'));
 const ModelIsWrong = lazy(() => import('./ModelIsWrong'));
@@ -68,6 +69,7 @@ export const extraVisualizations: Record<string, { title: string; component: Com
   ],
   td: [
     { title: 'Learning Curves Comparison', component: AlgorithmComparison },
+    { title: 'n-Step Returns on the 19-State Walk', component: NStepReturns },
     { title: 'Backup Tree Dynamics', component: BackupTreeVisualizer },
   ],
   planning: [

@@ -122,9 +122,10 @@ test('the labs tab still reaches every lab component it did before', async ({ pa
     expected[id] = await page.locator('figure.lab-figure').count();
   }
 
-  // 25 since the prioritised sweeping lab landed in chapter 6. This is a tripwire for the frames
-  // silently dropping one, so it is a written number rather than a count of the same thing twice.
-  expect(Object.values(expected).reduce((a, b) => a + b, 0), 'total lab slots').toBe(28);
+  // 29 since the n-step figure landed in chapter 5. This is a tripwire for the frames silently
+  // dropping one, so it is a written number rather than a count of the same thing twice — which
+  // means adding a lab is supposed to redden it, and the number is moved by hand when it does.
+  expect(Object.values(expected).reduce((a, b) => a + b, 0), 'total lab slots').toBe(29);
 });
 
 test('every chapter opens as an issue of the same publication', async ({ page }) => {
