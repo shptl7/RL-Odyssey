@@ -1069,6 +1069,46 @@ body::after {
   }
 
   /**
+   * A display equation: under a hairline, in the open, with nothing behind it.
+   *
+   * These were the last filled panels in the reading column — `bg-paper-sunk` with a radius, which
+   * is a code block's idiom, not an equation's. No printed maths text boxes its display equations;
+   * it sets them in space with a label, because an equation is part of the argument rather than an
+   * artefact quoted inside it. The rule and the mono caption do what the fill was doing.
+   *
+   * The scroll stays. A long derivation on a 360px screen has to go somewhere, and cutting it off
+   * is the one outcome worse than a scrollbar.
+   */
+  .equation {
+    border-top: 1px solid var(--rule);
+    padding-top: 12px;
+  }
+
+  .equation-body {
+    overflow-x: auto;
+    padding-block: 4px;
+  }
+
+  /**
+   * A list of names set as a run-in line: the masthead-credit idiom.
+   *
+   * The algorithms a chapter covers were a row of bordered pills — the same shape the chart keys
+   * used before they became rules, and the last one left on the theory tab. They are names, not
+   * controls and not data, so nothing about them should look pressable.
+   */
+  .run-in-list {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .run-in-list > li + li {
+    border-left: 1px solid var(--rule);
+    margin-left: 12px;
+    padding-left: 12px;
+  }
+
+  /**
    * The chapter's frontispiece.
    *
    * Capped in height rather than width so ten plates of ten different shapes — 4x12 for the cliff,

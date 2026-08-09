@@ -333,12 +333,11 @@ export default function ModuleDetail({ moduleId, figure: routeFigure, onClose }:
 
             <section className="measure mb-16">
               <h3 className="t-caption border-b border-rule pb-3 mb-5">Algorithms</h3>
-              <ul className="flex flex-wrap gap-2 list-none">
+              {/* Names, set as a credit line. They were bordered pills — the pressable shape, on
+                  four to eight things that cannot be pressed. */}
+              <ul className="run-in-list list-none">
                 {mod.algorithms.map((algo, i) => (
-                  <li
-                    key={i}
-                    className="t-caption text-ink border border-rule rounded-[4px] px-2.5 py-1.5"
-                  >
+                  <li key={i} className="t-caption text-ink">
                     {algo}
                   </li>
                 ))}
@@ -352,11 +351,11 @@ export default function ModuleDetail({ moduleId, figure: routeFigure, onClose }:
               {/* Formulas are figures, so they break out of the prose column. */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {mod.formulas.map((formula, i) => (
-                  <figure key={i}>
+                  <figure key={i} className="equation">
                     <figcaption className="t-caption mb-3">
                       eq. {number}.{i + 1} — {formula.name}
                     </figcaption>
-                    <div className="bg-paper-sunk rounded-lg p-5 overflow-x-auto" tabIndex={0}>
+                    <div className="equation-body" tabIndex={0}>
                       <div className="min-w-0">
                         <MathBlock latex={formula.latex} display />
                       </div>
