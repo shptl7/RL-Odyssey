@@ -15,11 +15,6 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-> **If `npm install` throws `Class extends value undefined is not a constructor or null`,** you are
-> on npm 11.19 with Node 26, which is a broken pairing — `npm run <script>` still works, which makes
-> it look like something else. Use `corepack pnpm install` instead (corepack ships with Node), and
-> invoke local tools directly as `./node_modules/.bin/<tool>` rather than through `npx`.
-
 ## Scripts
 
 | Command | What it does |
