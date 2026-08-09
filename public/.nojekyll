@@ -1,0 +1,5 @@
+Tells GitHub Pages to serve this directory as-is rather than running Jekyll over it.
+
+Vite does not currently emit anything Jekyll would eat — it prefixes nothing with an underscore —
+so this is insurance rather than a fix. It costs one empty file and it removes a class of failure
+that presents as a missing asset with no error anywhere.

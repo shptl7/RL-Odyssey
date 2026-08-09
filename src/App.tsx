@@ -2,7 +2,6 @@ import { Suspense, lazy, useState } from 'react';
 import Hero from './components/Hero';
 import Gridworld from './components/Gridworld';
 import ProgressDashboard from './components/ProgressDashboard';
-import BackIndex from './components/BackIndex';
 import Resources from './components/Resources';
 
 /**
@@ -14,6 +13,18 @@ import Resources from './components/Resources';
  */
 const ModuleDetail = lazy(() => import('./components/ModuleDetail'));
 const CheatSheetModal = lazy(() => import('./components/CheatSheetModal'));
+
+/**
+ * The index too, and for the same reason — found by measuring after it landed rather than by
+ * thinking about it first.
+ *
+ * `backIndex.ts` reads the margin glosses to get its section references, so importing it imports
+ * every chapter's narrative, which put the whole 65 kB of prose straight back into the entry chunk
+ * the split above exists to keep it out of. Measured: 141.1 kB with the static import, 57.9 kB
+ * without. The index sits at the foot of the issue behind `content-visibility: auto`, so nobody is
+ * waiting on it.
+ */
+const BackIndex = lazy(() => import('./components/BackIndex'));
 import MathBlock from './components/MathBlock';
 import { Colophon, CropMarks, RegistrationTarget } from './components/PrintFurniture';
 import { labCount } from './components/labRegistry';
@@ -212,11 +223,17 @@ export default function App() {
       {/* The index, where a volume puts one: after the last section and before the colophon. It is
           also the only way into this site that is not a chapter, which is the reason it is here and
           not the reason it is set the way it is. */}
-      <BackIndex />
+      {/* No fallback: it is the last thing on the page, behind `content-visibility: auto`, and a
+          spinner at the foot of an issue would be announcing a wait nobody is having. */}
+      <Suspense fallback={null}>
+        <BackIndex />
+      </Suspense>
 
       {/* The masthead's rule pair, mirrored: thin first, then thick, so the page closes the way it
-          opened. There is no source-repo or contact line because neither exists yet — the project
-          has no git remote, and a URL here would be a promise the page cannot keep. */}
+          opened. Still no source-repo or contact line: the deployed URL is a property of wherever
+          this is published, and the one place that knows it is the build — so it goes into the
+          metadata `absoluteSocialUrls()` writes, not into a footer that would be wrong on every
+          fork and every local copy. */}
       {/* The full colophon now, above the closing rules — it is the last thing in the issue, which
           is where a printer puts it. The one-line version that used to sit in the footer said the
           three typefaces and nothing else; this one states the measured numbers and computes them. */}

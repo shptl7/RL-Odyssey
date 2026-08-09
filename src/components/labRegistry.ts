@@ -9,8 +9,8 @@ import { lazy, type ComponentType } from 'react';
  * source it describes. So the registry moved out and both read it.
  *
  * Labs are code-split. Only the theory tab is needed to open a module, and the simulations are by
- * far the bulk of the bundle — loading all twenty-two lab components up front meant every visitor
- * paid for twenty-one labs they hadn't opened. Naming them here does not load them; `lazy` only
+ * far the bulk of the bundle — loading every lab component up front meant every visitor paid for
+ * the twenty-eight they had not opened. Naming them here does not load them; `lazy` only
  * records the import.
  */
 

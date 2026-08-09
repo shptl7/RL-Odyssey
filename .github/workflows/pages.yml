@@ -1,0 +1,90 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege plus the two Pages needs: `pages: write` to publish, `id-token: write` for the
+# OIDC token `deploy-pages` exchanges for one.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time, and never cancel one in flight — a cancelled deploy can leave the site
+# serving a half-uploaded artefact, which is the one failure mode worth being slow about.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build for Pages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Where the site will actually live, worked out rather than written down: this repository can
+      # be renamed or forked and the build still resolves its own assets.
+      #
+      # A user or organisation site — the repository named `<owner>.github.io` — is served from the
+      # domain root. Everything else is a project site under `/<repo>/`, and a build that assumed
+      # the root would ask for `/assets/...` at the domain and get the owner's other site.
+      - name: Work out where this will be served from
+        id: site
+        run: |
+          repo='${{ github.event.repository.name }}'
+          owner=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')
+          if [ "$repo" = "$owner.github.io" ]; then
+            echo "base=/" >> "$GITHUB_OUTPUT"
+            echo "url=https://$owner.github.io" >> "$GITHUB_OUTPUT"
+          else
+            echo "base=/$repo/" >> "$GITHUB_OUTPUT"
+            echo "url=https://$owner.github.io/$repo" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The gate, not a formality. `vite.config.ts` runs the grid invariants and the house-style
+      # rules in `buildStart`, so a broken map or a colour outside the palette fails here rather
+      # than shipping. `npm run build` typechecks first.
+      - name: Build
+        env:
+          VITE_BASE: ${{ steps.site.outputs.base }}
+          VITE_SITE_URL: ${{ steps.site.outputs.url }}
+        run: npm run build
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      # The one deployment failure this project can have that is invisible beforehand: `npm run
+      # preview` serves from the root, so it passes whatever the base is set to, and the first
+      # evidence of a base-path mistake is a white page on the live URL. This mounts `dist/` under
+      # the real subpath and drives a browser over it — so a broken base fails the deploy instead
+      # of publishing one.
+      - name: Verify the artefact under its real base path
+        env:
+          VITE_BASE: ${{ steps.site.outputs.base }}
+        run: npm run verify:pages
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

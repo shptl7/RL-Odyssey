@@ -31,6 +31,45 @@ function gridworldInvariants(): Plugin {
   };
 }
 
+/**
+ * Makes the shell's social metadata absolute, once there is a domain to be absolute about.
+ *
+ * `index.html` ships `og:image="og.png"` — relative, because for most of this project's life there
+ * was no deploy target and a hard-coded origin would have been a guess that went stale the moment
+ * one existed. Relative works for some crawlers and not others; the Open Graph specification asks
+ * for an absolute URL and several of the big consumers enforce it.
+ *
+ * So the origin arrives at build time or not at all. `VITE_SITE_URL` is set by the Pages workflow,
+ * which computes it from the repository rather than storing it, and a local `npm run build` sets
+ * nothing and gets exactly the file it has today. That means the deployed artefact is the only one
+ * carrying an origin, which is the only artefact that knows one.
+ *
+ * `canonical` is added here for the same reason and only here. The prerendered chapter pages are
+ * left alone deliberately: each is a real, distinct, indexable URL with its own content, so each is
+ * its own canonical, and pointing them at the shell would ask a search engine to drop the only
+ * version of a chapter it can actually read.
+ */
+function absoluteSocialUrls(): Plugin {
+  return {
+    name: "absolute-social-urls",
+    transformIndexHtml: {
+      order: "post",
+      handler(html) {
+        const site = process.env.VITE_SITE_URL?.replace(/\/+$/, "");
+        if (!site) return html;
+
+        return html
+          .replace(/(property="og:image"\s+content=")og\.png(")/, `$1${site}/og.png$2`)
+          .replace(/(name="twitter:image"\s+content=")og\.png(")/, `$1${site}/og.png$2`)
+          .replace(
+            /(<meta property="og:type" content="website" \/>)/,
+            `$1\n    <link rel="canonical" href="${site}/" />\n    <meta property="og:url" content="${site}/" />`
+          );
+      },
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   /**
@@ -50,7 +89,13 @@ export default defineConfig({
    */
   base: process.env.VITE_BASE ?? "/",
 
-  plugins: [react(), tailwindcss(), gridworldInvariants(), prerenderChapters()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    gridworldInvariants(),
+    absoluteSocialUrls(),
+    prerenderChapters(),
+  ],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),

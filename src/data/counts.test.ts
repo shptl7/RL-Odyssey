@@ -14,6 +14,15 @@ import { modules } from './curriculum';
 
 const root = process.cwd();
 const readme = readFileSync(join(root, 'README.md'), 'utf8');
+
+/**
+ * The README with its line wrapping flattened, for assertions about phrases.
+ *
+ * It is hard-wrapped at 100 characters, so any phrase long enough to be worth checking can have a
+ * newline through the middle of it — which is where a wrap happens to fall, not a fact about the
+ * content. Two of these assertions failed on exactly that and neither was about anything real.
+ */
+const prose = readme.replace(/\s+/g, ' ');
 const registry = readFileSync(join(root, 'src/components/labRegistry.ts'), 'utf8');
 
 /** Extract a brace-delimited block by its declaration, so the regexes below cannot stray. */
@@ -70,7 +79,16 @@ describe('the counts the README states', () => {
     };
     const expected = words[modules.length];
     expect(expected, `no word spelled for ${modules.length} modules`).toBeDefined();
-    expect(readme).toContain(`${expected} curriculum modules`);
+    expect(prose).toContain(`${expected} curriculum modules`);
+  });
+
+  it('states the lab count in words in the opening paragraph', () => {
+    /**
+     * The one README number this file was not closing. The architecture block's figures were tied
+     * to the registry and the first sentence's was not, so the two could disagree — and did, at
+     * "twenty-eight simulation labs" for as long as it took to notice.
+     */
+    expect(prose).toContain(`${numberWord(labSlots)} simulation labs`);
   });
 
   it('states the lab count correctly in the page meta', () => {
@@ -90,15 +108,25 @@ describe('the counts the README states', () => {
   });
 
   it('says how many other modules a visitor does not download', () => {
-    // The deploy section's bundle argument counts the modules a reader does not open.
-    expect(readme).toMatch(new RegExp(`other ${numberWord(modules.length - 1)}\\.`));
+    // The deploy section's bundle argument counts the modules a reader does not open. Bounded by a
+    // word break rather than a full stop: what follows the number is a wording choice, not a claim.
+    expect(prose).toMatch(new RegExp(`other ${numberWord(modules.length - 1)}\\b`));
   });
 });
 
+/**
+ * Numbers as the README spells them. It runs to the twenties because the lab count is in there, and
+ * it throws rather than returning undefined so that outgrowing the table fails the suite with a
+ * legible message instead of turning an assertion into a comparison against `undefined`.
+ */
 function numberWord(n: number): string {
-  const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine',
-    'ten', 'eleven', 'twelve'];
-  const word = words[n];
-  if (!word) throw new Error(`no word for ${n}`);
-  return word;
+  const units = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine',
+    'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen',
+    'eighteen', 'nineteen'];
+  if (units[n]) return units[n];
+
+  const tens: Record<number, string> = { 2: 'twenty', 3: 'thirty', 4: 'forty' };
+  const ten = tens[Math.floor(n / 10)];
+  if (!ten) throw new Error(`no word for ${n}`);
+  return n % 10 === 0 ? ten : `${ten}-${units[n % 10]}`;
 }

@@ -532,7 +532,7 @@ export default function ModuleDetail({
           <div>
             {/**
              * The figure frame: mono number above, serif title, the lab exactly as it was, mono
-             * caption below, one hairline under the caption. The frame is what makes twenty-two
+             * caption below, one hairline under the caption. The frame is what makes twenty-nine
              * separately-built labs read as one document — none of them was touched to achieve it.
              */}
             {hasInteractive && VisualizationComponent && (

@@ -35,9 +35,13 @@
       content="Learn reinforcement learning by running it: 29 interactive labs from multi-armed bandits to PPO, with the math rendered alongside."
     />
     <!--
-      Relative rather than absolute, which most crawlers want. There is no domain to be absolute
-      about: the project has no remote and no deploy target, so a hard-coded origin here would be a
-      guess that goes stale the moment one exists. Generated from the real page by scripts/og.mjs.
+      Relative here, absolute in the deployed artefact. The Open Graph specification asks for an
+      absolute URL and several of the big consumers enforce it, but the origin is a property of
+      where this is being published rather than of the source — so `absoluteSocialUrls()` in
+      vite.config.ts rewrites this, and adds `canonical` and `og:url`, when `VITE_SITE_URL` is set.
+      The Pages workflow computes that from the repository; a local build sets nothing and gets
+      exactly the file you are reading. The image itself is generated from the real page by
+      scripts/og.mjs.
     -->
     <meta property="og:image" content="og.png" />
     <meta property="og:image:width" content="1200" />
