@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useState, useEffect } from 'react';
+import { Suspense, useCallback, useMemo, useState, useEffect } from 'react';
 import { modules } from '../data/curriculum';
 import { sectionForFormula, theoryFor } from '../data/theory';
 import { CHAPTER_TILES, chapterNumber, tileCoords } from '../data/grid';
@@ -7,6 +7,7 @@ import { CornerTicks } from './PrintFurniture';
 import ChapterPlate from './ChapterPlate';
 import MathBlock from './MathBlock';
 import TheoryNarrative from './TheoryNarrative';
+import RunningHead from './RunningHead';
 import { figureDomId, sectionDomId } from '../utils/anchors';
 import { useProgress } from '../hooks/progressContext';
 import { useDialog } from '../hooks/useDialog';
@@ -116,6 +117,36 @@ export default function ModuleDetail({ moduleId, figure: routeFigure, onClose }:
     if (routeFigure) scrollAfterPaint(figureDomId(chapter, routeFigure));
   }, [routeFigure, chapter, scrollAfterPaint]);
 
+  /**
+   * What the running head can name: the narrative's numbered sections on one tab, the numbered
+   * plates on the other. Whatever the reader is actually inside.
+   *
+   * Memoised, and computed up here before the early return, because `RunningHead` keys a scroll
+   * listener on this array. A fresh array every render would tear the listener down and rebuild it
+   * on every frame the strip itself caused.
+   */
+  const headEntries = useMemo(() => {
+    if (!mod) return [];
+    if (activeTab === 'learn') {
+      return (theorySections ?? []).map((section, i) => ({
+        domId: sectionDomId(chapter, i + 1),
+        ref: `§${chapter}.${i + 1}`,
+        title: section.heading,
+      }));
+    }
+    const primary = visualizationMap[mod.id]
+      ? [{ domId: figureDomId(chapter, 1), ref: `fig. ${chapter}.1`, title: mod.title }]
+      : [];
+    return [
+      ...primary,
+      ...(extraVisualizations[mod.id] ?? []).map((viz, i) => ({
+        domId: figureDomId(chapter, i + 2),
+        ref: `fig. ${chapter}.${i + 2}`,
+        title: viz.title,
+      })),
+    ];
+  }, [mod, activeTab, theorySections, chapter]);
+
   if (!mod) return null;
 
   const VisualizationComponent = visualizationMap[mod.id];
@@ -171,6 +202,13 @@ export default function ModuleDetail({ moduleId, figure: routeFigure, onClose }:
       tabIndex={-1}
       className="fixed inset-0 z-50 overflow-auto bg-paper focus:outline-none"
     >
+      <RunningHead
+        scroller={dialogRef}
+        chapter={number}
+        chapterTitle={mod.title}
+        entries={headEntries}
+      />
+
       <div className="max-w-[960px] mx-auto px-6 pb-11">
         {/* The same masthead the landing page carries. A chapter is an issue of the same
             publication, not an overlay on top of one, and the wordmark is the way back to the map. */}

@@ -299,6 +299,21 @@ body::after {
  * `.t-body` and adjust one property inline without fighting specificity.
  */
 @layer components {
+  /**
+   * The serif takes proportional figures; everything else keeps the tabular ones `:root` sets.
+   *
+   * Tabular is right on the map, where forty values re-tint as the pointer crosses and proportional
+   * digits would make the whole grid shimmer. It is wrong in a title: tabular figures pad the 1 out
+   * to the width of a 0, so "19-State Walk" sets with a hole either side of the 1. Newsreader is the
+   * only one of the three subsets carrying `pnum`, and this is the one place it is worth spending —
+   * Inter's subset has neither `pnum` nor `tnum`, so the running prose has nothing to switch.
+   */
+  .t-hero,
+  .t-h2,
+  .t-h3 {
+    font-variant-numeric: proportional-nums lining-nums;
+  }
+
   .t-hero {
     font-family: var(--font-serif);
     font-size: clamp(38px, 7vw, 60px);
@@ -1109,6 +1124,39 @@ body::after {
   }
 
   /**
+   * The running head. Sticky against the chapter, hairline under it, nothing behind it but paper.
+   *
+   * It appears only once the reader is inside a numbered part — before that the chapter's own
+   * masthead is still on screen saying the same thing, and two of them at once is one too many.
+   * Opacity rather than display, so the strip does not shove the whole chapter down 33px on the
+   * scroll that reveals it.
+   *
+   * Fixed rather than sticky. The chapter dialog is itself `fixed inset-0`, so a fixed strip lands
+   * exactly where a sticky one would and takes no space in the flow — sticky would sit at the top of
+   * the document, invisible, and start the chapter 33px lower than it does today.
+   *
+   * `pointer-events: none` because nothing in it can be clicked, and it lies over the chapter's own
+   * masthead while a reader is still up there reading it.
+   *
+   * Not printed. A printed page has the real thing: a folio, a rule, and a page that ends.
+   */
+  .running-head {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 10;
+    pointer-events: none;
+    padding-block: 8px;
+    background-color: var(--paper);
+    border-bottom: 1px solid var(--rule);
+    transition: opacity 160ms ease-out;
+  }
+
+  .running-head[data-active='false'] {
+    opacity: 0;
+    border-bottom-color: transparent;
+  }
+
+  /**
    * The chapter's frontispiece.
    *
    * Capped in height rather than width so ten plates of ten different shapes — 4x12 for the cliff,
@@ -1584,6 +1632,13 @@ body::after {
   /* The grain is a screen texture. On paper it is either invisible — browsers drop backgrounds by
      default — or it is dirt. Gone either way, deliberately rather than by accident. */
   body::after {
+    display: none;
+  }
+
+  /* The running head exists because a scroll has no pages. Paper has pages, and it already carries
+     the real furniture: a folio, a rule, and an edge to stop at. Printing this would put one strip
+     over the top of page one and nothing on any other. */
+  .running-head {
     display: none;
   }
 
