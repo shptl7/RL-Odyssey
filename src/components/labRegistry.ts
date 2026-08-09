@@ -22,6 +22,7 @@ const BlackjackMC = lazy(() => import('./BlackjackMC'));
 const DynaMaze = lazy(() => import('./DynaMaze'));
 const ModelIsWrong = lazy(() => import('./ModelIsWrong'));
 const PrioritisedSweeping = lazy(() => import('./PrioritisedSweeping'));
+const ExpectedVsSample = lazy(() => import('./ExpectedVsSample'));
 const FunctionApprox = lazy(() => import('./FunctionApprox'));
 const BairdCounterexample = lazy(() => import('./BairdCounterexample'));
 const PolicyGradient = lazy(() => import('./PolicyGradient'));
@@ -70,6 +71,7 @@ export const extraVisualizations: Record<string, { title: string; component: Com
   planning: [
     { title: 'When the Model Is Wrong: Dyna-Q vs Dyna-Q+', component: ModelIsWrong },
     { title: 'Prioritised Sweeping vs Uniform Planning', component: PrioritisedSweeping },
+    { title: 'Expected vs Sample Updates', component: ExpectedVsSample },
   ],
   fa: [
     { title: 'Deep Q-Network (DQN) Forward Pass & Replay', component: DQNVisualizer },
