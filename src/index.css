@@ -920,6 +920,24 @@ body::after {
    * is not one. Below 560px the two columns stack, because 88px plus a reading measure does not fit.
    */
   /**
+   * The chapter's frontispiece.
+   *
+   * Capped in height rather than width so ten plates of ten different shapes — 4x12 for the cliff,
+   * 8x90 for Baird's — all occupy the same band of the page. `preserveAspectRatio` on the SVG keeps
+   * each one's proportions, which are its problem's proportions and not a layout decision.
+   */
+  .chapter-plate-figure {
+    margin-top: 32px;
+  }
+
+  .chapter-plate {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: 96px;
+  }
+
+  /**
    * The contact sheet: uniform frames on a uniform pitch, the way a proof sheet is printed.
    *
    * `auto-fill` rather than a fixed column count, so the sheet reflows from six across to two

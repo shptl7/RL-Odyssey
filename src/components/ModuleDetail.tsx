@@ -4,6 +4,7 @@ import { theoryFor } from '../data/theory';
 import { CHAPTER_TILES, chapterNumber, tileCoords } from '../data/grid';
 import GridMiniMap from './GridMiniMap';
 import { CornerTicks } from './PrintFurniture';
+import ChapterPlate from './ChapterPlate';
 import MathBlock from './MathBlock';
 import TheoryNarrative from './TheoryNarrative';
 import { useProgress } from '../hooks/progressContext';
@@ -37,6 +38,23 @@ interface Props {
 }
 
 const TILE_BY_ID = new Map(CHAPTER_TILES.map(chapter => [chapter.id, chapter.tile]));
+
+/**
+ * What each plate is a picture of. These are captions, not decoration: the field is real output
+ * from the chapter's own algorithm, and without a caption a reader has no way to know that.
+ */
+const PLATE_LABELS: Record<string, string> = {
+  bandits: 'the posterior over an arm’s value, after every four pulls',
+  mdps: 'state values under the uniform random policy',
+  dp: 'the same board after value iteration',
+  mc: 'the same values again, averaged from 400 sampled episodes',
+  td: 'best action value per square, after 600 episodes of Q-learning on the cliff',
+  planning: 'the maze’s optimal values, which is what having a model buys',
+  fa: 'approximation error per pass, collapsing but never to nothing',
+  triad: 'eight weights under off-policy semi-gradient TD, diverging',
+  traces: 'eligibility traces decaying behind a walk',
+  pg: 'the return surface a policy gradient climbs',
+};
 
 export default function ModuleDetail({ moduleId, onClose }: Props) {
   const mod = modules.find(m => m.id === moduleId);
@@ -144,6 +162,22 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
               {mod.title}
             </h2>
             <p className="t-deck mt-3">{mod.subtitle}</p>
+
+            {/**
+             * The frontispiece, under the deck rather than beside it: the header's right-hand side
+             * already holds two controls, and a plate next to them would read as a third.
+             *
+             * Captioned, because a field with no caption is decoration — and this one is not
+             * decoration, it is the chapter's own algorithm run and printed.
+             */}
+            <figure className="chapter-plate-figure">
+              <ChapterPlate moduleId={mod.id} label={PLATE_LABELS[mod.id] ?? mod.title} />
+              {PLATE_LABELS[mod.id] && (
+                <figcaption className="t-caption mt-3">
+                  plate {String(number).padStart(2, '0')} — {PLATE_LABELS[mod.id]}
+                </figcaption>
+              )}
+            </figure>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
