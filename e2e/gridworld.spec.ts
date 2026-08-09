@@ -251,7 +251,9 @@ test('arrow keys step over walls rather than stopping at them', async ({ page })
   await page.keyboard.press('ArrowRight');
 
   const label = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
-  expect(label).toBe('Chapter 06, Planning & Learning, 2 labs');
+  // Three since chapter 8.4 landed. The tile announces what the registry holds, so this literal
+  // moves when a lab is added — which is the point of it being stated rather than derived here.
+  expect(label).toBe('Chapter 06, Planning & Learning, 3 labs');
 });
 
 test('keyboard focus re-roots the heat exactly as hover does', async ({ page }) => {

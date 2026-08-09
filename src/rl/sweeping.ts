@@ -81,6 +81,15 @@ export class PriorityQueue {
     return bestKey;
   }
 
+  /**
+   * The priorities held, largest first — for a figure that wants to show the queue rather than
+   * only its length. Read-only by construction: it hands back a copy of the values, so a caller
+   * cannot reach in and reorder the queue it is drawing.
+   */
+  snapshot(): number[] {
+    return [...this.priorities.values()].sort((a, b) => b - a);
+  }
+
   get size(): number {
     return this.priorities.size;
   }
@@ -290,7 +299,7 @@ export function sweepingStep(
  * `predecessors` and `queue` are carried through unused, only so `SweepState` stays one shape for
  * both planners.
  */
-function uniformPlanningStep(
+export function uniformPlanningStep(
   state: SweepState,
   layout: MazeLayout,
   config: SweepConfig,
@@ -346,7 +355,7 @@ function greedyAction(Q: number[][][], r: number, c: number): number {
  * an agent can stumble to the goal in far more than the optimal number of steps long before its
  * policy is actually optimal.
  */
-function greedyReachesOptimal(Q: number[][][], layout: MazeLayout): boolean {
+export function greedyReachesOptimal(Q: number[][][], layout: MazeLayout): boolean {
   const optimal = greedyOptimalLength(layout);
   let r = layout.start[0];
   let c = layout.start[1];

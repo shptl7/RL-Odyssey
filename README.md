@@ -1,7 +1,7 @@
 # RL Odyssey
 
 An interactive visual guide to reinforcement learning, following *Reinforcement Learning: An
-Introduction* by Sutton & Barto (2nd edition). Ten curriculum modules, twenty-four simulation
+Introduction* by Sutton & Barto (2nd edition). Ten curriculum modules, twenty-five simulation
 labs, and a guided theory narrative for each chapter with the maths introduced where it is
 motivated rather than listed.
 
@@ -67,7 +67,7 @@ src/
                 useGridworldAgent (Figure 1's agent, its trail and the tile geometry)
   utils/        palette.ts (every colour on the site), miniMap.ts (the map, as data),
                 chart.ts (plot primitives), mazeCanvas.ts, scroll.ts (reduced-motion aware)
-  components/   Page sections + 22 lab components (24 lab slots across modules —
+  components/   Page sections + 23 lab components (25 lab slots across modules —
                   BackupTreeVisualizer is reused in three), lazy-loaded per module
   data/         curriculum.ts — module content, formulas, resources
                 grid.ts       — the 8x5 map: walls, chapter tiles, BFS, value function
