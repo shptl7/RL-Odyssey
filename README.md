@@ -15,6 +15,11 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
+> **If `npm install` throws `Class extends value undefined is not a constructor or null`,** you are
+> on npm 11.19 with Node 26, which is a broken pairing — `npm run <script>` still works, which makes
+> it look like something else. Use `corepack pnpm install` instead (corepack ships with Node), and
+> invoke local tools directly as `./node_modules/.bin/<tool>` rather than through `npx`.
+
 ## Scripts
 
 | Command | What it does |
@@ -33,9 +38,14 @@ npm run dev          # http://localhost:5173
 code-split into an entry chunk plus one chunk per lab, so it needs a server to fetch them.
 Any static host works (GitHub Pages, Netlify, Vercel, S3, `npm run preview`).
 
-Initial payload is ~302 kB raw / ~87 kB gzip. The labs (5–13 kB each) and KaTeX (261 kB)
-load on demand, so a visitor who reads one module never downloads the labs belonging to the
-other nine.
+Initial payload is ~293 kB raw / ~89 kB gzip of JS and CSS, plus 90 kB of self-hosted fonts and a
+4.3 kB paper-grain tile — about 185 kB over the wire for the landing page. The labs (5–13 kB each),
+the chapter template, and KaTeX (261 kB) all load on demand, so a visitor who reads one chapter
+never downloads the labs belonging to the other nine. A visitor who reads none never downloads KaTeX
+at all.
+
+Lighthouse on the built output: **100 / 100 / 100 / 100** desktop, **96 / 100 / 100 / 100** mobile.
+Cumulative layout shift is 0.00 and total blocking time is 0 ms.
 
 ## Architecture
 
@@ -51,13 +61,21 @@ src/
                   approx.ts     Linear function approximation (Fourier/poly/RBF)
                   mlp.ts        Small MLP, seeded, for the DQN lab
                   random.ts     Seeded RNG, Gaussian/Gamma/Beta, argmax helpers
-  hooks/        useCanvas (DPR sizing + resize redraw), useRunLoop,
-                useProgress (single source of truth), useDialog (focus trap),
-                useModuleRoute (hash routing), useActiveSection (scroll spy)
-  utils/        chart.ts (plot primitives), scroll.ts (reduced-motion aware)
+  hooks/        useCanvas (DPR sizing + resize redraw), useRunLoop, useDeferredCompute,
+                ProgressProvider (single source of truth), useDialog (focus trap),
+                useModuleRoute (hash routing), useMediaQuery,
+                useGridworldAgent (Figure 1's agent, its trail and the tile geometry)
+  utils/        palette.ts (every colour on the site), miniMap.ts (the map, as data),
+                chart.ts (plot primitives), mazeCanvas.ts, scroll.ts (reduced-motion aware)
   components/   Page sections + 22 lab components (24 lab slots across modules —
                   BackupTreeVisualizer is reused in three), lazy-loaded per module
   data/         curriculum.ts — module content, formulas, resources
+                grid.ts       — the 8x5 map: walls, chapter tiles, BFS, value function
+                theory/       — one guided narrative per chapter
+scripts/        Build plugins and generators, all run from vite.config.ts or by hand:
+                prerender.ts  — emits a static page per chapter, KaTeX rendered in Node
+                houseStyle.ts — the design rules that are checkable, checked at build
+                grain.mjs, halftone.mjs, font-metrics.mjs, og.mjs
 ```
 
 ### Two conventions worth knowing
@@ -71,6 +89,38 @@ the simulation.
 **Randomness is drawn outside state updaters.** Where an updater needs random numbers, they're
 generated in the event handler and passed in, so the updater stays a pure function of its
 inputs. `src/rl/random.ts` provides a seeded RNG for anything that needs reproducibility.
+
+## Design system
+
+The site is set as a printed document in two inks, and the rules are not stylistic preference —
+most of them are enforced at build time and will fail your build rather than drift.
+
+The authoritative specification is
+[`docs/specs/2026-08-08-gridworld-editorial-build-brief.md`](docs/specs/2026-08-08-gridworld-editorial-build-brief.md),
+which carries the brief verbatim plus every deviation and a verified acceptance checklist. The short
+version:
+
+- **Two inks, strictly divided.** Coral `--accent` is for **data** — the heat plates, the agent, its
+  trail, the versal, the reward curve. Blue `--second-ink` is for **structure** — rings, captions,
+  eyebrows, figure rules, crop marks, the folio. Coral used for structure is a bug. When the data ink
+  is set as type it becomes `--accent-deep`, because coral as 12px text fails AA; `textInkFor()` in
+  `src/utils/palette.ts` makes that decision in one place.
+- **Colour lives in exactly two files.** `src/index.css` declares it, `src/utils/palette.ts` mirrors
+  it for the canvases, and a test parses the stylesheet to prove they agree. A hex anywhere else
+  fails the build.
+- **A 4px baseline.** Every line-height is a whole multiple of 4, which is why Figure 1's grid is
+  exactly 296px and why a figure dropped into prose leaves the following text where it was.
+- **Two font weights, 400 and 500.** No bold. At these sizes 700 reads as a different typeface
+  rather than as emphasis.
+- **Depth comes from paper and hairlines.** Every Tailwind shadow is mapped to `none`; there is no
+  `backdrop-filter` and no gradient. `.panel-sunk` and `.panel-lab` are the two recessed surfaces.
+- **Figure 1 is navigation and data at once.** The tile values are a real value function —
+  `V(s) = γ^d(s)` by BFS from the goal at γ=0.85 — not decoration. The map's geometry is enforced by
+  `assertGridInvariants()`, so a chapter cannot be moved somewhere unreachable.
+
+Run `npm run build` after any visual change: `scripts/houseStyle.ts` checks the palette, the font
+weights, `transition-all`, `!important`, suppressed focus rings and retired token names, and reports
+the file, the line and the reason.
 
 ## Testing
 
@@ -102,7 +152,11 @@ bug lived in the components.
 - Manual-control labs (CartPole, MountainCar) have on-screen press-and-hold buttons, so they
   work on touch as well as with arrow keys.
 - Dialogs trap focus, close on Escape, lock background scroll, and restore focus on close.
-- `prefers-reduced-motion` disables the looping decorative animations.
+- `prefers-reduced-motion` cuts transitions to 0.01ms and stops the agent animating — it walks its
+  route instantly and still draws the whole trail, so the information the walk carries survives
+  without the motion. There are no looping decorative animations left to disable.
+- Contrast is measured, not assumed: `e2e/contrast.spec.ts` walks every text node on the landing
+  page and in a chapter, labs included, and `e2e/axe.spec.ts` runs axe over the same pages.
 
 ## Notes and caveats
 
@@ -111,8 +165,10 @@ bug lived in the components.
 - **KaTeX version coupling.** The stylesheet is loaded from a CDN in `index.html` and pinned
   with an SRI hash. It must stay in lockstep with the `katex` dependency in `package.json`, or
   glyph metrics break silently. Bundling it instead would inline ~1.4 MB of base64 fonts.
-- **Webfonts** (Inter, JetBrains Mono) come from Google Fonts. There's a full system-font
-  fallback stack, so a blocked CDN degrades cleanly rather than breaking layout.
+- **Webfonts are self-hosted**, not fetched from Google: Inter, Newsreader and JetBrains Mono, Latin
+  subset, variable, 89.8 kB for all three. They live under `src/assets/fonts/` rather than `public/`
+  so Vite fingerprints and rewrites the URLs. Each has a metric-matched fallback measured by
+  `scripts/font-metrics.mjs` — that is what holds cumulative layout shift at 0.00 across the swap.
 - The DQN lab's network is **untrained** — fixed seeded weights. It shows a real forward pass
   (real matrix multiplies, real activations on every neuron), not a skilled agent.
 
