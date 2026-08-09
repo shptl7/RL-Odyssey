@@ -276,7 +276,7 @@ export default function ActorCriticDiagram() {
                 setProgress(1);
               }}
               aria-pressed={mode === m.id}
-              className={`px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 t-figure-note font-medium transition-colors cursor-pointer ${
                 mode === m.id ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft hover:text-ink'
               }`}
             >
@@ -288,7 +288,7 @@ export default function ActorCriticDiagram() {
         <button
           onClick={runAnimation}
           disabled={isAnimating}
-          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl t-label bg-accent text-ink disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
         >
           {isAnimating ? 'Animating…' : '▶ Run Data Flow'}
         </button>
@@ -296,7 +296,7 @@ export default function ActorCriticDiagram() {
         {mode === 'a2c' && (
           <>
             <div className="flex items-center gap-2">
-              <label className="text-xs text-ink-soft font-mono" htmlFor="a2c-n">n</label>
+              <label className="t-figure-note text-ink-soft font-mono" htmlFor="a2c-n">n</label>
               <input
                 id="a2c-n"
                 type="range"
@@ -306,10 +306,10 @@ export default function ActorCriticDiagram() {
                 onChange={e => setNSteps(parseInt(e.target.value))}
                 className="w-20 accent-accent"
               />
-              <span className="text-xs font-mono text-accent-deep w-6">{nSteps}</span>
+              <span className="t-caption text-accent-deep w-6">{nSteps}</span>
             </div>
             <div className="flex items-center gap-2">
-              <label className="text-xs text-ink-soft font-mono" htmlFor="a2c-workers">workers</label>
+              <label className="t-figure-note text-ink-soft font-mono" htmlFor="a2c-workers">workers</label>
               <input
                 id="a2c-workers"
                 type="range"
@@ -319,7 +319,7 @@ export default function ActorCriticDiagram() {
                 onChange={e => setWorkers(parseInt(e.target.value))}
                 className="w-20 accent-accent"
               />
-              <span className="text-xs font-mono text-accent-deep w-6">{workers}</span>
+              <span className="t-caption text-accent-deep w-6">{workers}</span>
             </div>
           </>
         )}
@@ -349,15 +349,15 @@ export default function ActorCriticDiagram() {
           >
             <div className="flex items-center gap-2 mb-1">
               <span
-                className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-medium text-accent-deep shrink-0"
+                className="w-5 h-5 rounded-full flex items-center justify-center t-figure-note font-medium text-accent-deep shrink-0"
                 style={{ backgroundColor: s.color }}
                 aria-hidden="true"
               >
                 {i + 1}
               </span>
-              <span className="text-xs font-medium text-ink">{s.label}</span>
+              <span className="t-figure-note font-medium text-ink">{s.label}</span>
             </div>
-            <p className="text-xs text-ink-soft">{s.desc}</p>
+            <p className="t-figure-note text-ink-soft">{s.desc}</p>
           </div>
         ))}
       </div>
@@ -369,8 +369,8 @@ export default function ActorCriticDiagram() {
             mode === 'ac' ? 'border-accent' : 'border-ink/10 opacity-50'
           }`}
         >
-          <h4 className="text-sm font-medium text-accent-deep mb-2">One-step Actor-Critic</h4>
-          <ul className="text-xs text-ink-soft space-y-1">
+          <h4 className="t-label text-accent-deep mb-2">One-step Actor-Critic</h4>
+          <ul className="t-figure-note text-ink-soft space-y-1">
             <li>• Critic signal: δ = r + γV(s′) − V(s)</li>
             <li>• One transition per update — highest bias, lowest variance</li>
             <li>• Single environment, update after every step</li>
@@ -382,8 +382,8 @@ export default function ActorCriticDiagram() {
             mode === 'a2c' ? 'border-accent' : 'border-ink/10 opacity-50'
           }`}
         >
-          <h4 className="text-sm font-medium text-accent-deep mb-2">A2C</h4>
-          <ul className="text-xs text-ink-soft space-y-1">
+          <h4 className="t-label text-accent-deep mb-2">A2C</h4>
+          <ul className="t-figure-note text-ink-soft space-y-1">
             <li>• Critic signal: Â = Σₖ γᵏrₖ + γⁿV(s₊ₙ) − V(s)</li>
             <li>• n = {nSteps} real rewards before bootstrapping — less bias</li>
             <li>• {workers} envs stepped in lockstep, then one batched update</li>
@@ -392,7 +392,7 @@ export default function ActorCriticDiagram() {
         </div>
       </div>
 
-      <div className="panel-lab rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">Why Actor-Critic?</strong> The actor learns{' '}

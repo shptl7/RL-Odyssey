@@ -38,7 +38,7 @@ export default function HoldButton({ onPress, onRelease, active, label, children
         if (e.key === ' ' || e.key === 'Enter') onRelease();
       }}
       onBlur={onRelease}
-      className={`select-none touch-none px-5 py-3 rounded-xl text-lg font-medium transition-colors cursor-pointer ${
+      className={`select-none touch-none px-5 py-3 rounded-xl t-readout transition-colors cursor-pointer ${
         active
           ? 'bg-accent text-ink'
           : 'panel-lab text-ink hover:text-ink active:bg-accent/30'

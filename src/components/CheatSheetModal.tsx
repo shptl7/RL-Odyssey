@@ -67,17 +67,17 @@ export default function CheatSheetModal({ onClose }: Props) {
         {/* Modal Header */}
         <div className="p-4 sm:p-6 border-b border-ink/10 flex items-center justify-between gap-3 bg-paper-sunk/80">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center text-xl shrink-0" aria-hidden="true">
+            <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center t-readout shrink-0" aria-hidden="true">
                           </div>
             <div className="min-w-0">
-              <h2 id="cheat-sheet-title" className="text-lg sm:text-xl font-medium text-ink">RL Master Cheat Sheet</h2>
-              <p className="text-xs text-ink-soft truncate">Quick Reference for Sutton &amp; Barto Theory &amp; Algorithms</p>
+              <h2 id="cheat-sheet-title" className="t-h3 text-ink">RL Master Cheat Sheet</h2>
+              <p className="t-figure-note text-ink-soft truncate">Quick Reference for Sutton &amp; Barto Theory &amp; Algorithms</p>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={copySheet}
-              className="px-3 py-1.5 rounded-xl text-xs font-medium bg-paper-sunk hover:bg-rule text-ink transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl t-label bg-paper-sunk hover:bg-rule text-ink transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               {copyFailed ? '✕ Copy failed' : copied ? '✓ Copied Markdown' : 'Copy Markdown'}
             </button>
@@ -92,34 +92,34 @@ export default function CheatSheetModal({ onClose }: Props) {
         </div>
 
         {/* Scrollable Content */}
-        <div className="p-6 overflow-y-auto space-y-6 text-sm">
+        <div className="p-6 overflow-y-auto space-y-6 t-body">
           {/* Section 1: Bellman Equations */}
           <div className="space-y-3">
-            <h3 className="text-sm font-medium text-accent-deep uppercase tracking-wider flex items-center gap-2">
+            <h3 className="t-eyebrow flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-accent" />
               1. Bellman Equations Summary
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="bg-paper-sunk rounded-xl p-4 border border-ink/5">
-                <div className="text-xs font-mono text-ink-soft mb-1">State Value v_π(s)</div>
+                <div className="t-caption text-ink-soft mb-1">State Value v_π(s)</div>
                 <div className="text-center py-1">
                   <MathBlock latex="v_\pi(s) = \sum_a \pi(a|s) \sum_{s',r} p(s',r|s,a)[r + \gamma v_\pi(s')]" display />
                 </div>
               </div>
               <div className="bg-paper-sunk rounded-xl p-4 border border-ink/5">
-                <div className="text-xs font-mono text-ink-soft mb-1">Action Value q_π(s,a)</div>
+                <div className="t-caption text-ink-soft mb-1">Action Value q_π(s,a)</div>
                 <div className="text-center py-1">
                   <MathBlock latex="q_\pi(s,a) = \sum_{s',r} p(s',r|s,a)[r + \gamma \sum_{a'} \pi(a'|s') q_\pi(s',a')]" display />
                 </div>
               </div>
               <div className="bg-paper-sunk rounded-xl p-4 border border-ink/5">
-                <div className="text-xs font-mono text-ink-soft mb-1">Bellman Optimality v*(s)</div>
+                <div className="t-caption text-ink-soft mb-1">Bellman Optimality v*(s)</div>
                 <div className="text-center py-1">
                   <MathBlock latex="v_*(s) = \max_a \sum_{s',r} p(s',r|s,a)[r + \gamma v_*(s')]" display />
                 </div>
               </div>
               <div className="bg-paper-sunk rounded-xl p-4 border border-ink/5">
-                <div className="text-xs font-mono text-ink-soft mb-1">Bellman Optimality q*(s,a)</div>
+                <div className="t-caption text-ink-soft mb-1">Bellman Optimality q*(s,a)</div>
                 <div className="text-center py-1">
                   <MathBlock latex="q_*(s,a) = \sum_{s',r} p(s',r|s,a)[r + \gamma \max_{a'} q_*(s',a')]" display />
                 </div>
@@ -129,12 +129,12 @@ export default function CheatSheetModal({ onClose }: Props) {
 
           {/* Section 2: Algorithm Comparison Matrix */}
           <div className="space-y-3">
-            <h3 className="text-sm font-medium text-accent-deep uppercase tracking-wider flex items-center gap-2">
+            <h3 className="t-eyebrow flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-accent" />
               2. RL Algorithm Comparison Matrix
             </h3>
             <div className="overflow-x-auto rounded-xl border border-ink/5 bg-paper-sunk">
-              <table className="w-full text-xs text-left">
+              <table className="w-full t-figure-note text-left">
                 <thead className="bg-paper-sunk/60 text-ink-soft font-mono">
                   <tr>
                     <th className="p-3">Algorithm</th>
@@ -194,11 +194,11 @@ export default function CheatSheetModal({ onClose }: Props) {
 
           {/* Section 3: Deep RL Taxonomy */}
           <div className="space-y-3">
-            <h3 className="text-sm font-medium text-accent-deep uppercase tracking-wider flex items-center gap-2">
+            <h3 className="t-eyebrow flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-accent" />
               3. Deep RL Taxonomy & Modern Extensions
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 t-figure-note">
               <div className="panel-lab rounded-xl p-4">
                 <div className="font-medium text-accent-deep mb-1">DQN Family</div>
                 <p className="text-ink-soft">

@@ -40,7 +40,9 @@ export default function ProgressDashboard({ onSelectModule }: Props) {
             { label: 'time in the tab', value: formattedTimeSpent },
           ].map(stat => (
             <div key={stat.label}>
-              <dd className="font-mono text-[30px] leading-none text-ink">{stat.value}</dd>
+              {/* A readout, and now the scale's readout: 20/28 rather than 30px on `leading-none`,
+                  which was the one figure on the landing page not sitting on the baseline. */}
+              <dd className="t-readout">{stat.value}</dd>
               <dt className="t-caption mt-2">{stat.label}</dt>
             </div>
           ))}

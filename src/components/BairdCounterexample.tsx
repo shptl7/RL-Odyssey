@@ -175,7 +175,7 @@ export default function BairdCounterexample() {
     : `Weight trajectories for Baird's counterexample over ${STEPS} steps, log scale of absolute weight, currently set to ${describeConfig(featureMode, bootstrap, offPolicy)}. Maximum absolute weight reached: ${result.maxAbsWeight.toExponential(2)}.`;
 
   const toggleButtonClass = (active: boolean) =>
-    `px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+    `px-3 py-1.5 t-figure-note font-medium transition-colors cursor-pointer ${
       active ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft hover:text-ink'
     }`;
 
@@ -185,7 +185,7 @@ export default function BairdCounterexample() {
           on the divergence. */}
       <div className="flex flex-col gap-4">
         <div className="flex items-center gap-3 flex-wrap">
-          <span className="text-xs text-ink-soft font-mono w-32 shrink-0">Features</span>
+          <span className="t-figure-note text-ink-soft font-mono w-32 shrink-0">Features</span>
           <div
             role="group"
             aria-label="Feature representation"
@@ -209,7 +209,7 @@ export default function BairdCounterexample() {
         </div>
 
         <div className="flex items-start gap-3 flex-wrap">
-          <span className="text-xs text-ink-soft font-mono w-32 shrink-0 pt-1.5">Bootstrapping</span>
+          <span className="t-figure-note text-ink-soft font-mono w-32 shrink-0 pt-1.5">Bootstrapping</span>
           <div className="flex flex-col gap-1.5 max-w-xl">
             <div
               role="group"
@@ -231,7 +231,7 @@ export default function BairdCounterexample() {
                 Off (γ = 0)
               </button>
             </div>
-            <p className="text-[11px] leading-relaxed text-ink-soft">
+            <p className="t-caption text-ink-soft">
               &gamma; = 0 makes the agent myopic — which changes the problem in general —
               but not on this one: every reward here is zero, so the correct value function is
               zero whichever &gamma; you pick. This toggle removes bootstrapping without changing
@@ -245,7 +245,7 @@ export default function BairdCounterexample() {
         </div>
 
         <div className="flex items-center gap-3 flex-wrap">
-          <span className="text-xs text-ink-soft font-mono w-32 shrink-0">Behaviour</span>
+          <span className="t-figure-note text-ink-soft font-mono w-32 shrink-0">Behaviour</span>
           <div
             role="group"
             aria-label="Behaviour policy"
@@ -272,17 +272,17 @@ export default function BairdCounterexample() {
           <button
             onClick={compute}
             disabled={isComputing}
-            className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+            className="px-4 py-2 rounded-xl t-label panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
           >
             {isComputing ? 'Computing…' : result ? '↻ Recompute' : "▶ Run Baird's counterexample"}
           </button>
 
-          <span className="text-xs text-ink-soft font-mono">
+          <span className="t-figure-note text-ink-soft font-mono">
             {STEPS} steps · seed {SEED}
           </span>
 
           {stale && (
-            <span className="text-xs text-accent-deep">
+            <span className="t-figure-note text-accent-deep">
               Shown chart used {describeConfig(resultConfig!.featureMode, resultConfig!.gamma > 0, resultConfig!.offPolicy)}
               {' '}— recompute to reflect the toggles above.
             </span>
@@ -313,25 +313,25 @@ export default function BairdCounterexample() {
       </div>
 
       {/* Chart */}
-      <p className="text-xs text-ink-soft">
+      <p className="t-figure-note text-ink-soft">
         The vertical axis is held fixed across all four configurations below, so a bounded run
         shows it by staying low — not by the axis shrinking to fit around it.
       </p>
       <canvas ref={canvasRef} className="w-full h-72 rounded-xl" role="img" aria-label={chartAriaLabel} />
 
       {/* Reported in text, not only drawn — the number a screen-reader user gets. */}
-      <div className="text-sm font-mono text-ink">
+      <div className="t-label font-mono text-ink">
         Maximum |weight| reached: {result ? result.maxAbsWeight.toExponential(2) : '—'}
       </div>
 
-      <p className="text-xs text-ink-soft">
+      <p className="t-figure-note text-ink-soft">
         The true value function is zero everywhere here, and w&nbsp;=&nbsp;0 expresses it exactly
         — nothing about this problem is too hard for the approximator to represent. Turn any
         single toggle off above and no weight ever climbs above 10 in magnitude — w6's own starting
         value; leave all three set and they leave for six orders of magnitude instead.
       </p>
 
-      <div className="panel-lab rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">What to look for:</strong> w7 — the weight every

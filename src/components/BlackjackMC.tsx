@@ -330,7 +330,7 @@ export default function BlackjackMC() {
                 reset();
               }}
               aria-pressed={policy === p}
-              className={`px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 t-figure-note font-medium transition-colors cursor-pointer ${
                 policy === p ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft hover:text-ink'
               }`}
             >
@@ -348,7 +348,7 @@ export default function BlackjackMC() {
               key={v.id}
               onClick={() => setAceView(v.id)}
               aria-pressed={aceView === v.id}
-              className={`px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 t-figure-note font-medium transition-colors cursor-pointer ${
                 aceView === v.id ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft hover:text-ink'
               }`}
             >
@@ -358,7 +358,7 @@ export default function BlackjackMC() {
         </div>
 
         <div className="flex items-center gap-2">
-          <label className="text-xs text-ink-soft font-mono" htmlFor="bj-speed">speed</label>
+          <label className="t-figure-note text-ink-soft font-mono" htmlFor="bj-speed">speed</label>
           <input
             id="bj-speed"
             type="range"
@@ -371,55 +371,55 @@ export default function BlackjackMC() {
         </div>
         <button
           onClick={() => setIsRunning(r => !r)}
-          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink cursor-pointer"
+          className="px-4 py-2 rounded-xl t-label bg-accent text-ink cursor-pointer"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
         <button
           onClick={runEpisode}
           disabled={isRunning}
-          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl t-label panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
         >
           Episode →
         </button>
         <button
           onClick={reset}
-          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors cursor-pointer"
+          className="px-4 py-2 rounded-xl t-label panel-lab text-ink hover:text-ink transition-colors cursor-pointer"
         >
           ↻ Reset
         </button>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
-        <div className="panel-lab rounded-xl p-4 text-center">
-          <div className="text-2xl font-medium text-ink">{episodes}</div>
-          <div className="text-xs text-ink-soft">Episodes</div>
+      <div className="figure-stats">
+        <div className="figure-stat">
+          <div className="t-readout text-ink">{episodes}</div>
+          <div className="t-figure-note text-ink-soft">Episodes</div>
         </div>
-        <div className="panel-lab rounded-xl p-4 text-center">
-          <div className="text-2xl font-medium text-accent-deep">{tally.wins}</div>
-          <div className="text-xs text-ink-soft">Wins</div>
+        <div className="figure-stat">
+          <div className="t-readout text-accent-deep">{tally.wins}</div>
+          <div className="t-figure-note text-ink-soft">Wins</div>
         </div>
-        <div className="panel-lab rounded-xl p-4 text-center">
-          <div className="text-2xl font-medium text-accent-deep">{tally.losses}</div>
-          <div className="text-xs text-ink-soft">Losses</div>
+        <div className="figure-stat">
+          <div className="t-readout text-accent-deep">{tally.losses}</div>
+          <div className="t-figure-note text-ink-soft">Losses</div>
         </div>
-        <div className="panel-lab rounded-xl p-4 text-center">
-          <div className="text-2xl font-medium text-ink-soft">{tally.draws}</div>
-          <div className="text-xs text-ink-soft">Draws</div>
+        <div className="figure-stat">
+          <div className="t-readout text-ink-soft">{tally.draws}</div>
+          <div className="t-figure-note text-ink-soft">Draws</div>
         </div>
-        <div className="panel-lab rounded-xl p-4 text-center">
-          <div className="text-2xl font-medium text-accent-deep">{winRate}%</div>
-          <div className="text-xs text-ink-soft">Win Rate</div>
+        <div className="figure-stat">
+          <div className="t-readout text-accent-deep">{winRate}%</div>
+          <div className="t-figure-note text-ink-soft">Win Rate</div>
         </div>
       </div>
 
       {/* Last episode */}
       {lastEpisode && (
         <div className="panel-lab rounded-xl p-4">
-          <div className="text-xs font-mono text-ink-soft mb-2">Last Episode</div>
+          <div className="t-caption text-ink-soft mb-2">Last Episode</div>
           {lastEpisode.states.length === 0 ? (
-            <div className="text-xs text-ink-soft">
+            <div className="t-figure-note text-ink-soft">
               Natural blackjack dealt — no decision to make.
             </div>
           ) : (
@@ -428,7 +428,7 @@ export default function BlackjackMC() {
                 const [sum, dealer, ace] = state.split('-');
                 return (
                   <div key={i} className="flex items-center gap-1">
-                    <div className="px-2 py-1 rounded bg-paper-sunk text-xs font-mono">
+                    <div className="px-2 py-1 rounded bg-paper-sunk t-caption">
                       <span className="text-ink-soft">P:</span>
                       <span className="text-ink">{sum}</span>
                       {ace === '1' && <span className="text-accent-deep">ᴬ</span>}
@@ -437,7 +437,7 @@ export default function BlackjackMC() {
                       <span className="text-ink">{dealer === '1' ? 'A' : dealer}</span>
                     </div>
                     <span
-                      className={`text-xs font-medium ${
+                      className={`t-figure-note font-medium ${
                         lastEpisode.actions[i] === 0 ? 'text-accent-deep' : 'text-accent-deep'
                       }`}
                     >
@@ -448,7 +448,7 @@ export default function BlackjackMC() {
                 );
               })}
               <span
-                className={`ml-2 px-2 py-1 rounded text-xs font-medium ${
+                className={`ml-2 px-2 py-1 rounded t-figure-note font-medium ${
                   lastEpisode.reward === 1
                     ? 'bg-accent/20 text-accent-deep'
                     : lastEpisode.reward === -1
@@ -464,7 +464,7 @@ export default function BlackjackMC() {
                   ? 'LOSS'
                   : 'DRAW'}
               </span>
-              <span className="text-[10px] text-ink-soft font-mono">
+              <span className="t-caption text-ink-soft font-mono">
                 dealer {lastEpisode.dealerSum}
               </span>
             </div>
@@ -474,7 +474,7 @@ export default function BlackjackMC() {
 
       {/* Heatmap */}
       <div>
-        <div className="text-xs font-mono text-ink-soft mb-2 flex items-center justify-between">
+        <div className="t-caption text-ink-soft mb-2 flex items-center justify-between">
           <span>State Value V(s) — player sum vs dealer showing</span>
           <span>{statesSeen} states visited</span>
         </div>
@@ -486,7 +486,7 @@ export default function BlackjackMC() {
         />
       </div>
 
-      <div className="panel-lab rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">Monte Carlo:</strong> values come from averaging the

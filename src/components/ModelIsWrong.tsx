@@ -231,7 +231,7 @@ export default function ModelIsWrong() {
               key={key}
               onClick={() => changeScenario(key)}
               aria-pressed={scenario === key}
-              className={`px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 t-figure-note font-medium transition-colors cursor-pointer ${
                 scenario === key ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft hover:text-ink'
               }`}
             >
@@ -242,7 +242,7 @@ export default function ModelIsWrong() {
         <button
           onClick={() => setIsRunning(r => !r)}
           disabled={steps >= cap}
-          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl t-label bg-accent text-ink cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
@@ -262,7 +262,7 @@ export default function ModelIsWrong() {
                 ? `The walls already moved at step ${switchStep}.`
                 : 'Move the walls at the current step instead of waiting.'
           }
-          className={`px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors ${
+          className={`px-4 py-2 rounded-xl t-label panel-lab text-ink hover:text-ink transition-colors ${
             switchGateClosed ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
           }`}
         >
@@ -271,11 +271,11 @@ export default function ModelIsWrong() {
         </button>
         <button
           onClick={reset}
-          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors cursor-pointer"
+          className="px-4 py-2 rounded-xl t-label panel-lab text-ink hover:text-ink transition-colors cursor-pointer"
         >
           ↻ Reset
         </button>
-        <div className="text-sm text-ink-soft font-mono ml-auto">
+        <div className="t-label text-ink-soft font-mono ml-auto">
           t {steps}/{cap} {afterSwitch && <span className="text-accent-deep">· walls changed</span>}
         </div>
       </div>
@@ -284,7 +284,7 @@ export default function ModelIsWrong() {
           span is the screen-reader-reachable explanation for the gated button above
           (aria-describedby) — scoped to just that sentence, not the whole paragraph, so a screen
           reader reaches the gate explanation directly instead of the parameter readout first. */}
-      <p className="text-xs text-ink-soft leading-relaxed">
+      <p className="t-figure-note">
         <span className="font-mono text-ink-soft">
           n = {config.planningSteps} · α = {config.alpha} · ε = {config.epsilon} · κ ={' '}
           {DYNA_PLUS_KAPPA} for Dyna-Q+, 0 for Dyna-Q
@@ -337,7 +337,7 @@ export default function ModelIsWrong() {
           .join(', ')}.`}
       />
 
-      <div className="panel-lab rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">A model is a memory, and memories go stale.</strong>{' '}

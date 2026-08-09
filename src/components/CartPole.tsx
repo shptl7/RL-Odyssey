@@ -193,7 +193,7 @@ export default function CartPole() {
               key={p}
               onClick={() => setPolicy(p)}
               aria-pressed={policy === p}
-              className={`px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 t-figure-note font-medium transition-colors cursor-pointer ${
                 policy === p ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft'
               }`}
             >
@@ -203,15 +203,15 @@ export default function CartPole() {
         </div>
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink"
+          className="px-4 py-2 rounded-xl t-label bg-accent text-ink"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
-        <button onClick={reset} className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors">
+        <button onClick={reset} className="px-4 py-2 rounded-xl t-label panel-lab text-ink hover:text-ink transition-colors">
           ↻ Reset
         </button>
         {policy === 'manual' && (
-          <span className="text-xs text-ink-soft hidden sm:inline">Use ← → arrow keys</span>
+          <span className="t-figure-note text-ink-soft hidden sm:inline">Use ← → arrow keys</span>
         )}
       </div>
 
@@ -246,16 +246,16 @@ export default function CartPole() {
       />
 
       {/* State display */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="figure-stats">
         {[
           { label: 'Position (x)', value: state.x, unit: 'm' },
           { label: 'Velocity (ẋ)', value: state.xDot, unit: 'm/s' },
           { label: 'Angle (θ)', value: state.theta * 180 / Math.PI, unit: '°' },
           { label: 'Angular Vel (θ̇)', value: state.thetaDot, unit: 'rad/s' },
         ].map((s, i) => (
-          <div key={i} className="panel-lab rounded-xl p-3 text-center">
-            <div className="text-xs text-ink-soft mb-1">{s.label}</div>
-            <div className="text-sm font-mono text-ink">
+          <div key={i} className="figure-stat">
+            <div className="t-figure-note text-ink-soft mb-1">{s.label}</div>
+            <div className="t-label font-mono text-ink">
               {s.value.toFixed(3)} <span className="text-ink-soft">{s.unit}</span>
             </div>
           </div>
@@ -265,7 +265,7 @@ export default function CartPole() {
       {/* Episode history */}
       {episodeHistory.length > 0 && (
         <div className="panel-lab rounded-xl p-4">
-          <div className="text-xs font-mono text-ink-soft mb-2">Episode Lengths (last 20)</div>
+          <div className="t-caption text-ink-soft mb-2">Episode Lengths (last 20)</div>
           <div className="flex items-end gap-1 h-16">
             {episodeHistory.map((len, i) => (
               <div
@@ -283,7 +283,7 @@ export default function CartPole() {
       )}
 
       {/* Info */}
-      <div className="panel-lab rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">CartPole:</strong> Balance the pole by moving the cart left or right.

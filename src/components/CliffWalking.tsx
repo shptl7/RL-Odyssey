@@ -218,8 +218,8 @@ export default function CliffWalking() {
       <div>
         <div className="flex items-center gap-2 mb-3">
           <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: color }} aria-hidden="true" />
-          <span className="text-sm font-medium text-ink">{label}</span>
-          <span className="text-xs text-ink-soft font-mono ml-auto">avg: {recentAvg}</span>
+          <span className="t-label text-ink">{label}</span>
+          <span className="t-figure-note text-ink-soft font-mono ml-auto">avg: {recentAvg}</span>
         </div>
         <div className="grid gap-0.5" style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}>
           {Array.from({ length: ROWS }).map((_, r) =>
@@ -246,15 +246,15 @@ export default function CliffWalking() {
               return (
                 <div
                   key={`${r}-${c}`}
-                  className="aspect-square flex items-center justify-center text-xs relative rounded-sm transition-colors"
+                  className="aspect-square flex items-center justify-center t-figure-note relative rounded-sm transition-colors"
                   style={{ backgroundColor: bg }}
                 >
                   {cliff && <span className="text-accent-deep">☠</span>}
                   {goal && <span className="text-accent-deep">⭐</span>}
-                  {start && !isAgent && <span className="text-accent-deep text-[10px]">S</span>}
-                  {isAgent && <span className="text-base sm:text-lg">🤖</span>}
+                  {start && !isAgent && <span className="text-accent-deep t-caption">S</span>}
+                  {isAgent && <span className="t-body">🤖</span>}
                   {!cliff && !goal && !start && !isAgent && maxQVal !== 0 && (
-                    <span className="text-ink-soft text-[10px]">{ARROWS[bestAction]}</span>
+                    <span className="text-ink-soft t-caption">{ARROWS[bestAction]}</span>
                   )}
                 </div>
               );
@@ -270,7 +270,7 @@ export default function CliffWalking() {
       {/* Controls */}
       <div className="flex items-center gap-4 flex-wrap">
         <div className="flex items-center gap-2">
-          <label className="text-xs text-ink-soft font-mono" htmlFor="cliff-epsilon">ε</label>
+          <label className="t-figure-note text-ink-soft font-mono" htmlFor="cliff-epsilon">ε</label>
           <input
             id="cliff-epsilon"
             type="range"
@@ -281,10 +281,10 @@ export default function CliffWalking() {
             onChange={e => setEpsilon(parseFloat(e.target.value))}
             className="w-20 accent-accent"
           />
-          <span className="text-xs font-mono text-accent-deep w-8">{epsilon.toFixed(2)}</span>
+          <span className="t-caption text-accent-deep w-8">{epsilon.toFixed(2)}</span>
         </div>
         <div className="flex items-center gap-2">
-          <label className="text-xs text-ink-soft font-mono" htmlFor="cliff-alpha">α</label>
+          <label className="t-figure-note text-ink-soft font-mono" htmlFor="cliff-alpha">α</label>
           <input
             id="cliff-alpha"
             type="range"
@@ -295,10 +295,10 @@ export default function CliffWalking() {
             onChange={e => setAlpha(parseFloat(e.target.value))}
             className="w-20 accent-accent"
           />
-          <span className="text-xs font-mono text-accent-deep w-8">{alpha.toFixed(1)}</span>
+          <span className="t-caption text-accent-deep w-8">{alpha.toFixed(1)}</span>
         </div>
         <div className="flex items-center gap-2">
-          <label className="text-xs text-ink-soft font-mono" htmlFor="cliff-speed">speed</label>
+          <label className="t-figure-note text-ink-soft font-mono" htmlFor="cliff-speed">speed</label>
           <input
             id="cliff-speed"
             type="range"
@@ -311,24 +311,24 @@ export default function CliffWalking() {
         </div>
         <button
           onClick={() => setIsRunning(r => !r)}
-          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink cursor-pointer"
+          className="px-4 py-2 rounded-xl t-label bg-accent text-ink cursor-pointer"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
         <button
           onClick={runEpisode}
           disabled={isRunning}
-          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl t-label panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
         >
           Episode →
         </button>
         <button
           onClick={reset}
-          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors cursor-pointer"
+          className="px-4 py-2 rounded-xl t-label panel-lab text-ink hover:text-ink transition-colors cursor-pointer"
         >
           ↻ Reset
         </button>
-        <div className="text-sm text-ink-soft font-mono ml-auto">ep = {episode}</div>
+        <div className="t-label text-ink-soft font-mono ml-auto">ep = {episode}</div>
       </div>
 
       {/* Side-by-side grids */}
@@ -343,7 +343,7 @@ export default function CliffWalking() {
 
       {/* Reward comparison chart */}
       <div>
-        <div className="text-xs font-mono text-ink-soft mb-2">Episode Reward (10-episode avg)</div>
+        <div className="t-caption text-ink-soft mb-2">Episode Reward (10-episode avg)</div>
         <canvas
           ref={canvasRef}
           className="w-full h-28 rounded-lg"
@@ -353,7 +353,7 @@ export default function CliffWalking() {
       </div>
 
       {/* Insight */}
-      <div className="panel-lab rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">Key Observation:</strong> SARSA learns the <em>safe path</em> along the top,

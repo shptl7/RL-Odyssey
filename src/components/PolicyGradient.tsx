@@ -280,7 +280,7 @@ export default function PolicyGradient() {
       {/* Controls */}
       <div className="flex items-center gap-4 flex-wrap">
         <div className="flex items-center gap-2">
-          <label className="text-xs text-ink-soft font-mono" htmlFor="pg-alpha">α</label>
+          <label className="t-figure-note text-ink-soft font-mono" htmlFor="pg-alpha">α</label>
           <input
             id="pg-alpha"
             type="range"
@@ -291,12 +291,12 @@ export default function PolicyGradient() {
             onChange={(e) => setAlpha(parseFloat(e.target.value))}
             className="w-24 accent-accent"
           />
-          <span className="text-xs font-mono text-accent-deep w-10">{alpha.toFixed(2)}</span>
+          <span className="t-caption text-accent-deep w-10">{alpha.toFixed(2)}</span>
         </div>
         <button
           onClick={() => setBaseline(!baseline)}
           aria-pressed={baseline}
-          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+          className={`px-3 py-1.5 rounded-lg t-figure-note font-medium transition-colors cursor-pointer ${
             baseline ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft panel-lab'
           }`}
         >
@@ -304,49 +304,49 @@ export default function PolicyGradient() {
         </button>
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink"
+          className="px-4 py-2 rounded-xl t-label bg-accent text-ink"
         >
           {isRunning ? '⏸ Pause' : '▶ Train'}
         </button>
         <button
           onClick={trainStep}
           disabled={isRunning}
-          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40"
+          className="px-4 py-2 rounded-xl t-label panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40"
         >
           Step →
         </button>
-        <button onClick={reset} className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors">
+        <button onClick={reset} className="px-4 py-2 rounded-xl t-label panel-lab text-ink hover:text-ink transition-colors">
           ↻ Reset
         </button>
-        <div className="text-sm text-ink-soft font-mono ml-auto">
+        <div className="t-label text-ink-soft font-mono ml-auto">
           step = {step}
         </div>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="panel-lab rounded-xl p-4 text-center">
-          <div className="text-xl font-medium text-accent-deep">{theta.toFixed(3)}</div>
-          <div className="text-xs text-ink-soft">θ (policy mean)</div>
+      <div className="figure-stats">
+        <div className="figure-stat">
+          <div className="t-readout text-accent-deep">{theta.toFixed(3)}</div>
+          <div className="t-figure-note text-ink-soft">θ (policy mean)</div>
         </div>
-        <div className="panel-lab rounded-xl p-4 text-center">
-          <div className="text-xl font-medium text-accent-deep">{TARGET.toFixed(1)}</div>
-          <div className="text-xs text-ink-soft">Target</div>
+        <div className="figure-stat">
+          <div className="t-readout text-accent-deep">{TARGET.toFixed(1)}</div>
+          <div className="t-figure-note text-ink-soft">Target</div>
         </div>
-        <div className="panel-lab rounded-xl p-4 text-center">
-          <div className="text-xl font-medium text-ink">{Math.abs(theta - TARGET).toFixed(3)}</div>
-          <div className="text-xs text-ink-soft">|θ - target|</div>
+        <div className="figure-stat">
+          <div className="t-readout text-ink">{Math.abs(theta - TARGET).toFixed(3)}</div>
+          <div className="t-figure-note text-ink-soft">|θ - target|</div>
         </div>
-        <div className="panel-lab rounded-xl p-4 text-center">
-          <div className="text-xl font-medium text-accent-deep">{avgReward.toFixed(3)}</div>
-          <div className="text-xs text-ink-soft">Avg Reward</div>
+        <div className="figure-stat">
+          <div className="t-readout text-accent-deep">{avgReward.toFixed(3)}</div>
+          <div className="t-figure-note text-ink-soft">Avg Reward</div>
         </div>
       </div>
 
       {/* Visualizations */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div>
-          <div className="text-xs font-mono text-ink-soft mb-2">Policy π(a|θ) — Gaussian with mean θ</div>
+          <div className="t-caption text-ink-soft mb-2">Policy π(a|θ) — Gaussian with mean θ</div>
           <canvas
             ref={canvasRef}
             className="w-full h-48 rounded-xl"
@@ -355,7 +355,7 @@ export default function PolicyGradient() {
           />
         </div>
         <div>
-          <div className="text-xs font-mono text-ink-soft mb-2">Policy Optimization Landscape</div>
+          <div className="t-caption text-ink-soft mb-2">Policy Optimization Landscape</div>
           <canvas
             ref={lossCanvasRef}
             className="w-full h-48 rounded-xl"
@@ -366,7 +366,7 @@ export default function PolicyGradient() {
       </div>
 
       {/* REINFORCE equation */}
-      <div className="panel-lab rounded-xl p-4 font-mono text-sm text-center">
+      <div className="panel-lab rounded-xl p-4 font-mono t-label text-center">
         <span className="text-accent-deep">θ</span>
         <span className="text-ink-soft"> ← </span>
         <span className="text-accent-deep">θ</span>
@@ -379,7 +379,7 @@ export default function PolicyGradient() {
       </div>
 
       {/* Insight */}
-      <div className="panel-lab rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">REINFORCE:</strong> We directly optimize the policy parameter θ 

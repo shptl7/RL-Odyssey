@@ -46,6 +46,24 @@ const RULES: Rule[] = [
     why: 'these resolved through a shim that no longer exists; use the palette tokens directly',
   },
   {
+    /**
+     * Type is set from the scale, not from Tailwind's.
+     *
+     * The labs carried 306 ad-hoc sizes and not one of the scale's roles, which is how a chapter
+     * could be a set document until the reader crossed into a figure. They are all named roles now —
+     * `t-h3`, `t-body`, `t-label`, `t-caption`, `t-figure-note`, `t-readout` — and every leading in
+     * them is a whole multiple of four. One `text-sm` is all it takes to start over.
+     */
+    name: 'no type size outside the scale',
+    applies: path => /\.tsx$/.test(path),
+    pattern: /\btext-(?:xs|sm|base|lg|xl|[2-9]xl)\b|\btext-\[\d+(?:\.\d+)?px\]/g,
+    allowed: (_path, line) =>
+      // The wordmark, which is a piece of lettering rather than a size in the scale, and the two
+      // 8px figures printed inside grid cells — smaller than the scale's floor because the cell is.
+      /font-serif/.test(line) || /text-\[8px\]/.test(line),
+    why: 'use a role from the type scale; every one of them lands on the 4px baseline',
+  },
+  {
     name: 'no colour outside the palette',
     applies: path => /\.tsx?$/.test(path) && !path.endsWith(`utils${sep}palette.ts`),
     pattern: /#[0-9a-fA-F]{3,8}\b|\brgba?\(/g,

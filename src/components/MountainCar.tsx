@@ -284,7 +284,7 @@ export default function MountainCar() {
               key={p}
               onClick={() => setPolicy(p)}
               aria-pressed={policy === p}
-              className={`px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 t-figure-note font-medium transition-colors cursor-pointer ${
                 policy === p ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft'
               }`}
             >
@@ -294,15 +294,15 @@ export default function MountainCar() {
         </div>
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink"
+          className="px-4 py-2 rounded-xl t-label bg-accent text-ink"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
-        <button onClick={reset} className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors">
+        <button onClick={reset} className="px-4 py-2 rounded-xl t-label panel-lab text-ink hover:text-ink transition-colors">
           ↻ Reset
         </button>
         {policy === 'manual' && (
-          <span className="text-xs text-ink-soft hidden sm:inline">Use ← → arrow keys</span>
+          <span className="t-figure-note text-ink-soft hidden sm:inline">Use ← → arrow keys</span>
         )}
       </div>
 
@@ -337,10 +337,10 @@ export default function MountainCar() {
       />
 
       {/* State display */}
-      <div className="grid grid-cols-2 gap-4">
-        <div className="panel-lab rounded-xl p-4 text-center">
-          <div className="text-xs text-ink-soft mb-1">Position</div>
-          <div className="text-lg font-mono text-ink">{state.position.toFixed(3)}</div>
+      <div className="figure-stats">
+        <div className="figure-stat">
+          <div className="t-figure-note text-ink-soft mb-1">Position</div>
+          <div className="t-readout font-mono text-ink">{state.position.toFixed(3)}</div>
           <div className="mt-2 h-2 bg-paper-sunk rounded-full overflow-hidden">
             <div 
               className="h-full bg-accent transition-[width]"
@@ -348,9 +348,9 @@ export default function MountainCar() {
             />
           </div>
         </div>
-        <div className="panel-lab rounded-xl p-4 text-center">
-          <div className="text-xs text-ink-soft mb-1">Velocity</div>
-          <div className="text-lg font-mono text-ink">{state.velocity.toFixed(4)}</div>
+        <div className="figure-stat">
+          <div className="t-figure-note text-ink-soft mb-1">Velocity</div>
+          <div className="t-readout font-mono text-ink">{state.velocity.toFixed(4)}</div>
           <div className="mt-2 h-2 bg-paper-sunk rounded-full overflow-hidden flex">
             <div className="w-1/2 flex justify-end">
               {state.velocity < 0 && (
@@ -373,7 +373,7 @@ export default function MountainCar() {
       </div>
 
       {/* Info */}
-      <div className="panel-lab rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">Mountain Car:</strong> The car is too weak to climb directly. 

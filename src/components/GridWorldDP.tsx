@@ -78,7 +78,7 @@ export default function GridWorldDP() {
           <button
             onClick={() => switchMode('value')}
             aria-pressed={mode === 'value'}
-            className={`px-4 py-2 text-sm font-medium transition-colors cursor-pointer ${
+            className={`px-4 py-2 t-label transition-colors cursor-pointer ${
               mode === 'value' ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft hover:text-ink'
             }`}
           >
@@ -88,7 +88,7 @@ export default function GridWorldDP() {
             onClick={() => switchMode('policy')}
             aria-pressed={mode === 'policy'}
             title={`${EVAL_SWEEPS} evaluation sweeps per step, then one improvement (truncated policy iteration)`}
-            className={`px-4 py-2 text-sm font-medium transition-colors cursor-pointer ${
+            className={`px-4 py-2 t-label transition-colors cursor-pointer ${
               mode === 'policy' ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft hover:text-ink'
             }`}
           >
@@ -98,24 +98,24 @@ export default function GridWorldDP() {
         <button
           onClick={() => setIsRunning(r => !r)}
           disabled={converged}
-          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl t-label bg-accent text-ink cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
         <button
           onClick={step}
           disabled={isRunning || converged}
-          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl t-label panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
         >
           Step →
         </button>
         <button
           onClick={reset}
-          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors cursor-pointer"
+          className="px-4 py-2 rounded-xl t-label panel-lab text-ink hover:text-ink transition-colors cursor-pointer"
         >
           ↻ Reset
         </button>
-        <div className="text-sm text-ink-soft font-mono ml-auto">
+        <div className="t-label text-ink-soft font-mono ml-auto">
           iter = {iteration} {converged && <span className="text-accent-deep">✓ converged</span>}
         </div>
       </div>
@@ -159,15 +159,15 @@ export default function GridWorldDP() {
                   }
                 >
                   {wall ? (
-                    <span className="text-ink-soft text-lg">▓</span>
+                    <span className="text-ink-soft t-readout">▓</span>
                   ) : goal ? (
-                    <span className="text-[10px] text-accent-deep font-mono">GOAL</span>
+                    <span className="t-caption text-accent-deep font-mono">GOAL</span>
                   ) : (
                     <>
                       {/* No colour class on any of these: they inherit the plate's paired text
                           colour from the cell, which is the only way contrast holds on all five. */}
-                      <span className="text-lg">{ARROWS[policy[r][c]]}</span>
-                      <span className="text-[10px] font-mono mt-0.5">
+                      <span className="t-readout">{ARROWS[policy[r][c]]}</span>
+                      <span className="t-caption mt-0.5">
                         {values[r][c].toFixed(2)}
                       </span>
                     </>
@@ -184,7 +184,7 @@ export default function GridWorldDP() {
       </div>
 
       {/* Legend */}
-      <div className="flex items-center justify-center gap-4 sm:gap-6 text-xs text-ink-soft flex-wrap">
+      <div className="flex items-center justify-center gap-4 sm:gap-6 t-figure-note text-ink-soft flex-wrap">
         <div className="flex items-center gap-1.5">
           <div className="w-3 h-3 rounded bg-rule" />
           <span>Wall</span>
@@ -210,19 +210,19 @@ export default function GridWorldDP() {
         </div>
       </div>
 
-      <div className="text-xs text-ink-soft text-center font-mono">
+      <div className="t-figure-note text-ink-soft text-center font-mono">
         γ = {GAMMA} | reward: {STEP_REWARD} per step | +1 at goal | arrows show current policy
       </div>
 
       {mode === 'policy' ? (
-        <p className="text-xs text-ink-soft text-center max-w-2xl mx-auto">
+        <p className="t-figure-note text-ink-soft text-center max-w-2xl mx-auto">
           Each step runs {EVAL_SWEEPS} evaluation sweeps and then one improvement —{' '}
           <em>truncated</em> policy iteration. Textbook policy iteration evaluates to convergence
           before improving; truncating gets there faster and still reaches π*. "Converged" here
           means the improvement step changed no actions.
         </p>
       ) : (
-        <p className="text-xs text-ink-soft text-center max-w-2xl mx-auto">
+        <p className="t-figure-note text-ink-soft text-center max-w-2xl mx-auto">
           Value iteration folds evaluation and improvement into one sweep: V(s) ← max<sub>a</sub>{' '}
           [r + γV(s′)]. Notice value spreading outward from the goal one ring per iteration —
           that is the Bellman optimality operator propagating information one step at a time.

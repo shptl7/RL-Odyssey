@@ -182,34 +182,34 @@ export default function PPOVisualizer() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Advantage Switcher */}
         <div className="panel-lab rounded-xl p-4">
-          <label className="text-xs font-mono text-ink-soft block mb-2">Advantage Signal Â_t</label>
+          <label className="t-caption text-ink-soft block mb-2">Advantage Signal Â_t</label>
           <div role="group" aria-label="Advantage sign" className="flex gap-2">
             <button
               onClick={() => setAdvantage(1.0)}
               aria-pressed={advantage > 0}
-              className={`flex-1 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+              className={`flex-1 py-2 rounded-lg t-figure-note font-medium transition-colors cursor-pointer ${
                 advantage > 0 ? 'bg-accent/20 text-accent-deep border border-accent/40 shadow-sm' : 'bg-paper-sunk text-ink-soft hover:text-ink'
               }`}
             >
               Positive (+1.0)
-              <div className="text-[9px] font-normal opacity-75">Action was good</div>
+              <div className="t-caption font-normal opacity-75">Action was good</div>
             </button>
             <button
               onClick={() => setAdvantage(-1.0)}
               aria-pressed={advantage < 0}
-              className={`flex-1 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+              className={`flex-1 py-2 rounded-lg t-figure-note font-medium transition-colors cursor-pointer ${
                 advantage < 0 ? 'bg-accent/20 text-accent-deep border border-accent/40 shadow-sm' : 'bg-paper-sunk text-ink-soft hover:text-ink'
               }`}
             >
               Negative (-1.0)
-              <div className="text-[9px] font-normal opacity-75">Action was bad</div>
+              <div className="t-caption font-normal opacity-75">Action was bad</div>
             </button>
           </div>
         </div>
 
         {/* Epsilon Slider */}
         <div className="panel-lab rounded-xl p-4">
-          <div className="flex justify-between text-xs font-mono text-ink-soft mb-2">
+          <div className="flex justify-between t-caption text-ink-soft mb-2">
             <label htmlFor="ppo-epsilon">Clipping Range (ε)</label>
             <span className="text-accent-deep font-medium">{epsilon.toFixed(2)}</span>
           </div>
@@ -223,14 +223,14 @@ export default function PPOVisualizer() {
             onChange={(e) => setEpsilon(parseFloat(e.target.value))}
             className="w-full accent-accent"
           />
-          <div className="text-[10px] text-ink-soft mt-2">
+          <div className="t-caption text-ink-soft mt-2">
             Clip interval: [{(1 - epsilon).toFixed(2)}, {(1 + epsilon).toFixed(2)}]
           </div>
         </div>
 
         {/* Current Ratio Slider */}
         <div className="panel-lab rounded-xl p-4">
-          <div className="flex justify-between text-xs font-mono text-ink-soft mb-2">
+          <div className="flex justify-between t-caption text-ink-soft mb-2">
             <label htmlFor="ppo-ratio">Policy Ratio r_t(θ)</label>
             <span className="text-accent-deep font-medium">{currentRatio.toFixed(2)}</span>
           </div>
@@ -244,7 +244,7 @@ export default function PPOVisualizer() {
             onChange={(e) => setCurrentRatio(parseFloat(e.target.value))}
             className="w-full accent-accent"
           />
-          <div className="text-[10px] text-ink-soft mt-2">
+          <div className="t-caption text-ink-soft mt-2">
             {currentRatio > 1 ? 'Action is MORE likely under new policy' : 'Action is LESS likely under new policy'}
           </div>
         </div>
@@ -259,7 +259,7 @@ export default function PPOVisualizer() {
       />
 
       {/* Math Formulation */}
-      <div className="panel-lab rounded-xl p-4 font-mono text-xs text-center border border-ink/5 space-y-2">
+      <div className="panel-lab rounded-xl p-4 t-caption text-center border border-ink/5 space-y-2">
         <div className="text-ink-soft">
           <span className="text-accent-deep font-medium">L^CLIP(θ)</span> = <span className="text-ink">𝔼̂_t [ min(</span>
           <span className="text-accent-deep">r_t(θ)·Â_t</span>,{' '}
@@ -269,7 +269,7 @@ export default function PPOVisualizer() {
       </div>
 
       {/* Intuitive Explanation */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 t-figure-note">
         <div className="panel-lab rounded-xl p-4 border-l-4 border-accent">
           <div className="font-medium text-ink mb-1 flex items-center gap-1.5 flex-wrap">
             When <MathBlock latex="\hat{A}_t > 0" /> (good action):

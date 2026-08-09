@@ -342,7 +342,7 @@ export default function CodeSnippets() {
             key={s.id}
             onClick={() => setSelectedSnippet(s.id)}
             aria-pressed={selectedSnippet === s.id}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+            className={`px-3 py-1.5 rounded-lg t-figure-note font-medium transition-colors cursor-pointer ${
               selectedSnippet === s.id
                 ? 'bg-accent/20 text-accent-deep'
                 : 'panel-lab text-ink-soft hover:text-ink'
@@ -355,8 +355,8 @@ export default function CodeSnippets() {
 
       {/* Description */}
       <div className="panel-lab rounded-xl p-4">
-        <h3 className="text-lg font-medium text-ink mb-1">{snippet.title}</h3>
-        <p className="text-sm text-ink-soft">{snippet.description}</p>
+        <h3 className="t-readout text-ink mb-1">{snippet.title}</h3>
+        <p className="t-label text-ink-soft">{snippet.description}</p>
       </div>
 
       {/* Code block */}
@@ -367,23 +367,23 @@ export default function CodeSnippets() {
             <div className="w-3 h-3 rounded-full bg-accent/60" />
             <div className="w-3 h-3 rounded-full bg-accent/60" />
           </div>
-          <span className="text-xs font-mono text-ink-soft">{snippet.title.toLowerCase().replace(/\s+/g, '_')}.py</span>
+          <span className="t-caption text-ink-soft">{snippet.title.toLowerCase().replace(/\s+/g, '_')}.py</span>
           <button
             onClick={copyCode}
-            className="px-2 py-1 rounded text-xs font-medium text-ink-soft hover:text-ink hover:bg-rule transition-colors"
+            className="px-2 py-1 rounded t-figure-note font-medium text-ink-soft hover:text-ink hover:bg-rule transition-colors"
           >
             {copied ? '✓ Copied' : 'Copy'}
           </button>
         </div>
-        <pre className="p-4 text-xs font-mono text-ink overflow-x-auto leading-relaxed">
+        <pre className="p-4 t-caption text-ink overflow-x-auto leading-[20px]">
           <code>{highlightCode(snippet.code, snippet.keyLines)}</code>
         </pre>
       </div>
 
       {/* Key lines explanation */}
       <div className="panel-lab rounded-xl p-4 border-l-4 border-accent">
-        <div className="text-xs font-mono text-accent-deep mb-2">Highlighted Lines ({snippet.keyLines.join(', ')})</div>
-        <p className="text-sm text-ink-soft">
+        <div className="t-caption text-accent-deep mb-2">Highlighted Lines ({snippet.keyLines.join(', ')})</div>
+        <p className="t-label text-ink-soft">
           {snippet.id === 'qlearning' && 'The Q-Learning update uses max over next state — this is what makes it off-policy.'}
           {snippet.id === 'sarsa' && 'SARSA uses the actual next action (from the same policy) — this is what makes it on-policy.'}
           {snippet.id === 'reinforce' && 'Policy gradient: we increase probability of actions that led to high returns.'}

@@ -322,30 +322,30 @@ export default function MDPVisualizer() {
       <div className="flex items-center gap-4 flex-wrap">
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink"
+          className="px-4 py-2 rounded-xl t-label bg-accent text-ink"
         >
           {isRunning ? '⏸ Pause' : '▶ Run VI'}
         </button>
         <button
           onClick={valueIterationStep}
           disabled={isRunning}
-          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40"
+          className="px-4 py-2 rounded-xl t-label panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40"
         >
           Step →
         </button>
-        <button onClick={reset} className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors">
+        <button onClick={reset} className="px-4 py-2 rounded-xl t-label panel-lab text-ink hover:text-ink transition-colors">
           ↻ Reset
         </button>
         <button
           onClick={() => setShowBellman(!showBellman)}
           aria-pressed={showBellman}
-          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+          className={`px-3 py-1.5 rounded-lg t-figure-note font-medium transition-colors cursor-pointer ${
             showBellman ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft panel-lab'
           }`}
         >
           {showBellman ? '✓ Show Bellman' : '○ Bellman'}
         </button>
-        <div className="text-sm text-ink-soft font-mono ml-auto">
+        <div className="t-label text-ink-soft font-mono ml-auto">
           iter = {iteration}
         </div>
       </div>
@@ -364,15 +364,15 @@ export default function MDPVisualizer() {
         aria-label={`MDP with ${states.length} states after ${iteration} value-iteration sweeps. ${states.map(s => `${s.id} value ${s.value.toFixed(2)}`).join(', ')}.`}
       />
 
-      <div className="text-xs text-ink-soft text-center">
+      <div className="t-figure-note text-ink-soft text-center">
         Drag or tap a state to select it • arrow keys nudge the selected state • numbers on edges are transition probabilities
       </div>
 
       {/* Bellman Equation Display */}
       {showBellman && selectedStateData && !selectedStateData.isTerminal && (
         <div className="panel-lab rounded-xl p-4">
-          <div className="text-xs font-mono text-ink-soft mb-2">Bellman Optimality Equation for {selectedState}</div>
-          <div className="font-mono text-sm overflow-x-auto">
+          <div className="t-caption text-ink-soft mb-2">Bellman Optimality Equation for {selectedState}</div>
+          <div className="font-mono t-label overflow-x-auto">
             <span className="text-accent-deep">v({selectedState})</span>
             <span className="text-ink-soft"> = max</span>
             <span className="text-ink-soft">₍ₐ₎</span>
@@ -384,7 +384,7 @@ export default function MDPVisualizer() {
             <span className="text-accent-deep">v(s')</span>
             <span className="text-ink-soft">]</span>
           </div>
-          <div className="mt-3 text-xs text-ink-soft space-y-1">
+          <div className="mt-3 t-figure-note text-ink-soft space-y-1">
             {['a', 'b'].map(action => {
               const actionTrans = transitions.filter(t => t.from === selectedState && t.action === action);
               if (actionTrans.length === 0) return null;
@@ -412,7 +412,7 @@ export default function MDPVisualizer() {
       )}
 
       {/* Insight */}
-      <div className="panel-lab rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">MDP Visualization:</strong> This is a simple MDP with 4 states. 

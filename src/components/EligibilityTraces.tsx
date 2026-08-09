@@ -155,7 +155,7 @@ export default function EligibilityTraces() {
               key={m.id}
               onClick={() => { setMode(m.id as typeof mode); reset(); }}
               aria-pressed={mode === m.id}
-              className={`px-4 py-2 text-sm font-medium transition-colors cursor-pointer ${
+              className={`px-4 py-2 t-label transition-colors cursor-pointer ${
                 mode === m.id ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft'
               }`}
             >
@@ -166,7 +166,7 @@ export default function EligibilityTraces() {
 
         {mode === 'tdlambda' && (
           <div className="flex items-center gap-2">
-            <label className="text-xs text-ink-soft font-mono" htmlFor="et-lambda">λ</label>
+            <label className="t-figure-note text-ink-soft font-mono" htmlFor="et-lambda">λ</label>
             <input
               id="et-lambda"
               type="range"
@@ -177,13 +177,13 @@ export default function EligibilityTraces() {
               onChange={(e) => setLambda(parseFloat(e.target.value))}
               className="w-20 accent-accent"
             />
-            <span className="text-xs font-mono text-accent-deep w-8">{lambda.toFixed(1)}</span>
+            <span className="t-caption text-accent-deep w-8">{lambda.toFixed(1)}</span>
           </div>
         )}
 
         {mode === 'nstep' && (
           <div className="flex items-center gap-2">
-            <label className="text-xs text-ink-soft font-mono" htmlFor="et-n">n</label>
+            <label className="t-figure-note text-ink-soft font-mono" htmlFor="et-n">n</label>
             <input
               id="et-n"
               type="range"
@@ -193,12 +193,12 @@ export default function EligibilityTraces() {
               onChange={(e) => setNSteps(parseInt(e.target.value))}
               className="w-20 accent-accent"
             />
-            <span className="text-xs font-mono text-accent-deep w-4">{nSteps}</span>
+            <span className="t-caption text-accent-deep w-4">{nSteps}</span>
           </div>
         )}
 
         <div className="flex items-center gap-2">
-          <label className="text-xs text-ink-soft font-mono" htmlFor="et-alpha">α</label>
+          <label className="t-figure-note text-ink-soft font-mono" htmlFor="et-alpha">α</label>
           <input
             id="et-alpha"
             type="range"
@@ -209,7 +209,7 @@ export default function EligibilityTraces() {
             onChange={(e) => setAlpha(parseFloat(e.target.value))}
             className="w-16 accent-accent"
           />
-          <span className="text-xs font-mono text-accent-deep w-8">{alpha.toFixed(1)}</span>
+          <span className="t-caption text-accent-deep w-8">{alpha.toFixed(1)}</span>
         </div>
       </div>
 
@@ -217,22 +217,22 @@ export default function EligibilityTraces() {
       <div className="flex items-center gap-4">
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink"
+          className="px-4 py-2 rounded-xl t-label bg-accent text-ink"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
         <button
           onClick={step}
           disabled={isRunning}
-          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40"
+          className="px-4 py-2 rounded-xl t-label panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40"
         >
           Step →
         </button>
-        <button onClick={reset} className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors">
+        <button onClick={reset} className="px-4 py-2 rounded-xl t-label panel-lab text-ink hover:text-ink transition-colors">
           ↻ Reset
         </button>
         <div className="flex items-center gap-2">
-          <label className="text-xs text-ink-soft" htmlFor="et-speed">speed</label>
+          <label className="t-figure-note text-ink-soft" htmlFor="et-speed">speed</label>
           <input
             id="et-speed"
             type="range"
@@ -243,7 +243,7 @@ export default function EligibilityTraces() {
             className="w-16 accent-accent"
           />
         </div>
-        <div className="text-sm text-ink-soft font-mono ml-auto">
+        <div className="t-label text-ink-soft font-mono ml-auto">
           step = {state.step}
         </div>
       </div>
@@ -259,22 +259,22 @@ export default function EligibilityTraces() {
       {/* Explanation */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className={`panel-lab rounded-xl p-4 ${mode === 'td0' ? 'ring-1 ring-accent/30' : ''}`}>
-          <div className="text-sm font-medium text-ink mb-2">TD(0)</div>
-          <div className="text-xs text-ink-soft">
+          <div className="t-label text-ink mb-2">TD(0)</div>
+          <div className="t-figure-note text-ink-soft">
             Updates only the <em>current</em> state. No eligibility traces — 
             credit is assigned one step at a time.
           </div>
         </div>
         <div className={`panel-lab rounded-xl p-4 ${mode === 'tdlambda' ? 'ring-1 ring-accent/30' : ''}`}>
-          <div className="text-sm font-medium text-ink mb-2">TD(λ)</div>
-          <div className="text-xs text-ink-soft">
+          <div className="t-label text-ink mb-2">TD(λ)</div>
+          <div className="t-figure-note text-ink-soft">
             Maintains <em>eligibility traces</em> that decay by γλ. All visited 
             states get updated, weighted by their trace. λ=0 → TD(0), λ=1 → MC.
           </div>
         </div>
         <div className={`panel-lab rounded-xl p-4 ${mode === 'nstep' ? 'ring-1 ring-accent/30' : ''}`}>
-          <div className="text-sm font-medium text-ink mb-2">n-step TD</div>
-          <div className="text-xs text-ink-soft">
+          <div className="t-label text-ink mb-2">n-step TD</div>
+          <div className="t-figure-note text-ink-soft">
             Waits n steps before updating, using the n-step return. 
             Bridges the gap between TD(0) (n=1) and Monte Carlo (n=∞).
           </div>
@@ -282,7 +282,7 @@ export default function EligibilityTraces() {
       </div>
 
       {/* Insight */}
-      <div className="panel-lab rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">Credit Assignment:</strong> Watch the yellow bars — they show 

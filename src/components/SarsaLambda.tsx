@@ -148,7 +148,7 @@ export default function SarsaLambda() {
       {/* Controls */}
       <div className="flex items-center gap-4 flex-wrap">
         <div className="flex items-center gap-2">
-          <label className="text-xs text-ink-soft font-mono" htmlFor="sarsa-lambda-alpha">α</label>
+          <label className="t-figure-note text-ink-soft font-mono" htmlFor="sarsa-lambda-alpha">α</label>
           <input
             id="sarsa-lambda-alpha"
             type="range"
@@ -159,13 +159,13 @@ export default function SarsaLambda() {
             onChange={e => setAlpha(parseFloat(e.target.value))}
             className="w-24 accent-accent"
           />
-          <span className="text-xs font-mono text-accent-deep w-8">{alpha.toFixed(1)}</span>
+          <span className="t-caption text-accent-deep w-8">{alpha.toFixed(1)}</span>
         </div>
 
         <button
           onClick={computeCurves}
           disabled={isComputing}
-          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl t-label panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
         >
           {isComputing
             ? 'Computing…'
@@ -174,12 +174,12 @@ export default function SarsaLambda() {
               : '▶ Compute learning curves'}
         </button>
 
-        <span className="text-xs text-ink-soft font-mono">
+        <span className="t-figure-note text-ink-soft font-mono">
           λ = 0, 0.5, 0.9 · {DEFAULT_CONFIG.episodes} episodes · mean of {CHART_RUNS} runs
         </span>
 
         {curvesStale && (
-          <span className="text-xs text-accent-deep">
+          <span className="t-figure-note text-accent-deep">
             Shown curves used α = {curvesAlpha!.toFixed(1)} — recompute to reflect the slider.
           </span>
         )}
@@ -188,7 +188,7 @@ export default function SarsaLambda() {
       {/* Legend. Plain text, not toggles: the three fixed curves are the whole comparison. */}
       <div className="flex flex-wrap gap-4">
         {LAMBDAS.map(l => (
-          <div key={l.lambda} className="flex items-center gap-2 text-xs" style={{ color: textInkFor(l.color) }}>
+          <div key={l.lambda} className="flex items-center gap-2 t-figure-note" style={{ color: textInkFor(l.color) }}>
             <span className="w-2 h-2 rounded-full" aria-hidden="true" style={{ backgroundColor: l.color }} />
             {l.label}
           </div>
@@ -198,7 +198,7 @@ export default function SarsaLambda() {
       {/* Chart */}
       <canvas ref={canvasRef} className="w-full h-72 rounded-xl" role="img" aria-label={chartAriaLabel} />
 
-      <p className="text-xs text-ink-soft">
+      <p className="t-figure-note text-ink-soft">
         Longer traces propagate credit from the goal back along the path faster, so λ = 0.9&apos;s
         curve should climb toward the optimal line sooner than λ = 0&apos;s — the same one-step
         SARSA baseline from Chapter 6&ndash;7, though run here at α = 0.1 rather than that
@@ -208,7 +208,7 @@ export default function SarsaLambda() {
         clean curve.
       </p>
 
-      <div className="panel-lab rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">What to look for:</strong> at the default α, all three

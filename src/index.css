@@ -364,6 +364,37 @@ body::after {
     font-weight: 500;
   }
 
+  /**
+   * Two roles the labs need and the page does not.
+   *
+   * The scale above was written for a document — a hero, a deck, prose, a caption. A simulation has
+   * furniture a document does not: dozens of compact labels beside controls, and readouts large
+   * enough to be seen changing from across a desk. Twenty-two labs invented their own sizes for
+   * both, which is how the figures ended up carrying 259 arbitrary font sizes and not one of the
+   * scale's.
+   *
+   * Adding two named roles is the alternative to either leaving them ad hoc or forcing them into
+   * `.t-caption`, which is mono and blue and belongs to the page's structure rather than a figure's
+   * contents.
+   */
+  .t-figure-note {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 400;
+    color: var(--ink-soft);
+  }
+
+  /* A number a reader watches move. Mono so the digits do not shuffle as it changes, and 28px
+     leading so it sits on the same rhythm as the prose beside it. */
+  .t-readout {
+    font-family: var(--font-mono);
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 400;
+    color: var(--ink);
+  }
+
   .t-tile-value {
     font-family: var(--font-mono);
     font-size: 10.5px;
@@ -919,6 +950,36 @@ body::after {
    * a definition list whose second column starts in eight different places is a table pretending it
    * is not one. Below 560px the two columns stack, because 88px plus a reading measure does not fit.
    */
+  /**
+   * A figure's readouts, set as a ruled strip rather than as cards.
+   *
+   * Twenty-five of these across nine labs were four centred boxes with their own background and
+   * radius, which is a dashboard's idiom: each box asks to be looked at separately, and together
+   * they read as four widgets rather than as one figure's data. Print sets the same information as
+   * a row of columns under a rule, and that is what this is — hairlines between, nothing behind,
+   * left-aligned because a column of figures is read down its left edge.
+   *
+   * `auto-fit` rather than a breakpoint, so a strip of three and a strip of five both reflow without
+   * either one knowing how many it has.
+   */
+  .figure-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .figure-stat {
+    padding: 8px 16px;
+    border-left: 1px solid var(--rule);
+  }
+
+  /* The first column sits against the figure's own left edge; a rule there would be a second margin. */
+  .figure-stat:first-child {
+    border-left: none;
+    padding-left: 0;
+  }
+
   /**
    * The chapter's frontispiece.
    *

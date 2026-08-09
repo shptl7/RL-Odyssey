@@ -282,7 +282,7 @@ export default function AlgorithmComparison() {
               key={m}
               onClick={() => setMetric(m)}
               aria-pressed={metric === m}
-              className={`px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 t-figure-note font-medium transition-colors cursor-pointer ${
                 metric === m ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft hover:text-ink'
               }`}
             >
@@ -292,7 +292,7 @@ export default function AlgorithmComparison() {
         </div>
 
         <div className="flex items-center gap-2">
-          <label className="text-xs text-ink-soft font-mono" htmlFor="cmp-alpha">α</label>
+          <label className="t-figure-note text-ink-soft font-mono" htmlFor="cmp-alpha">α</label>
           <input
             id="cmp-alpha"
             type="range"
@@ -303,11 +303,11 @@ export default function AlgorithmComparison() {
             onChange={e => setAlpha(parseFloat(e.target.value))}
             className="w-20 accent-accent"
           />
-          <span className="text-xs font-mono text-accent-deep w-8">{alpha.toFixed(1)}</span>
+          <span className="t-caption text-accent-deep w-8">{alpha.toFixed(1)}</span>
         </div>
 
         <div className="flex items-center gap-2">
-          <label className="text-xs text-ink-soft font-mono" htmlFor="cmp-epsilon">ε</label>
+          <label className="t-figure-note text-ink-soft font-mono" htmlFor="cmp-epsilon">ε</label>
           <input
             id="cmp-epsilon"
             type="range"
@@ -318,12 +318,12 @@ export default function AlgorithmComparison() {
             onChange={e => setEpsilon(parseFloat(e.target.value))}
             className="w-20 accent-accent"
           />
-          <span className="text-xs font-mono text-accent-deep w-8">{epsilon.toFixed(2)}</span>
+          <span className="t-caption text-accent-deep w-8">{epsilon.toFixed(2)}</span>
         </div>
 
         <button
           onClick={() => setSeedBump(s => s + 1)}
-          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink cursor-pointer"
+          className="px-4 py-2 rounded-xl t-label bg-accent text-ink cursor-pointer"
         >
           ↻ Re-run
         </button>
@@ -343,7 +343,7 @@ export default function AlgorithmComparison() {
               })
             }
             aria-pressed={selected.has(s.name)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-2 cursor-pointer ${
+            className={`px-3 py-1.5 rounded-lg t-figure-note font-medium transition-colors flex items-center gap-2 cursor-pointer ${
               selected.has(s.name) ? '' : 'opacity-40'
             }`}
             /* The dot below is already the series colour, so the label does not have to be — which
@@ -373,7 +373,7 @@ export default function AlgorithmComparison() {
       />
 
       {/* Cursor readout — the same information the canvas tooltip shows, in the DOM. */}
-      <div aria-live="polite" className="text-xs font-mono min-h-[1.25rem]">
+      <div aria-live="polite" className="t-caption min-h-[1.25rem]">
         {cursor && cursorSeries ? (
           <span style={{ color: textInkFor(COLORS[cursor.name]) }}>
             {cursor.name} · episode {cursor.episode} ·{' '}
@@ -387,7 +387,7 @@ export default function AlgorithmComparison() {
         )}
       </div>
 
-      <p className="text-xs text-ink-soft">
+      <p className="t-figure-note text-ink-soft">
         These are real training runs: each curve is {RUNS} independent seeds of the algorithm on
         the Cliff Walking grid above, averaged per episode. Nothing here is pre-baked — move α or ε
         and the agents retrain.
@@ -397,8 +397,8 @@ export default function AlgorithmComparison() {
       {cursor && hoveredDetails && (
         <div className="panel-lab rounded-xl p-4 border-l-4" style={{ borderColor: COLORS[cursor.name] }}>
           <h4 className="font-medium mb-2" style={{ color: textInkFor(COLORS[cursor.name]) }}>{cursor.name}</h4>
-          <p className="text-sm text-ink-soft mb-3">{hoveredDetails.description}</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <p className="t-label text-ink-soft mb-3">{hoveredDetails.description}</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 t-figure-note">
             <div>
               <div className="text-accent-deep font-medium mb-1">✓ Pros</div>
               <ul className="text-ink-soft space-y-1">
@@ -417,7 +417,7 @@ export default function AlgorithmComparison() {
 
       {/* Measured summary */}
       <div className="panel-lab rounded-xl overflow-x-auto">
-        <table className="w-full text-xs">
+        <table className="w-full t-figure-note">
           <caption className="sr-only">Measured performance over the last 50 episodes</caption>
           <thead>
             <tr className="border-b border-ink/5">
@@ -444,13 +444,13 @@ export default function AlgorithmComparison() {
             })}
           </tbody>
         </table>
-        <div className="px-3 py-2 text-[11px] text-ink-soft border-t border-ink/5">
+        <div className="px-3 py-2 t-caption text-ink-soft border-t border-ink/5">
           * Expected SARSA is on-policy as configured here, but becomes off-policy if the
           expectation is taken under a target policy different from the behaviour policy.
         </div>
       </div>
 
-      <div className="panel-lab rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">What to look for:</strong> Q-Learning learns the optimal
