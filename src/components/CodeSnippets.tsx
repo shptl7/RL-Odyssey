@@ -323,14 +323,28 @@ function highlightCode(code: string, keyLines: number[]): React.ReactNode[] {
 export default function CodeSnippets() {
   const [selectedSnippet, setSelectedSnippet] = useState<string>('qlearning');
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   
   const snippet = SNIPPETS.find(s => s.id === selectedSnippet)!;
 
   const copyCode = () => {
-    navigator.clipboard.writeText(snippet.code).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
+    /**
+     * Both halves handled. `writeText` rejects in an insecure context — file://, which this build
+     * supports — and whenever the permission is denied, and a bare `.then()` turns that into an
+     * unhandled rejection and a button that silently does nothing. Say so instead; the code is on
+     * the screen and can be selected either way.
+     */
+    navigator.clipboard.writeText(snippet.code).then(
+      () => {
+        setCopied(true);
+        setCopyFailed(false);
+        setTimeout(() => setCopied(false), 2000);
+      },
+      () => {
+        setCopyFailed(true);
+        setTimeout(() => setCopyFailed(false), 3000);
+      }
+    );
   };
 
   return (
@@ -372,7 +386,7 @@ export default function CodeSnippets() {
             onClick={copyCode}
             className="px-2 py-1 rounded t-figure-note font-medium text-ink-soft hover:text-ink hover:bg-rule transition-colors"
           >
-            {copied ? '✓ Copied' : 'Copy'}
+            {copied ? '✓ Copied' : copyFailed ? 'Select it instead' : 'Copy'}
           </button>
         </div>
         <pre className="p-4 t-caption text-ink overflow-x-auto leading-[20px]">

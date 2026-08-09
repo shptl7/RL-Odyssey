@@ -269,3 +269,33 @@ test('every section is numbered, and every chapter glosses one of its own terms'
     expect(glosses, `${chapter.id} has no margin gloss`).toBeGreaterThan(0);
   }
 });
+
+test('every chapter starts at its own beginning, however you arrived', async ({ page }) => {
+  /**
+   * `ModuleDetail` sits in the same position in the tree for every chapter, so React reuses the
+   * instance unless it is keyed — and both the tab and the dialog's scroll position survived the
+   * change. Following "next chapter" from a lab landed a reader 1,591px into the next chapter, on
+   * its labs tab, having never seen a word of its theory. The whole course read in order was
+   * affected: nine of the ten chapters opened past their own prose.
+   */
+  await page.goto('/#/module/bandits');
+  await expect(page.getByRole('tab', { selected: true })).toHaveText('Theory & math');
+
+  await page.getByRole('tab', { name: /interactive labs/i }).click();
+  await expect(page.getByRole('tab', { selected: true })).toContainText('Interactive labs');
+
+  // The way a reader moves on: the neighbour link in the map that closes every chapter.
+  await page.locator('.gw-map-link').last().scrollIntoViewIfNeeded();
+  await page.locator('.gw-map-link').last().click();
+  await expect(page.locator('#module-detail-title')).toHaveText('Markov Decision Processes');
+
+  await expect(page.getByRole('tab', { selected: true }), 'inherited the previous tab').toHaveText(
+    'Theory & math'
+  );
+  await expect(page.locator('.t-prose p').first()).toBeVisible();
+
+  const scrolled = await page.evaluate(
+    () => document.querySelector('[role="dialog"]')!.scrollTop
+  );
+  expect(scrolled, 'opened part-way down the chapter').toBeLessThan(40);
+});

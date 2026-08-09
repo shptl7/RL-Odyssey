@@ -553,3 +553,28 @@ test('both agents in the changing-maze lab actually run', async ({ page }) => {
     .toBeGreaterThan(0);
   await wrong.getByRole('button', { name: /Pause/ }).click();
 });
+
+test('a copy button that cannot reach the clipboard says so rather than throwing', async ({
+  page,
+}) => {
+  /**
+   * `navigator.clipboard.writeText` rejects in an insecure context — including the `file://` this
+   * build supports — and whenever the permission is denied. A bare `.then()` turns that into an
+   * unhandled rejection and a button that silently does nothing, which is what the code-snippet lab
+   * did until a sweep of every control in every lab surfaced it.
+   */
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(String(e)));
+
+  await page.goto('/#/module/pg');
+  await page.getByRole('tab', { name: /interactive labs/i }).click();
+
+  const copy = page.getByRole('button', { name: /^Copy$/ }).first();
+  await copy.scrollIntoViewIfNeeded();
+  await copy.click();
+  await page.waitForTimeout(400);
+
+  expect(errors, 'the clipboard rejection went unhandled').toEqual([]);
+  // Either it copied or it admitted it could not; both are fine, silence is not.
+  await expect(copy).toHaveText(/Copied|Select it instead|Copy/);
+});

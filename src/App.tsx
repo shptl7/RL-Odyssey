@@ -240,7 +240,9 @@ export default function App() {
       </div>
 
       <Suspense fallback={null}>
-        {moduleId && <ModuleDetail moduleId={moduleId} onClose={closeModule} />}
+        {/* Keyed by chapter, so each one mounts fresh. Without it React reuses the instance and
+            a chapter opened from the previous one inherits its tab and its scroll position. */}
+        {moduleId && <ModuleDetail key={moduleId} moduleId={moduleId} onClose={closeModule} />}
 
         {showCheatSheet && <CheatSheetModal onClose={() => setShowCheatSheet(false)} />}
       </Suspense>
