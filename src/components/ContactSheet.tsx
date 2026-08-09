@@ -45,7 +45,10 @@ export default function ContactSheet({ walks, returns }: Props) {
           const collected = returns[frame.index];
 
           return (
-            <li key={frame.index} className="contact-frame">
+            /* Each plate inks in as it is pulled. They arrive one at a time — a walk finishing is
+               what adds one — so this is a plain arrival and not a sequence: React keeps the
+               existing frames mounted, so only the new one animates. */
+            <li key={frame.index} className="contact-frame ink-in">
               <svg
                 viewBox={`0 0 ${MINI_MAP.width} ${MINI_MAP.height}`}
                 className="contact-plate"

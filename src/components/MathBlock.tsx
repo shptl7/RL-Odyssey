@@ -50,6 +50,19 @@ export default function MathBlock({ latex, display = false, className = '' }: Ma
         // Fall back to the raw source rather than rendering nothing.
         el.textContent = latex;
       }
+      /**
+       * The equation inks in rather than replacing the source in one frame.
+       *
+       * This is the site's most visible arrival: the chunk is 254 kB and deferred, so every formula
+       * spends a moment as raw TeX and then becomes an equation between two frames. Fading the
+       * swap is what the ink vocabulary is for — the mark was always going to be here, and it
+       * darkens into place instead of being cut in.
+       *
+       * Added here rather than in the className, because this component spends most of its life
+       * unrendered and an arrival animation that played on the placeholder would be announcing the
+       * wrong event.
+       */
+      el.classList.add('ink-in');
     };
 
     const start = () => {

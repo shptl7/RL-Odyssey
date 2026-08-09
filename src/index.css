@@ -178,6 +178,19 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+
+  /**
+   * The delay has to go with the duration, and only this rule needs saying.
+   *
+   * `ink-in` fills backwards, so during its delay the element is held at opacity 0. Zeroing the
+   * duration alone would leave a staggered sequence invisible for the length of its own stagger and
+   * then snap — which is a worse experience than the animation, delivered to the reader who asked
+   * for less of it.
+   */
+  .ink-sequence > *,
+  .figure-stat {
+    animation-delay: 0s !important;
+  }
 }
 
 body {
@@ -1072,9 +1085,34 @@ body::after {
     border-bottom: 1px solid var(--rule);
   }
 
+  /**
+   * The readouts arrive as a short press run, left to right.
+   *
+   * Staggered by `nth-child` rather than by a custom property, because twenty-five of these strips
+   * are spread across nine labs and none of them should have to learn where its own columns sit in
+   * order to be animated. A strip has never had more than six columns; a seventh would simply share
+   * the sixth's delay, which is the right failure.
+   */
   .figure-stat {
     padding: 8px 16px;
     border-left: 1px solid var(--rule);
+    animation: ink-in 260ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+
+  .figure-stat:nth-child(2) {
+    animation-delay: 55ms;
+  }
+  .figure-stat:nth-child(3) {
+    animation-delay: 110ms;
+  }
+  .figure-stat:nth-child(4) {
+    animation-delay: 165ms;
+  }
+  .figure-stat:nth-child(5) {
+    animation-delay: 220ms;
+  }
+  .figure-stat:nth-child(n + 6) {
+    animation-delay: 275ms;
   }
 
   /* The first column sits against the figure's own left edge; a rule there would be a second margin. */
@@ -1121,6 +1159,49 @@ body::after {
     border-left: 1px solid var(--rule);
     margin-left: 12px;
     padding-left: 12px;
+  }
+
+  /**
+   * The motion vocabulary, which is one idea: ink arrives by soaking into paper, never by moving
+   * across it.
+   *
+   * The site already had motion for things that *change* — a tile re-tinting, a button darkening,
+   * the agent stepping — and each was reasoned about where it lives. What it had nothing for is
+   * things that *arrive*: a plate, an equation, a frame off the press. Those popped, because the
+   * only alternative on offer was a slide or a scale and the design has no room for either.
+   *
+   * So the rule is stated once here and it is narrow enough to check by eye: an arrival animates
+   * opacity and nothing else. No translate, no scale, no blur, no easing that implies weight. A
+   * printed mark does not travel to its position — it is already in its position and it darkens.
+   * That also makes this the cheapest motion a browser has, which is why it can be put on a
+   * hundred and twenty index entries or forty tiles without a frame budget conversation.
+   *
+   * `both` fill, so the mark is absent before its delay rather than flashing at full strength and
+   * then starting over.
+   */
+  @keyframes ink-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .ink-in {
+    animation: ink-in 260ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+
+  /**
+   * A press run: one plate, then the next. The delay comes from `--ink-index` so the sequence is a
+   * property of where a thing sits in its list, and nothing has to know how long the list is.
+   *
+   * 55ms is the whole of the timing decision. Under about 40 the sequence reads as one event with a
+   * soft edge; over about 90 it reads as a queue, and a reader starts waiting for the last one.
+   */
+  .ink-sequence > * {
+    animation: ink-in 260ms cubic-bezier(0.4, 0, 0.2, 1) both;
+    animation-delay: calc(var(--ink-index, 0) * 55ms);
   }
 
   /**

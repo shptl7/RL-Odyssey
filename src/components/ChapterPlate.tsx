@@ -49,7 +49,9 @@ export default function ChapterPlate({ moduleId, label }: Props) {
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className="chapter-plate"
+      /* The chapter's frontispiece, soaking in as the chapter opens. It is the first image a reader
+         meets and the one place on the site where an arrival is the whole event. */
+      className="chapter-plate ink-in"
       role="img"
       aria-label={label}
       /* Left-aligned when it letterboxes: a plate is set against the text column's edge, not

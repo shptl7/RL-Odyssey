@@ -33,6 +33,8 @@ function palette(): Set<string> {
 interface Where {
   /** Inside an `@media print` block. */
   print: boolean;
+  /** Inside an `@media (prefers-reduced-motion: reduce)` block. */
+  reducedMotion: boolean;
 }
 
 interface Rule {
@@ -123,14 +125,21 @@ const RULES: Rule[] = [
     applies: path => /\.(tsx?|css)$/.test(path),
     pattern: /!important/g,
     allowed: (_path, line, where) =>
-      // The reduced-motion reset has to beat utility classes and inline styles, which is the whole
-      // job; KaTeX ships its own stylesheet nothing else can reach; and a print rule exists to
-      // override a screen rule, which is the entire purpose of a print stylesheet. That last one is
-      // decided by where the line sits rather than by what it says, so a `display: none !important`
-      // written for the screen cannot borrow the exemption.
-      where.print ||
-      /animation-duration|animation-iteration-count|transition-duration/.test(line) ||
-      /\.katex/.test(line),
+      /**
+       * Three exemptions, and two of them are decided by where the line sits rather than by what it
+       * says. A print rule exists to override a screen rule, which is the entire purpose of a print
+       * stylesheet; the reduced-motion reset has to beat utility classes and inline styles, which is
+       * the whole job. Neither can be borrowed by a screen rule that happens to use the same
+       * declaration.
+       *
+       * The reduced-motion exemption used to be a list of the three properties that block happened
+       * to use, which meant it stopped covering the block the moment the block needed a fourth —
+       * `animation-delay`, without which a staggered arrival stays invisible for the length of its
+       * own stagger and then snaps, delivered to the reader who asked for less motion. Naming the
+       * block rather than the properties is what the print rule already does and is the version
+       * that does not need editing every time the reset grows a line.
+       */
+      where.print || where.reducedMotion || /\.katex/.test(line),
     why: 'if the cascade needs forcing, the cascade is wrong',
   },
   {
@@ -175,14 +184,14 @@ function stripComments(source: string): string {
  * declarations print happens to use — would let a screen-side `display: none !important` through on
  * the strength of a rule written for paper.
  */
-function printBlockLines(source: string): Set<number> {
+function atRuleBlockLines(source: string, opens: RegExp): Set<number> {
   const inside = new Set<number>();
   const lines = source.split('\n');
   let depth = 0;
   let open = false;
 
   for (const [i, line] of lines.entries()) {
-    if (!open && /@media[^{]*\bprint\b/.test(line)) {
+    if (!open && opens.test(line)) {
       open = true;
       depth = 0;
     }
@@ -197,6 +206,9 @@ function printBlockLines(source: string): Set<number> {
   return inside;
 }
 
+const OPENS_PRINT = /@media[^{]*\bprint\b/;
+const OPENS_REDUCED_MOTION = /@media[^{]*prefers-reduced-motion/;
+
 export function assertHouseStyle(): void {
   const failures: string[] = [];
 
@@ -204,7 +216,8 @@ export function assertHouseStyle(): void {
     const source = readFileSync(file, 'utf8');
     const lines = source.split('\n');
     const code = stripComments(source).split('\n');
-    const printLines = printBlockLines(source);
+    const printLines = atRuleBlockLines(source, OPENS_PRINT);
+    const reducedMotionLines = atRuleBlockLines(source, OPENS_REDUCED_MOTION);
 
     for (const rule of RULES) {
       if (!rule.applies(file)) continue;
@@ -213,7 +226,13 @@ export function assertHouseStyle(): void {
         for (const match of line.matchAll(rule.pattern)) {
           // The allowlists read the original line, because what makes a site legitimate is usually
           // the comment above or the selector beside it, not the stripped code.
-          if (rule.allowed?.(file, lines[i], { print: printLines.has(i) })) continue;
+          if (
+            rule.allowed?.(file, lines[i], {
+              print: printLines.has(i),
+              reducedMotion: reducedMotionLines.has(i),
+            })
+          )
+            continue;
           failures.push(
             `${relative(process.cwd(), file)}:${i + 1}  ${rule.name} — "${match[0]}"  (${rule.why})`
           );
