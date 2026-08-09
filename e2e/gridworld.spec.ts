@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { MODULE_IDS, resolveToken } from './helpers';
+import { CHAPTER_TILES } from '../src/data/grid';
 
 /**
  * Figure 1 — the gridworld.
@@ -64,6 +65,46 @@ test('puts every chapter on its own tile, as an anchor named for the chapter', a
     'aria-label',
     'Chapter 10, Policy Gradient Methods, 5 labs'
   );
+});
+
+test('states the reading order on the map, not only in the accessible name', async ({ page }) => {
+  /**
+   * The value on a tile says how far it is from the goal, which is a different question from what to
+   * read next — nothing on the grid answered the second one, though the phone's list had carried
+   * `chapter 01` since it was built. The number is derived from `CHAPTER_TILES`, so reordering the
+   * syllabus reorders the map rather than making this test a liar.
+   */
+  for (const [index, chapter] of CHAPTER_TILES.entries()) {
+    const number = String(index + 1).padStart(2, '0');
+    const label = page.locator(`${GRID} a[href="#/module/${chapter.id}"] .t-tile-label`);
+
+    await expect(label, chapter.id).toHaveText(`${number} ${chapter.id}`);
+    await expect(label.locator('.gw-tile-number'), chapter.id).toHaveText(number);
+  }
+
+  // Ordinals line up down a column rather than shuffling, which is what tabular figures are for.
+  const variant = await page
+    .locator('.gw-tile-number')
+    .first()
+    .evaluate(el => getComputedStyle(el).fontVariantNumeric);
+  expect(variant).toContain('tabular-nums');
+});
+
+test('the numbered label fits its tile at every width the grid survives', async ({ page }) => {
+  // 06 planning is the longest, and it is three characters longer than it used to be. At 660px a
+  // tile is 73px wide; wrapping it to a second line took the whole grid off its 246px height.
+  for (const width of [900, 820, 700, 660, 640]) {
+    await page.setViewportSize({ width, height: 940 });
+    await page.waitForTimeout(150);
+
+    const overflow = await page.evaluate(() =>
+      [...document.querySelectorAll('.gw-tile--chapter .t-tile-label')]
+        .filter(l => l.scrollWidth > l.clientWidth + 1 || l.getBoundingClientRect().height > 20)
+        .map(l => l.textContent?.trim())
+    );
+
+    expect(overflow, `labels clipped or wrapped at ${width}px`).toEqual([]);
+  }
 });
 
 test('prints a discounted value on every walkable tile, never a raw float', async ({ page }) => {

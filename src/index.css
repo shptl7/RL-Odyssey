@@ -783,6 +783,20 @@ body::after {
     .gw-tile:not(.gw-tile--chapter) .t-tile-label {
       display: none;
     }
+
+    /**
+     * The chapter number costs three characters, and at the bottom of this band a tile is 71px wide
+     * — enough for `planning` but not for `06 planning`, which wrapped to a second line and took the
+     * whole grid from 246px to 255px with it. A point smaller, on the same 16px line, so the tile
+     * height and the grid total are untouched.
+     *
+     * Shrinking rather than truncating: the number is the reading order, and a reading order with
+     * the ninth chapter clipped to `09 trac…` is worse than one set a point smaller.
+     */
+    .gw-tile--chapter .t-tile-label {
+      font-size: 10px;
+      white-space: nowrap;
+    }
   }
 
   /**

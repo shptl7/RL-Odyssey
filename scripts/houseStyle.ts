@@ -35,8 +35,14 @@ const RULES: Rule[] = [
      */
     name: 'no retired token names',
     applies: path => /\.(tsx?|css)$/.test(path),
+    /**
+     * `white` is guarded with a trailing `(?![\w-])` and the rest are not, because `white` is the
+     * one that is also a word: `white-space: nowrap` is a CSS property and not a retired colour, and
+     * a plain `\bwhite\b` matches it — a hyphen is a word boundary. The retired forms all end the
+     * token, as `text-white` or `border-white/5` do.
+     */
     pattern:
-      /\b(?:slate-[0-9]{3}|dark-[0-9]{3}|accent-(?:cyan|teal|purple|pink|amber|orange|blue|rose|emerald|indigo)|glass-card|bg-grid-pattern|animate-float|animate-pulse-glow|gradient-text|glow-border|white)\b/g,
+      /\b(?:slate-[0-9]{3}|dark-[0-9]{3}|accent-(?:cyan|teal|purple|pink|amber|orange|blue|rose|emerald|indigo)|glass-card|bg-grid-pattern|animate-float|animate-pulse-glow|gradient-text|glow-border)\b|\bwhite(?![\w-])/g,
     why: 'these resolved through a shim that no longer exists; use the palette tokens directly',
   },
   {

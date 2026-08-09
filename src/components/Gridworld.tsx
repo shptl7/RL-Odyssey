@@ -331,7 +331,16 @@ export default function Gridworld({ onOpenModule }: Props) {
                               className={`gw-tile gw-tile--chapter${selected === tile ? ' gw-tile--selected' : ''}`}
                               style={heat}
                             >
-                              <span className="t-tile-label">{chapter.id}</span>
+                              {/* The reading order, on the map itself. The value function tells a
+                                  reader how far a tile is from the goal, which is not the same
+                                  question as what to read next — and the mobile list has carried
+                                  "chapter 01" since it was built, so the grid was the odd one out.
+                                  Not tinted: the structure ink is blue, and blue fails AA on the two
+                                  hottest plates, so the number takes the same paired colour as the
+                                  slug beside it. */}
+                              <span className="t-tile-label">
+                                <span className="gw-tile-number">{number}</span> {chapter.id}
+                              </span>
                               <span className="t-tile-value self-end" aria-hidden="true">
                                 {formatValue(values.get(tile))}
                               </span>
