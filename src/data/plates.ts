@@ -43,45 +43,67 @@ function normalise(field: Field): Field {
  */
 function bandits(): Field {
   const P = 0.7;
-  const COLUMNS = 40;
-  const ROWS = 20;
+  const COLUMNS = 44;
+  const ROWS = 28;
   const rng = seededRng(7);
+
+  /**
+   * Pulls are spaced geometrically, not evenly.
+   *
+   * A Beta posterior's width falls off as 1/√n, so on a linear axis almost all of the collapse
+   * happens in the first few columns and the remaining four-fifths of the plate is a straight line —
+   * which is exactly what the first version printed. Doubling roughly every eleven columns spends
+   * the width on the part that is changing, and the shape becomes the funnel the chapter is about.
+   */
+  const pullsAt = (column: number) => Math.round(2 * 1.15 ** column);
 
   let hits = 0;
   let misses = 0;
+  let pulled = 0;
   const columns: number[][] = [];
 
   for (let t = 0; t < COLUMNS; t++) {
-    // Four pulls per column, so the sharpening is visible across the plate's width.
-    for (let pull = 0; pull < 4; pull++) {
+    for (let pull = pulled; pull < pullsAt(t); pull++) {
       if (rng() < P) hits++;
       else misses++;
     }
+    pulled = Math.max(pulled, pullsAt(t));
 
     const a = hits + 1;
     const b = misses + 1;
     columns.push(
       Array.from({ length: ROWS }, (_, r) => {
         const x = (r + 0.5) / ROWS;
-        // Beta density without its normalising constant: each column is scaled on its own below.
-        return x ** (a - 1) * (1 - x) ** (b - 1);
+        // Log density, then exponentiated per column — a Beta with a few hundred observations
+        // overflows a double long before the plate runs out of width.
+        const logDensity = (a - 1) * Math.log(x) + (b - 1) * Math.log(1 - x);
+        return logDensity;
       })
     );
   }
 
-  // Per column, because an unnormalised Beta grows by orders of magnitude and the later columns
-  // would otherwise be the only thing on the plate.
+  // Per column, because the density's peak grows by orders of magnitude as the posterior sharpens
+  // and the last columns would otherwise be the only thing on the plate. Subtracting the column's
+  // own maximum in log space is that same normalisation, done where it cannot overflow.
   const scaled = columns.map(col => {
-    const peak = Math.max(...col) || 1;
-    return col.map(v => v / peak);
+    const peak = Math.max(...col);
+    return col.map(v => Math.exp(v - peak));
   });
 
   return Array.from({ length: ROWS }, (_, r) => scaled.map(col => col[r]));
 }
 
-/** Runs sweeps of the Bellman update over the 5x5 gridworld and hands back the value field. */
-function gridworldValues(sweeps: number, greedy: boolean): Field {
+/**
+ * The 5x5 board's value field over sweeps: one row per state, one column per sweep.
+ *
+ * The board itself is only 25 squares, which as a plate is 25 dots and not much of a picture. Its
+ * *history* is 25 by 48, and it is also the more honest subject — these two chapters are about a
+ * value function being computed, and the interesting thing is the information moving backward from
+ * the goal, one sweep at a time, which a snapshot of the answer cannot show.
+ */
+function gridworldHistory(sweeps: number, greedy: boolean): Field {
   let values = gw.initValues();
+  const history: number[][] = [];
 
   for (let sweep = 0; sweep < sweeps; sweep++) {
     const next = values.map(row => row.slice());
@@ -99,63 +121,79 @@ function gridworldValues(sweeps: number, greedy: boolean): Field {
       }
     }
     values = next;
+    history.push(values.flat());
   }
 
   /**
    * Walls and the goal are blanked rather than printed. Neither is ever swept, so both sit at the
    * zero `initValues` handed out — and a zero printed beside real values is not a small value, it
-   * is a value that does not exist. The first cut of this plate showed the goal, the most valuable
-   * square on the board, as the emptiest cell on the plate.
+   * is a value that does not exist.
    */
-  return values.map((row, r) =>
-    row.map((v, c) => (gw.isDecisionState(r, c) ? v : NaN))
-  );
+  return Array.from({ length: gw.ROWS * gw.COLS }, (_, state) => {
+    const r = Math.floor(state / gw.COLS);
+    const c = state % gw.COLS;
+    if (!gw.isDecisionState(r, c)) return history.map(() => NaN);
+    return history.map(sweep => sweep[state]);
+  });
 }
 
-/** Chapter 2 — the value of the uniform random policy: what a state is worth before you plan. */
-const mdps = () => gridworldValues(40, false);
+/** Chapter 2 — the uniform random policy's values arriving, sweep by sweep. */
+const mdps = () => gridworldHistory(48, false);
 
-/** Chapter 3 — the same board after value iteration. The same room, once you have solved it. */
-const dp = () => gridworldValues(40, true);
+/** Chapter 3 — the same board under a max instead of a mean. It fills faster and reaches higher. */
+const dp = () => gridworldHistory(48, true);
 
 /**
- * Chapter 4 — the same value function again, estimated by averaging returns from real episodes
- * rather than swept. Deliberately few episodes: the plate's job is to show that Monte Carlo gets
- * the shape right and the surface rough, which is the chapter's own trade.
+ * Chapter 4 — the same value function again, this time averaged from sampled episodes.
+ *
+ * One row per state, one column per batch of episodes, so the plate is the estimate arriving the
+ * way Monte Carlo actually delivers it: not a clean wave from the goal outward, but every state at
+ * once, roughly right early and still grainy late. That contrast with chapter 3's plate is the
+ * chapter's own argument about what sampling costs.
  */
 function mc(): Field {
   const rng = seededRng(11);
-  const totals = gw.initValues().map(row => row.map(() => 0));
-  const counts = gw.initValues().map(row => row.map(() => 0));
+  const BATCHES = 48;
+  const PER_BATCH = 40;
 
-  for (let episode = 0; episode < 400; episode++) {
-    let r = Math.floor(rng() * gw.ROWS);
-    let c = Math.floor(rng() * gw.COLS);
-    if (!gw.isDecisionState(r, c)) continue;
+  const totals = Array<number>(gw.ROWS * gw.COLS).fill(0);
+  const counts = Array<number>(gw.ROWS * gw.COLS).fill(0);
+  const history: number[][] = [];
 
-    const visited: [number, number][] = [];
-    let returned = 0;
-    let discount = 1;
+  for (let batch = 0; batch < BATCHES; batch++) {
+    for (let episode = 0; episode < PER_BATCH; episode++) {
+      let r = Math.floor(rng() * gw.ROWS);
+      let c = Math.floor(rng() * gw.COLS);
+      if (!gw.isDecisionState(r, c)) continue;
 
-    for (let step = 0; step < 60; step++) {
-      visited.push([r, c]);
-      const action = Math.floor(rng() * gw.NUM_ACTIONS);
-      const [nr, nc] = gw.nextState(r, c, action);
-      returned += discount * gw.rewardFor(nr, nc);
-      discount *= gw.GAMMA;
-      r = nr;
-      c = nc;
-      if (!gw.isDecisionState(r, c)) break;
+      const visited: number[] = [];
+      let returned = 0;
+      let discount = 1;
+
+      for (let step = 0; step < 60; step++) {
+        visited.push(r * gw.COLS + c);
+        const action = Math.floor(rng() * gw.NUM_ACTIONS);
+        const [nr, nc] = gw.nextState(r, c, action);
+        returned += discount * gw.rewardFor(nr, nc);
+        discount *= gw.GAMMA;
+        r = nr;
+        c = nc;
+        if (!gw.isDecisionState(r, c)) break;
+      }
+
+      // Every-visit, which is the simpler of the two and converges to the same place.
+      for (const state of visited) {
+        totals[state] += returned;
+        counts[state] += 1;
+      }
     }
 
-    // Every-visit, which is the simpler of the two and converges to the same place.
-    for (const [vr, vc] of visited) {
-      totals[vr][vc] += returned;
-      counts[vr][vc] += 1;
-    }
+    history.push(totals.map((sum, i) => (counts[i] ? sum / counts[i] : NaN)));
   }
 
-  return totals.map((row, r) => row.map((sum, c) => (counts[r][c] ? sum / counts[r][c] : NaN)));
+  return Array.from({ length: gw.ROWS * gw.COLS }, (_, state) =>
+    history.map(batchValues => batchValues[state])
+  );
 }
 
 /**

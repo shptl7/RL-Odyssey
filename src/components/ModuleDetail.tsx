@@ -44,10 +44,10 @@ const TILE_BY_ID = new Map(CHAPTER_TILES.map(chapter => [chapter.id, chapter.til
  * from the chapter's own algorithm, and without a caption a reader has no way to know that.
  */
 const PLATE_LABELS: Record<string, string> = {
-  bandits: 'the posterior over an arm’s value, after every four pulls',
-  mdps: 'state values under the uniform random policy',
-  dp: 'the same board after value iteration',
-  mc: 'the same values again, averaged from 400 sampled episodes',
+  bandits: 'the posterior over an arm’s value, collapsing as the pulls compound',
+  mdps: 'each state’s value arriving, one sweep per column, under the random policy',
+  dp: 'the same board under a max: settled in three sweeps, where the mean took twenty-four',
+  mc: 'the same values again, averaged from sampled episodes rather than swept',
   td: 'best action value per square, after 600 episodes of Q-learning on the cliff',
   planning: 'the maze’s optimal values, which is what having a model buys',
   fa: 'approximation error per pass, collapsing but never to nothing',

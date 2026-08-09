@@ -12,7 +12,24 @@ import { plateFor } from '../data/plates';
  */
 
 const CELL = 8;
-const MAX_RADIUS = 3.4;
+
+/**
+ * A dot at full value is `CELL / 2` across, so the densest cells just touch their neighbours and
+ * read as solid ink rather than as a grid of circles. That is what a screen does at high coverage,
+ * and stopping short of it — the first version capped at 3.4 against a 4 cell half-width — is why
+ * even the densest plates looked like dotted paper instead of like printing.
+ */
+const MAX_RADIUS = CELL / 2;
+
+/**
+ * Radius alone carries about one useful step of contrast at these sizes; a 30% dot and a 45% dot
+ * are the same mark to the eye. Taking the tint from the heat ramp as well gives the plate the
+ * range the ramp already has, and stays inside §4 — this is the data ramp, used on data.
+ *
+ * Step 0 is the paper itself and would be an invisible dot, so the ramp starts at 1 here. A cell
+ * with nothing in it draws nothing at all rather than drawing paper on paper.
+ */
+const TINTS = ['var(--heat-1)', 'var(--heat-2)', 'var(--heat-3)', 'var(--heat-4)'];
 
 interface Props {
   moduleId: string;
@@ -35,7 +52,9 @@ export default function ChapterPlate({ moduleId, label }: Props) {
       className="chapter-plate"
       role="img"
       aria-label={label}
-      preserveAspectRatio="xMidYMid meet"
+      /* Left-aligned when it letterboxes: a plate is set against the text column's edge, not
+         floated in the middle of it. */
+      preserveAspectRatio="xMinYMid meet"
     >
       {field.map((row, r) =>
         row.map((value, c) => {
@@ -44,13 +63,19 @@ export default function ChapterPlate({ moduleId, label }: Props) {
           const radius = value * MAX_RADIUS;
           if (radius < 0.2) return null;
 
+          // Square-rooted so the low end of the field gets most of the size range. Linear radius
+          // spends its first half on differences of area too small to see, which flattened every
+          // plate whose values cluster low — and most of them do.
+          const scaled = Math.sqrt(value) * MAX_RADIUS;
+          const tint = TINTS[Math.min(TINTS.length - 1, Math.floor(value * TINTS.length))];
+
           return (
             <circle
               key={`${r}-${c}`}
               cx={c * CELL + CELL / 2}
               cy={r * CELL + CELL / 2}
-              r={radius}
-              fill="var(--accent)"
+              r={scaled}
+              fill={tint}
             />
           );
         })

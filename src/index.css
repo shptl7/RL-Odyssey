@@ -932,9 +932,13 @@ body::after {
 
   .chapter-plate {
     display: block;
-    width: auto;
-    max-width: 100%;
-    height: 96px;
+    /* Fill the measure, then cap the height. Sizing by height alone left the squarer fields — 48
+       sweeps by 25 states — occupying a third of the column while the wide ones filled it, so the
+       plates read as inconsistently important rather than as a set. Capping the other way lets each
+       one take the width it can and letterbox in the direction it has to. */
+    width: 100%;
+    height: auto;
+    max-height: 220px;
   }
 
   /**
