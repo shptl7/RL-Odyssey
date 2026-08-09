@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import HoldButton from './HoldButton';
 import { useRunLoop } from '../hooks/useRunLoop';
 import { useCanvas } from '../hooks/useCanvas';
+import { FONT_BODY, FONT_DATA, HEAT, INK, SECOND_INK, INK_SOFT, PAPER, PAPER_SUNK, RULE } from '../utils/palette';
 // Mountain Car physics
 const MIN_POS = -1.2;
 const MAX_POS = 0.6;
@@ -150,7 +151,7 @@ export default function MountainCar() {
   // Render
   const canvasRef = useCanvas((ctx, { width: w, height: h }) => {
     // Background
-    ctx.fillStyle = '#0d0d15';
+    ctx.fillStyle = PAPER;
     ctx.beginPath();
     ctx.roundRect(0, 0, w, h, 12);
     ctx.fill();
@@ -174,10 +175,7 @@ export default function MountainCar() {
     ctx.lineTo(0, h);
     ctx.closePath();
     
-    const gradient = ctx.createLinearGradient(0, baseY - yScale, 0, baseY);
-    gradient.addColorStop(0, '#2e2e52');
-    gradient.addColorStop(1, '#1a1a2e');
-    ctx.fillStyle = gradient;
+    ctx.fillStyle = RULE;
     ctx.fill();
     
     ctx.beginPath();
@@ -187,7 +185,7 @@ export default function MountainCar() {
       if (x === MIN_POS) ctx.moveTo(sx, sy);
       else ctx.lineTo(sx, sy);
     }
-    ctx.strokeStyle = '#4a4a7a';
+    ctx.strokeStyle = RULE;
     ctx.lineWidth = 2;
     ctx.stroke();
 
@@ -197,7 +195,7 @@ export default function MountainCar() {
     ctx.beginPath();
     ctx.moveTo(goalX, goalY);
     ctx.lineTo(goalX, goalY - 30);
-    ctx.strokeStyle = '#34d399';
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
     ctx.stroke();
     
@@ -205,7 +203,7 @@ export default function MountainCar() {
     ctx.moveTo(goalX, goalY - 30);
     ctx.lineTo(goalX + 15, goalY - 25);
     ctx.lineTo(goalX, goalY - 20);
-    ctx.fillStyle = '#34d399';
+    ctx.fillStyle = INK;
     ctx.fill();
 
     // Car
@@ -218,13 +216,13 @@ export default function MountainCar() {
     ctx.rotate(-carAngle);
     
     // Car body
-    ctx.fillStyle = solved ? '#34d399' : '#f472b6';
+    ctx.fillStyle = solved ? INK : HEAT[3];
     ctx.beginPath();
     ctx.roundRect(-15, -12, 30, 12, 3);
     ctx.fill();
     
     // Wheels
-    ctx.fillStyle = '#1a1a2e';
+    ctx.fillStyle = PAPER_SUNK;
     ctx.beginPath();
     ctx.arc(-8, 0, 5, 0, Math.PI * 2);
     ctx.arc(8, 0, 5, 0, Math.PI * 2);
@@ -234,34 +232,34 @@ export default function MountainCar() {
 
     // Velocity indicator
     const velBarWidth = state.velocity * 1000;
-    ctx.fillStyle = state.velocity > 0 ? '#34d399' : '#fb7185';
+    ctx.fillStyle = state.velocity > 0 ? INK : INK_SOFT;
     ctx.fillRect(w / 2, h - 30, velBarWidth, 8);
-    ctx.strokeStyle = '#2e2e52';
+    ctx.strokeStyle = RULE;
     ctx.strokeRect(w / 2 - 50, h - 30, 100, 8);
 
     // Title and stats
-    ctx.font = 'bold 12px Inter';
-    ctx.fillStyle = '#fff';
+    ctx.font = FONT_BODY(12, 500);
+    ctx.fillStyle = INK;
     ctx.textAlign = 'left';
     ctx.fillText('MountainCar-v0', 15, 25);
     
-    ctx.font = '10px JetBrains Mono, monospace';
-    ctx.fillStyle = '#64748b';
+    ctx.font = FONT_DATA(10);
+    ctx.fillStyle = SECOND_INK;
     ctx.textAlign = 'right';
     ctx.fillText(`Step: ${stepCount}/${MAX_EPISODE_STEPS}`, w - 15, 20);
     ctx.fillText(`Return: ${totalReward}`, w - 15, 35);
     ctx.fillText(`Episode: ${episode}`, w - 15, 50);
     if (bestSteps !== null) {
-      ctx.fillStyle = '#34d399';
+      ctx.fillStyle = INK;
       ctx.fillText(`Best: ${bestSteps}`, w - 15, 65);
     }
 
     // Solved message
     if (solved) {
-      ctx.font = 'bold 24px Inter';
-      ctx.fillStyle = '#34d399';
+      ctx.font = FONT_BODY(24, 500);
+      ctx.fillStyle = INK;
       ctx.textAlign = 'center';
-      ctx.fillText('🎉 GOAL!', w / 2, h / 2);
+      ctx.fillText('GOAL', w / 2, h / 2);
     }
   });
 
@@ -280,14 +278,14 @@ export default function MountainCar() {
     <div className="space-y-6">
       {/* Controls */}
       <div className="flex items-center gap-4 flex-wrap">
-        <div role="group" aria-label="Policy" className="flex items-center gap-1 glass-card rounded-xl overflow-hidden">
+        <div role="group" aria-label="Policy" className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden">
           {(['momentum', 'random', 'manual'] as const).map((p) => (
             <button
               key={p}
               onClick={() => setPolicy(p)}
               aria-pressed={policy === p}
               className={`px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                policy === p ? 'bg-accent-pink/20 text-accent-pink' : 'text-slate-400'
+                policy === p ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft'
               }`}
             >
               {p === 'momentum' ? 'Momentum AI' : p === 'random' ? 'Random' : 'Manual'}
@@ -296,15 +294,15 @@ export default function MountainCar() {
         </div>
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-pink to-accent-purple text-dark-900 hover:scale-105 transition-transform"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
-        <button onClick={reset} className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors">
+        <button onClick={reset} className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors">
           ↻ Reset
         </button>
         {policy === 'manual' && (
-          <span className="text-xs text-slate-500 hidden sm:inline">Use ← → arrow keys</span>
+          <span className="text-xs text-ink-soft hidden sm:inline">Use ← → arrow keys</span>
         )}
       </div>
 
@@ -340,24 +338,24 @@ export default function MountainCar() {
 
       {/* State display */}
       <div className="grid grid-cols-2 gap-4">
-        <div className="glass-card rounded-xl p-4 text-center">
-          <div className="text-xs text-slate-500 mb-1">Position</div>
-          <div className="text-lg font-mono text-white">{state.position.toFixed(3)}</div>
-          <div className="mt-2 h-2 bg-dark-700 rounded-full overflow-hidden">
+        <div className="panel-lab rounded-xl p-4 text-center">
+          <div className="text-xs text-ink-soft mb-1">Position</div>
+          <div className="text-lg font-mono text-ink">{state.position.toFixed(3)}</div>
+          <div className="mt-2 h-2 bg-paper-sunk rounded-full overflow-hidden">
             <div 
-              className="h-full bg-accent-pink transition-all"
+              className="h-full bg-accent transition-[width]"
               style={{ width: `${((state.position - MIN_POS) / (MAX_POS - MIN_POS)) * 100}%` }}
             />
           </div>
         </div>
-        <div className="glass-card rounded-xl p-4 text-center">
-          <div className="text-xs text-slate-500 mb-1">Velocity</div>
-          <div className="text-lg font-mono text-white">{state.velocity.toFixed(4)}</div>
-          <div className="mt-2 h-2 bg-dark-700 rounded-full overflow-hidden flex">
+        <div className="panel-lab rounded-xl p-4 text-center">
+          <div className="text-xs text-ink-soft mb-1">Velocity</div>
+          <div className="text-lg font-mono text-ink">{state.velocity.toFixed(4)}</div>
+          <div className="mt-2 h-2 bg-paper-sunk rounded-full overflow-hidden flex">
             <div className="w-1/2 flex justify-end">
               {state.velocity < 0 && (
                 <div 
-                  className="h-full bg-accent-rose"
+                  className="h-full bg-accent"
                   style={{ width: `${Math.abs(state.velocity / MIN_VEL) * 100}%` }}
                 />
               )}
@@ -365,7 +363,7 @@ export default function MountainCar() {
             <div className="w-1/2">
               {state.velocity > 0 && (
                 <div 
-                  className="h-full bg-accent-teal"
+                  className="h-full bg-accent"
                   style={{ width: `${(state.velocity / MAX_VEL) * 100}%` }}
                 />
               )}
@@ -375,11 +373,10 @@ export default function MountainCar() {
       </div>
 
       {/* Info */}
-      <div className="glass-card rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg">⛰️</span>
-          <div className="text-slate-400">
-            <strong className="text-white">Mountain Car:</strong> The car is too weak to climb directly. 
+                    <div className="text-ink-soft">
+            <strong className="text-ink">Mountain Car:</strong> The car is too weak to climb directly. 
             You must build momentum by swinging back and forth. The momentum policy pushes in the direction 
             of current velocity to build energy. Reward is -1 per step until reaching the goal.
           </div>

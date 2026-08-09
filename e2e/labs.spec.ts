@@ -366,13 +366,45 @@ test('the Dyna maze chart separates the planning-step settings', async ({ page }
   const chart = dyna.getByRole('img').nth(1);
   await chart.scrollIntoViewIfNeeded();
 
-  // The chart is deliberately not computed on mount (Task 6: ~1.9-2.6s for three curves, which
-  // would freeze the dialog if it ran during render). Pressing the button must show a pending
-  // state first, then land on the real chart — never skip straight from placeholder to result.
+  // The chart is deliberately not computed on mount (it would freeze the dialog if it ran during
+  // render). Pressing the button must show a pending state first, then land on the real chart —
+  // never skip straight from placeholder to result.
+  //
+  // That pending state cannot be asserted with a DOM query. `useDeferredCompute` sets the flag, then
+  // the very next macrotask blocks the main thread for the whole compute, so an external query issued
+  // after the click is not answered until the work is done — by which time the button already reads
+  // "Recompute". This used to pass only because the page was slow: measured against the old frosted
+  // `.glass-card`, a click took 118-178ms to return and left a 17-25ms gap in which the label was
+  // visible. Dropping `backdrop-filter` cut the click to 41-54ms and closed the gap to nothing — 400
+  // dense polls across three runs never once saw it. The test was relying on an expensive blur.
+  //
+  // So record the transition from inside the page instead. A MutationObserver callback is a
+  // microtask, delivered at the end of React's commit task and therefore before the timer callback
+  // that blocks everything, which makes the pending state observable without a race.
+  const observed = await dyna.evaluateHandle(root => {
+    const state = { sawPending: false };
+    const scan = () => {
+      for (const button of root.querySelectorAll('button')) {
+        if ((button.textContent ?? '').trim() === 'Computing…') state.sawPending = true;
+      }
+    };
+    scan();
+    new MutationObserver(scan).observe(root, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    return state;
+  });
+
   await expect(chart).toHaveAttribute('aria-label', /has not been computed yet/);
   await dyna.getByRole('button', { name: /Compute learning curves/ }).click();
-  await expect(dyna.getByRole('button', { name: /^Computing…$/ })).toBeVisible();
   await expect(chart).toHaveAttribute('aria-label', /Steps per episode/, { timeout: 15_000 });
+
+  expect(
+    await observed.evaluate(state => state.sawPending),
+    'the chart went from placeholder straight to result with no pending state'
+  ).toBe(true);
 
   const label = (await chart.getAttribute('aria-label')) ?? '';
   const endings = [...label.matchAll(/n = (\d+)[^;]*ends at (\d+) steps/g)].map(m => ({

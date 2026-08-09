@@ -25,6 +25,7 @@ import {
   runningAverage,
   withClip,
 } from '../utils/chart';
+import { ACCENT, FONT_BODY, HEAT, INK, INK_SOFT, PAPER, RULE, withAlpha } from '../utils/palette';
 
 const GAMMA = 1.0; // Undiscounted, as in Sutton & Barto Example 6.6
 const MAX_STEPS = 500;
@@ -188,15 +189,15 @@ export default function CliffWalking() {
     drawReferenceLine(ctx, plot, OPTIMAL_RETURN, { label: `optimal ${OPTIMAL_RETURN}` });
 
     withClip(ctx, plot, () => {
-      drawSeries(ctx, plot, sarsaCurve, { color: '#fb7185' });
-      drawSeries(ctx, plot, qlearnCurve, { color: '#00d4ff' });
+      drawSeries(ctx, plot, sarsaCurve, { color: INK_SOFT });
+      drawSeries(ctx, plot, qlearnCurve, { color: ACCENT });
     });
 
-    ctx.font = '10px Inter, sans-serif';
+    ctx.font = FONT_BODY(10);
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#fb7185';
+    ctx.fillStyle = INK_SOFT;
     ctx.fillText('SARSA', plot.left, 14);
-    ctx.fillStyle = '#00d4ff';
+    ctx.fillStyle = ACCENT;
     ctx.fillText('Q-Learning', plot.left + 50, 14);
   });
 
@@ -217,8 +218,8 @@ export default function CliffWalking() {
       <div>
         <div className="flex items-center gap-2 mb-3">
           <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: color }} aria-hidden="true" />
-          <span className="text-sm font-bold text-white">{label}</span>
-          <span className="text-xs text-slate-500 font-mono ml-auto">avg: {recentAvg}</span>
+          <span className="text-sm font-medium text-ink">{label}</span>
+          <span className="text-xs text-ink-soft font-mono ml-auto">avg: {recentAvg}</span>
         </div>
         <div className="grid gap-0.5" style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}>
           {Array.from({ length: ROWS }).map((_, r) =>
@@ -232,14 +233,14 @@ export default function CliffWalking() {
               const bestAction = argmax(Q[r][c]);
               const t = (maxQVal - minQ) / range;
 
-              let bg = 'rgba(36,36,64,0.5)';
-              if (cliff) bg = '#1a0a0a';
-              else if (goal) bg = 'rgba(52,211,153,0.2)';
-              else if (start) bg = 'rgba(168,85,247,0.2)';
+              let bg = withAlpha(RULE, 0.5);
+              if (cliff) bg = PAPER;
+              else if (goal) bg = withAlpha(INK, 0.2);
+              else if (start) bg = withAlpha(HEAT[3], 0.2);
               else if (inPath) bg = `${color}15`;
               else if (maxQVal !== 0) {
                 const intensity = Math.min(0.4, t * 0.4);
-                bg = `rgba(0,212,255,${intensity})`;
+                bg = withAlpha(ACCENT, intensity);
               }
 
               return (
@@ -248,12 +249,12 @@ export default function CliffWalking() {
                   className="aspect-square flex items-center justify-center text-xs relative rounded-sm transition-colors"
                   style={{ backgroundColor: bg }}
                 >
-                  {cliff && <span className="text-red-900">☠</span>}
-                  {goal && <span className="text-accent-emerald">⭐</span>}
-                  {start && !isAgent && <span className="text-accent-purple text-[10px]">S</span>}
+                  {cliff && <span className="text-accent-deep">☠</span>}
+                  {goal && <span className="text-accent-deep">⭐</span>}
+                  {start && !isAgent && <span className="text-accent-deep text-[10px]">S</span>}
                   {isAgent && <span className="text-base sm:text-lg">🤖</span>}
                   {!cliff && !goal && !start && !isAgent && maxQVal !== 0 && (
-                    <span className="text-slate-500 text-[10px]">{ARROWS[bestAction]}</span>
+                    <span className="text-ink-soft text-[10px]">{ARROWS[bestAction]}</span>
                   )}
                 </div>
               );
@@ -269,7 +270,7 @@ export default function CliffWalking() {
       {/* Controls */}
       <div className="flex items-center gap-4 flex-wrap">
         <div className="flex items-center gap-2">
-          <label className="text-xs text-slate-500 font-mono" htmlFor="cliff-epsilon">ε</label>
+          <label className="text-xs text-ink-soft font-mono" htmlFor="cliff-epsilon">ε</label>
           <input
             id="cliff-epsilon"
             type="range"
@@ -278,12 +279,12 @@ export default function CliffWalking() {
             step="0.01"
             value={epsilon}
             onChange={e => setEpsilon(parseFloat(e.target.value))}
-            className="w-20 accent-rose-400"
+            className="w-20 accent-accent"
           />
-          <span className="text-xs font-mono text-accent-rose w-8">{epsilon.toFixed(2)}</span>
+          <span className="text-xs font-mono text-accent-deep w-8">{epsilon.toFixed(2)}</span>
         </div>
         <div className="flex items-center gap-2">
-          <label className="text-xs text-slate-500 font-mono" htmlFor="cliff-alpha">α</label>
+          <label className="text-xs text-ink-soft font-mono" htmlFor="cliff-alpha">α</label>
           <input
             id="cliff-alpha"
             type="range"
@@ -292,12 +293,12 @@ export default function CliffWalking() {
             step="0.1"
             value={alpha}
             onChange={e => setAlpha(parseFloat(e.target.value))}
-            className="w-20 accent-cyan-400"
+            className="w-20 accent-accent"
           />
-          <span className="text-xs font-mono text-accent-cyan w-8">{alpha.toFixed(1)}</span>
+          <span className="text-xs font-mono text-accent-deep w-8">{alpha.toFixed(1)}</span>
         </div>
         <div className="flex items-center gap-2">
-          <label className="text-xs text-slate-500 font-mono" htmlFor="cliff-speed">speed</label>
+          <label className="text-xs text-ink-soft font-mono" htmlFor="cliff-speed">speed</label>
           <input
             id="cliff-speed"
             type="range"
@@ -305,44 +306,44 @@ export default function CliffWalking() {
             max="100"
             value={speed}
             onChange={e => setSpeed(parseInt(e.target.value))}
-            className="w-20 accent-amber-400"
+            className="w-20 accent-accent"
           />
         </div>
         <button
           onClick={() => setIsRunning(r => !r)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-rose to-accent-cyan text-dark-900 hover:scale-105 transition-transform cursor-pointer"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink cursor-pointer"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
         <button
           onClick={runEpisode}
           disabled={isRunning}
-          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
         >
           Episode →
         </button>
         <button
           onClick={reset}
-          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors cursor-pointer"
+          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors cursor-pointer"
         >
           ↻ Reset
         </button>
-        <div className="text-sm text-slate-500 font-mono ml-auto">ep = {episode}</div>
+        <div className="text-sm text-ink-soft font-mono ml-auto">ep = {episode}</div>
       </div>
 
       {/* Side-by-side grids */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-dark-800 rounded-xl p-4">
-          {renderGrid(sarsa, 'SARSA (On-Policy)', '#fb7185')}
+        <div className="bg-paper-sunk rounded-xl p-4">
+          {renderGrid(sarsa, 'SARSA (On-Policy)', INK_SOFT)}
         </div>
-        <div className="bg-dark-800 rounded-xl p-4">
-          {renderGrid(qlearn, 'Q-Learning (Off-Policy)', '#00d4ff')}
+        <div className="bg-paper-sunk rounded-xl p-4">
+          {renderGrid(qlearn, 'Q-Learning (Off-Policy)', ACCENT)}
         </div>
       </div>
 
       {/* Reward comparison chart */}
       <div>
-        <div className="text-xs font-mono text-slate-500 mb-2">Episode Reward (10-episode avg)</div>
+        <div className="text-xs font-mono text-ink-soft mb-2">Episode Reward (10-episode avg)</div>
         <canvas
           ref={canvasRef}
           className="w-full h-28 rounded-lg"
@@ -352,11 +353,10 @@ export default function CliffWalking() {
       </div>
 
       {/* Insight */}
-      <div className="glass-card rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg" aria-hidden="true">💡</span>
-          <div className="text-slate-400">
-            <strong className="text-white">Key Observation:</strong> SARSA learns the <em>safe path</em> along the top,
+                    <div className="text-ink-soft">
+            <strong className="text-ink">Key Observation:</strong> SARSA learns the <em>safe path</em> along the top,
             avoiding the cliff even with ε-greedy exploration. Q-Learning learns the <em>optimal path</em> along the edge,
             but during training falls off more often due to exploring while learning off-policy.
           </div>

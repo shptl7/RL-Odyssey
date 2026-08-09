@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 
 import { useRunLoop } from '../hooks/useRunLoop';
 import { useCanvas } from '../hooks/useCanvas';
+import { ACCENT, ACCENT_DEEP, FONT_BODY, FONT_DATA, HEAT, INK, SECOND_INK, INK_SOFT, PAPER, PAPER_SUNK, RULE, withAlpha } from '../utils/palette';
 interface State {
   id: string;
   x: number;
@@ -104,13 +105,13 @@ export default function MDPVisualizer() {
   // Draw the MDP graph
   const canvasRef = useCanvas((ctx, { width: w, height: h }) => {
     // Background
-    ctx.fillStyle = '#0d0d15';
+    ctx.fillStyle = PAPER;
     ctx.beginPath();
     ctx.roundRect(0, 0, w, h, 12);
     ctx.fill();
 
     // Draw grid
-    ctx.strokeStyle = '#1a1a2e';
+    ctx.strokeStyle = PAPER_SUNK;
     ctx.lineWidth = 1;
     for (let x = 0; x < w; x += 50) {
       ctx.beginPath();
@@ -128,7 +129,7 @@ export default function MDPVisualizer() {
     const nodes = states.map(n => project(n, w, h));
 
     // Draw transitions (edges)
-    const actionColors: Record<string, string> = { 'a': '#00d4ff', 'b': '#f472b6' };
+    const actionColors: Record<string, string> = { 'a': ACCENT, 'b': HEAT[3] };
     
     for (const t of transitions) {
       const from = nodes.find(s => s.id === t.from);
@@ -154,7 +155,7 @@ export default function MDPVisualizer() {
       ctx.beginPath();
       ctx.moveTo(from.x, from.y);
       ctx.quadraticCurveTo(ctrlX, ctrlY, to.x, to.y);
-      ctx.strokeStyle = actionColors[t.action] || '#64748b';
+      ctx.strokeStyle = actionColors[t.action] || SECOND_INK;
       ctx.lineWidth = 2;
       ctx.stroke();
 
@@ -169,12 +170,12 @@ export default function MDPVisualizer() {
       ctx.lineTo(arrowX - arrowLen * Math.cos(angle - 0.4), arrowY - arrowLen * Math.sin(angle - 0.4));
       ctx.lineTo(arrowX - arrowLen * Math.cos(angle + 0.4), arrowY - arrowLen * Math.sin(angle + 0.4));
       ctx.closePath();
-      ctx.fillStyle = actionColors[t.action] || '#64748b';
+      ctx.fillStyle = actionColors[t.action] || SECOND_INK;
       ctx.fill();
 
       // Draw probability label
-      ctx.font = '10px JetBrains Mono';
-      ctx.fillStyle = '#64748b';
+      ctx.font = FONT_DATA(10);
+      ctx.fillStyle = SECOND_INK;
       ctx.fillText(`${t.probability}`, ctrlX - 10, ctrlY - 5);
     }
 
@@ -186,10 +187,7 @@ export default function MDPVisualizer() {
       // Glow effect based on value
       const valueIntensity = Math.min(1, Math.max(0, (state.value + 5) / 15));
       const glowRadius = radius + 10;
-      const gradient = ctx.createRadialGradient(state.x, state.y, radius, state.x, state.y, glowRadius);
-      gradient.addColorStop(0, `rgba(52, 211, 153, ${valueIntensity * 0.3})`);
-      gradient.addColorStop(1, 'rgba(52, 211, 153, 0)');
-      ctx.fillStyle = gradient;
+      ctx.fillStyle = withAlpha(INK, valueIntensity * 0.3);
       ctx.beginPath();
       ctx.arc(state.x, state.y, glowRadius, 0, Math.PI * 2);
       ctx.fill();
@@ -197,27 +195,27 @@ export default function MDPVisualizer() {
       // Node circle
       ctx.beginPath();
       ctx.arc(state.x, state.y, radius, 0, Math.PI * 2);
-      ctx.fillStyle = state.isTerminal ? '#1a3a2a' : '#1a1a2e';
+      ctx.fillStyle = state.isTerminal ? PAPER_SUNK : PAPER_SUNK;
       ctx.fill();
-      ctx.strokeStyle = isSelected ? '#fbbf24' : state.isTerminal ? '#34d399' : '#3b82f6';
+      ctx.strokeStyle = isSelected ? ACCENT_DEEP : state.isTerminal ? INK : RULE;
       ctx.lineWidth = isSelected ? 3 : 2;
       ctx.stroke();
 
       // State label
-      ctx.font = 'bold 14px Inter';
-      ctx.fillStyle = '#fff';
+      ctx.font = FONT_BODY(14, 500);
+      ctx.fillStyle = INK;
       ctx.textAlign = 'center';
       ctx.fillText(state.id, state.x, state.y - 5);
 
       // Value
-      ctx.font = '11px JetBrains Mono';
-      ctx.fillStyle = state.value >= 0 ? '#34d399' : '#fb7185';
+      ctx.font = FONT_DATA(11);
+      ctx.fillStyle = state.value >= 0 ? INK : INK_SOFT;
       ctx.fillText(`v=${state.value.toFixed(1)}`, state.x, state.y + 12);
 
       // Reward badge
       if (state.reward !== 0) {
-        ctx.font = '9px JetBrains Mono';
-        ctx.fillStyle = state.reward > 0 ? '#34d399' : '#fb7185';
+        ctx.font = FONT_DATA(9);
+        ctx.fillStyle = state.reward > 0 ? INK : INK_SOFT;
         ctx.fillText(`r=${state.reward}`, state.x, state.y + 45);
       }
 
@@ -225,20 +223,20 @@ export default function MDPVisualizer() {
       if (state.isTerminal) {
         ctx.beginPath();
         ctx.arc(state.x, state.y, radius - 5, 0, Math.PI * 2);
-        ctx.strokeStyle = '#34d399';
+        ctx.strokeStyle = INK;
         ctx.lineWidth = 1;
         ctx.stroke();
       }
     }
 
     // Legend
-    ctx.font = '11px Inter';
+    ctx.font = FONT_BODY(11);
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#00d4ff';
+    ctx.fillStyle = ACCENT;
     ctx.fillText('● action a', 20, 25);
-    ctx.fillStyle = '#f472b6';
+    ctx.fillStyle = HEAT[3];
     ctx.fillText('● action b', 100, 25);
-    ctx.fillStyle = '#64748b';
+    ctx.fillStyle = SECOND_INK;
     ctx.fillText(`γ = ${GAMMA}`, w - 60, 25);
   });
 
@@ -324,30 +322,30 @@ export default function MDPVisualizer() {
       <div className="flex items-center gap-4 flex-wrap">
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-purple to-accent-indigo text-dark-900 hover:scale-105 transition-transform"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink"
         >
           {isRunning ? '⏸ Pause' : '▶ Run VI'}
         </button>
         <button
           onClick={valueIterationStep}
           disabled={isRunning}
-          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors disabled:opacity-40"
+          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40"
         >
           Step →
         </button>
-        <button onClick={reset} className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors">
+        <button onClick={reset} className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors">
           ↻ Reset
         </button>
         <button
           onClick={() => setShowBellman(!showBellman)}
           aria-pressed={showBellman}
           className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-            showBellman ? 'bg-accent-amber/20 text-accent-amber' : 'text-slate-400 glass-card'
+            showBellman ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft panel-lab'
           }`}
         >
           {showBellman ? '✓ Show Bellman' : '○ Bellman'}
         </button>
-        <div className="text-sm text-slate-500 font-mono ml-auto">
+        <div className="text-sm text-ink-soft font-mono ml-auto">
           iter = {iteration}
         </div>
       </div>
@@ -355,7 +353,7 @@ export default function MDPVisualizer() {
       {/* Canvas */}
       <canvas
         ref={canvasRef}
-        className="w-full h-80 rounded-xl cursor-grab active:cursor-grabbing touch-none focus:outline-2 focus:outline-accent-cyan"
+        className="w-full h-80 rounded-xl cursor-grab active:cursor-grabbing touch-none focus:outline-2 focus:outline-accent"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -366,27 +364,27 @@ export default function MDPVisualizer() {
         aria-label={`MDP with ${states.length} states after ${iteration} value-iteration sweeps. ${states.map(s => `${s.id} value ${s.value.toFixed(2)}`).join(', ')}.`}
       />
 
-      <div className="text-xs text-slate-600 text-center">
+      <div className="text-xs text-ink-soft text-center">
         Drag or tap a state to select it • arrow keys nudge the selected state • numbers on edges are transition probabilities
       </div>
 
       {/* Bellman Equation Display */}
       {showBellman && selectedStateData && !selectedStateData.isTerminal && (
-        <div className="glass-card rounded-xl p-4">
-          <div className="text-xs font-mono text-slate-500 mb-2">Bellman Optimality Equation for {selectedState}</div>
+        <div className="panel-lab rounded-xl p-4">
+          <div className="text-xs font-mono text-ink-soft mb-2">Bellman Optimality Equation for {selectedState}</div>
           <div className="font-mono text-sm overflow-x-auto">
-            <span className="text-accent-teal">v({selectedState})</span>
-            <span className="text-slate-500"> = max</span>
-            <span className="text-slate-400">₍ₐ₎</span>
-            <span className="text-slate-500"> Σ </span>
-            <span className="text-accent-cyan">p(s'|s,a)</span>
-            <span className="text-slate-500">[</span>
-            <span className="text-accent-amber">r</span>
-            <span className="text-slate-500"> + γ·</span>
-            <span className="text-accent-teal">v(s')</span>
-            <span className="text-slate-500">]</span>
+            <span className="text-accent-deep">v({selectedState})</span>
+            <span className="text-ink-soft"> = max</span>
+            <span className="text-ink-soft">₍ₐ₎</span>
+            <span className="text-ink-soft"> Σ </span>
+            <span className="text-accent-deep">p(s'|s,a)</span>
+            <span className="text-ink-soft">[</span>
+            <span className="text-accent-deep">r</span>
+            <span className="text-ink-soft"> + γ·</span>
+            <span className="text-accent-deep">v(s')</span>
+            <span className="text-ink-soft">]</span>
           </div>
-          <div className="mt-3 text-xs text-slate-400 space-y-1">
+          <div className="mt-3 text-xs text-ink-soft space-y-1">
             {['a', 'b'].map(action => {
               const actionTrans = transitions.filter(t => t.from === selectedState && t.action === action);
               if (actionTrans.length === 0) return null;
@@ -404,8 +402,8 @@ export default function MDPVisualizer() {
               }
               
               return (
-                <div key={action} className={action === 'a' ? 'text-accent-cyan' : 'text-accent-pink'}>
-                  Q({selectedState}, {action}) = {terms.join(' + ')} = <span className="text-white font-bold">{actionValue.toFixed(2)}</span>
+                <div key={action} className={action === 'a' ? 'text-accent-deep' : 'text-accent-deep'}>
+                  Q({selectedState}, {action}) = {terms.join(' + ')} = <span className="text-ink font-medium">{actionValue.toFixed(2)}</span>
                 </div>
               );
             })}
@@ -414,11 +412,10 @@ export default function MDPVisualizer() {
       )}
 
       {/* Insight */}
-      <div className="glass-card rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg">💡</span>
-          <div className="text-slate-400">
-            <strong className="text-white">MDP Visualization:</strong> This is a simple MDP with 4 states. 
+                    <div className="text-ink-soft">
+            <strong className="text-ink">MDP Visualization:</strong> This is a simple MDP with 4 states. 
             S3 is the terminal state with reward +10. Watch how value iteration propagates the value 
             backwards through the state space. The Bellman equation shows exactly how each state's value is computed.
           </div>

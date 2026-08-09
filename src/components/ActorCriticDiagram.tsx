@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useProgressAnimation } from '../hooks/useRunLoop';
 
 import { useCanvas } from '../hooks/useCanvas';
+import { ACCENT, ACCENT_DEEP, FONT_BODY, FONT_DATA, HEAT, INK, SECOND_INK, INK_SOFT, PAPER } from '../utils/palette';
 type Mode = 'ac' | 'a2c';
 
 interface Box {
@@ -40,30 +41,30 @@ interface Scene {
 function basicScene(): Scene {
   return {
     boxes: [
-      { id: 'env', x: 0.5, y: 0.12, w: 130, h: 38, color: '#34d399', label: 'Environment', sub: '1 env' },
-      { id: 'state', x: 0.16, y: 0.42, w: 92, h: 34, color: '#00d4ff', label: 'State s' },
-      { id: 'reward', x: 0.84, y: 0.42, w: 108, h: 34, color: '#fb7185', label: 'r, s′' },
-      { id: 'actor', x: 0.28, y: 0.72, w: 118, h: 46, color: '#f472b6', label: 'Actor', sub: 'π(a|s,θ)' },
-      { id: 'critic', x: 0.72, y: 0.72, w: 118, h: 46, color: '#818cf8', label: 'Critic', sub: 'V(s,w)' },
-      { id: 'delta', x: 0.5, y: 0.93, w: 190, h: 36, color: '#fbbf24', label: 'TD error δ', sub: 'r + γV(s′) − V(s)' },
+      { id: 'env', x: 0.5, y: 0.12, w: 130, h: 38, color: INK, label: 'Environment', sub: '1 env' },
+      { id: 'state', x: 0.16, y: 0.42, w: 92, h: 34, color: ACCENT, label: 'State s' },
+      { id: 'reward', x: 0.84, y: 0.42, w: 108, h: 34, color: INK_SOFT, label: 'r, s′' },
+      { id: 'actor', x: 0.28, y: 0.72, w: 118, h: 46, color: HEAT[3], label: 'Actor', sub: 'π(a|s,θ)' },
+      { id: 'critic', x: 0.72, y: 0.72, w: 118, h: 46, color: SECOND_INK, label: 'Critic', sub: 'V(s,w)' },
+      { id: 'delta', x: 0.5, y: 0.93, w: 190, h: 36, color: ACCENT_DEEP, label: 'TD error δ', sub: 'r + γV(s′) − V(s)' },
     ],
     flows: [
-      { from: 'env', to: 'state', label: 's', color: '#00d4ff', slot: 0 },
-      { from: 'state', to: 'actor', color: '#f472b6', slot: 1 },
-      { from: 'state', to: 'critic', color: '#818cf8', slot: 1 },
-      { from: 'actor', to: 'env', label: 'a ~ π', color: '#f472b6', slot: 2 },
-      { from: 'env', to: 'reward', label: 'r', color: '#fb7185', slot: 3 },
-      { from: 'reward', to: 'delta', color: '#fbbf24', slot: 4 },
-      { from: 'critic', to: 'delta', label: 'V', color: '#818cf8', slot: 4 },
-      { from: 'delta', to: 'actor', label: 'δ∇log π', color: '#fbbf24', slot: 5 },
-      { from: 'delta', to: 'critic', label: 'δ∇V', color: '#fbbf24', slot: 5 },
+      { from: 'env', to: 'state', label: 's', color: ACCENT, slot: 0 },
+      { from: 'state', to: 'actor', color: HEAT[3], slot: 1 },
+      { from: 'state', to: 'critic', color: SECOND_INK, slot: 1 },
+      { from: 'actor', to: 'env', label: 'a ~ π', color: HEAT[3], slot: 2 },
+      { from: 'env', to: 'reward', label: 'r', color: INK_SOFT, slot: 3 },
+      { from: 'reward', to: 'delta', color: ACCENT_DEEP, slot: 4 },
+      { from: 'critic', to: 'delta', label: 'V', color: SECOND_INK, slot: 4 },
+      { from: 'delta', to: 'actor', label: 'δ∇log π', color: ACCENT_DEEP, slot: 5 },
+      { from: 'delta', to: 'critic', label: 'δ∇V', color: ACCENT_DEEP, slot: 5 },
     ],
     slots: 6,
     stages: [
-      { label: 'Observe', desc: 'One environment emits a single state s', color: '#00d4ff' },
-      { label: 'Act', desc: 'Actor samples a ~ π(a|s,θ); critic scores V(s)', color: '#f472b6' },
-      { label: 'Step', desc: 'Environment returns r and s′ — one transition', color: '#fb7185' },
-      { label: 'Update on δ', desc: 'Both heads learn from the one-step TD error', color: '#fbbf24' },
+      { label: 'Observe', desc: 'One environment emits a single state s', color: ACCENT },
+      { label: 'Act', desc: 'Actor samples a ~ π(a|s,θ); critic scores V(s)', color: HEAT[3] },
+      { label: 'Step', desc: 'Environment returns r and s′ — one transition', color: INK_SOFT },
+      { label: 'Update on δ', desc: 'Both heads learn from the one-step TD error', color: ACCENT_DEEP },
     ],
   };
 }
@@ -81,41 +82,41 @@ function a2cScene(n: number, workers: number): Scene {
         y: 0.12,
         w: 150,
         h: 38,
-        color: '#34d399',
+        color: INK,
         label: 'Parallel Envs',
         sub: `${workers} workers, synced`,
         stacked: true,
       },
-      { id: 'rollout', x: 0.5, y: 0.4, w: 210, h: 40, color: '#00d4ff', label: 'Rollout buffer', sub: `${n} steps × ${workers}` },
-      { id: 'actor', x: 0.24, y: 0.71, w: 118, h: 46, color: '#f472b6', label: 'Actor', sub: 'π(a|s,θ)' },
-      { id: 'critic', x: 0.76, y: 0.71, w: 118, h: 46, color: '#818cf8', label: 'Critic', sub: 'V(s,w)' },
+      { id: 'rollout', x: 0.5, y: 0.4, w: 210, h: 40, color: ACCENT, label: 'Rollout buffer', sub: `${n} steps × ${workers}` },
+      { id: 'actor', x: 0.24, y: 0.71, w: 118, h: 46, color: HEAT[3], label: 'Actor', sub: 'π(a|s,θ)' },
+      { id: 'critic', x: 0.76, y: 0.71, w: 118, h: 46, color: SECOND_INK, label: 'Critic', sub: 'V(s,w)' },
       {
         id: 'adv',
         x: 0.5,
         y: 0.93,
         w: 250,
         h: 36,
-        color: '#a855f7',
+        color: ACCENT_DEEP,
         label: `${n}-step advantage Â`,
         // Kept fully symbolic: canvas text can't mix superscript digits cleanly.
         sub: 'Σγᵏrₖ + γⁿ·V(sₜ₊ₙ) − V(sₜ)',
       },
     ],
     flows: [
-      { from: 'envs', to: 'rollout', label: `${n}×(s,a,r)`, color: '#34d399', slot: 0 },
-      { from: 'rollout', to: 'critic', label: 'V(sₜ), V(sₜ₊ₙ)', color: '#818cf8', slot: 1 },
-      { from: 'rollout', to: 'actor', label: 'log π batch', color: '#f472b6', slot: 1 },
-      { from: 'critic', to: 'adv', color: '#818cf8', slot: 2 },
-      { from: 'adv', to: 'actor', label: 'Â∇log π', color: '#a855f7', slot: 3 },
-      { from: 'adv', to: 'critic', label: 'Â² loss', color: '#a855f7', slot: 3 },
-      { from: 'actor', to: 'envs', label: 'batched a', color: '#f472b6', slot: 4 },
+      { from: 'envs', to: 'rollout', label: `${n}×(s,a,r)`, color: INK, slot: 0 },
+      { from: 'rollout', to: 'critic', label: 'V(sₜ), V(sₜ₊ₙ)', color: SECOND_INK, slot: 1 },
+      { from: 'rollout', to: 'actor', label: 'log π batch', color: HEAT[3], slot: 1 },
+      { from: 'critic', to: 'adv', color: SECOND_INK, slot: 2 },
+      { from: 'adv', to: 'actor', label: 'Â∇log π', color: ACCENT_DEEP, slot: 3 },
+      { from: 'adv', to: 'critic', label: 'Â² loss', color: ACCENT_DEEP, slot: 3 },
+      { from: 'actor', to: 'envs', label: 'batched a', color: HEAT[3], slot: 4 },
     ],
     slots: 5,
     stages: [
-      { label: 'Collect', desc: `${workers} envs step in lockstep for ${n} steps`, color: '#34d399' },
-      { label: 'Batch', desc: 'One forward pass over the whole rollout', color: '#00d4ff' },
-      { label: 'Bootstrap', desc: `Â uses ${n} real rewards, then γ${'ⁿ'}V(s₊${n})`, color: '#818cf8' },
-      { label: 'Update once', desc: 'A single synchronous gradient step on both heads', color: '#a855f7' },
+      { label: 'Collect', desc: `${workers} envs step in lockstep for ${n} steps`, color: INK },
+      { label: 'Batch', desc: 'One forward pass over the whole rollout', color: ACCENT },
+      { label: 'Bootstrap', desc: `Â uses ${n} real rewards, then γ${'ⁿ'}V(s₊${n})`, color: SECOND_INK },
+      { label: 'Update once', desc: 'A single synchronous gradient step on both heads', color: ACCENT_DEEP },
     ],
   };
 }
@@ -138,7 +139,7 @@ export default function ActorCriticDiagram() {
   };
 
   const canvasRef = useCanvas((ctx, { width: w, height: h }) => {
-    ctx.fillStyle = '#0d0d15';
+    ctx.fillStyle = PAPER;
     ctx.beginPath();
     ctx.roundRect(0, 0, w, h, 12);
     ctx.fill();
@@ -198,7 +199,7 @@ export default function ActorCriticDiagram() {
         ctx.fill();
 
         if (flow.label) {
-          ctx.font = '9px JetBrains Mono, monospace';
+          ctx.font = FONT_DATA(9);
           ctx.fillStyle = flow.color;
           ctx.textAlign = 'center';
           ctx.fillText(flow.label, (a.x + b.x) / 2, (a.y + b.y) / 2 - 5);
@@ -216,7 +217,7 @@ export default function ActorCriticDiagram() {
         for (let i = 3; i >= 1; i--) {
           ctx.beginPath();
           ctx.roundRect(left + i * 4, top - i * 4, box.w, box.h, 8);
-          ctx.fillStyle = '#0d0d15';
+          ctx.fillStyle = PAPER;
           ctx.fill();
           ctx.strokeStyle = box.color + '55';
           ctx.lineWidth = 1;
@@ -233,19 +234,19 @@ export default function ActorCriticDiagram() {
       ctx.stroke();
 
       ctx.textAlign = 'center';
-      ctx.font = 'bold 10px Inter, sans-serif';
+      ctx.font = FONT_BODY(10, 500);
       ctx.fillStyle = box.color;
       ctx.fillText(box.label, p.x, box.sub ? p.y - 1 : p.y + 4);
 
       if (box.sub) {
-        ctx.font = '8px JetBrains Mono, monospace';
-        ctx.fillStyle = '#94a3b8';
+        ctx.font = FONT_DATA(8);
+        ctx.fillStyle = INK_SOFT;
         ctx.fillText(box.sub, p.x, p.y + 11);
       }
     }
 
-    ctx.font = 'bold 12px Inter, sans-serif';
-    ctx.fillStyle = '#fff';
+    ctx.font = FONT_BODY(12, 500);
+    ctx.fillStyle = INK;
     ctx.textAlign = 'left';
     ctx.fillText(
       mode === 'a2c' ? 'Advantage Actor-Critic (A2C)' : 'One-step Actor-Critic',
@@ -263,7 +264,7 @@ export default function ActorCriticDiagram() {
     <div className="space-y-6">
       {/* Controls */}
       <div className="flex items-center gap-4 flex-wrap">
-        <div role="group" aria-label="Architecture" className="flex items-center gap-1 glass-card rounded-xl overflow-hidden">
+        <div role="group" aria-label="Architecture" className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden">
           {([
             { id: 'ac', label: 'One-step AC' },
             { id: 'a2c', label: 'A2C' },
@@ -276,7 +277,7 @@ export default function ActorCriticDiagram() {
               }}
               aria-pressed={mode === m.id}
               className={`px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                mode === m.id ? 'bg-accent-purple/20 text-accent-purple' : 'text-slate-400 hover:text-white'
+                mode === m.id ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft hover:text-ink'
               }`}
             >
               {m.label}
@@ -287,15 +288,15 @@ export default function ActorCriticDiagram() {
         <button
           onClick={runAnimation}
           disabled={isAnimating}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-pink to-accent-purple text-dark-900 hover:scale-105 transition-transform disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
         >
-          {isAnimating ? '⚡ Animating...' : '▶ Run Data Flow'}
+          {isAnimating ? 'Animating…' : '▶ Run Data Flow'}
         </button>
 
         {mode === 'a2c' && (
           <>
             <div className="flex items-center gap-2">
-              <label className="text-xs text-slate-500 font-mono" htmlFor="a2c-n">n</label>
+              <label className="text-xs text-ink-soft font-mono" htmlFor="a2c-n">n</label>
               <input
                 id="a2c-n"
                 type="range"
@@ -303,12 +304,12 @@ export default function ActorCriticDiagram() {
                 max="20"
                 value={nSteps}
                 onChange={e => setNSteps(parseInt(e.target.value))}
-                className="w-20 accent-purple-400"
+                className="w-20 accent-accent"
               />
-              <span className="text-xs font-mono text-accent-purple w-6">{nSteps}</span>
+              <span className="text-xs font-mono text-accent-deep w-6">{nSteps}</span>
             </div>
             <div className="flex items-center gap-2">
-              <label className="text-xs text-slate-500 font-mono" htmlFor="a2c-workers">workers</label>
+              <label className="text-xs text-ink-soft font-mono" htmlFor="a2c-workers">workers</label>
               <input
                 id="a2c-workers"
                 type="range"
@@ -316,9 +317,9 @@ export default function ActorCriticDiagram() {
                 max="16"
                 value={workers}
                 onChange={e => setWorkers(parseInt(e.target.value))}
-                className="w-20 accent-emerald-400"
+                className="w-20 accent-accent"
               />
-              <span className="text-xs font-mono text-accent-emerald w-6">{workers}</span>
+              <span className="text-xs font-mono text-accent-deep w-6">{workers}</span>
             </div>
           </>
         )}
@@ -341,22 +342,22 @@ export default function ActorCriticDiagram() {
         {scene.stages.map((s, i) => (
           <div
             key={s.label}
-            className="glass-card rounded-xl p-3 transition-all"
+            className="panel-lab rounded-xl p-3 transition-colors"
             style={{
               boxShadow: i === activeStage && progress < 1 ? `0 0 0 2px ${s.color}` : undefined,
             }}
           >
             <div className="flex items-center gap-2 mb-1">
               <span
-                className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold text-dark-900 shrink-0"
+                className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-medium text-accent-deep shrink-0"
                 style={{ backgroundColor: s.color }}
                 aria-hidden="true"
               >
                 {i + 1}
               </span>
-              <span className="text-xs font-bold text-white">{s.label}</span>
+              <span className="text-xs font-medium text-ink">{s.label}</span>
             </div>
-            <p className="text-xs text-slate-500">{s.desc}</p>
+            <p className="text-xs text-ink-soft">{s.desc}</p>
           </div>
         ))}
       </div>
@@ -364,12 +365,12 @@ export default function ActorCriticDiagram() {
       {/* What actually differs */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div
-          className={`glass-card rounded-xl p-4 border-l-4 transition-opacity ${
-            mode === 'ac' ? 'border-accent-amber' : 'border-white/10 opacity-50'
+          className={`panel-lab rounded-xl p-4 border-l-4 transition-opacity ${
+            mode === 'ac' ? 'border-accent' : 'border-ink/10 opacity-50'
           }`}
         >
-          <h4 className="text-sm font-bold text-accent-amber mb-2">One-step Actor-Critic</h4>
-          <ul className="text-xs text-slate-400 space-y-1">
+          <h4 className="text-sm font-medium text-accent-deep mb-2">One-step Actor-Critic</h4>
+          <ul className="text-xs text-ink-soft space-y-1">
             <li>• Critic signal: δ = r + γV(s′) − V(s)</li>
             <li>• One transition per update — highest bias, lowest variance</li>
             <li>• Single environment, update after every step</li>
@@ -377,12 +378,12 @@ export default function ActorCriticDiagram() {
           </ul>
         </div>
         <div
-          className={`glass-card rounded-xl p-4 border-l-4 transition-opacity ${
-            mode === 'a2c' ? 'border-accent-purple' : 'border-white/10 opacity-50'
+          className={`panel-lab rounded-xl p-4 border-l-4 transition-opacity ${
+            mode === 'a2c' ? 'border-accent' : 'border-ink/10 opacity-50'
           }`}
         >
-          <h4 className="text-sm font-bold text-accent-purple mb-2">A2C</h4>
-          <ul className="text-xs text-slate-400 space-y-1">
+          <h4 className="text-sm font-medium text-accent-deep mb-2">A2C</h4>
+          <ul className="text-xs text-ink-soft space-y-1">
             <li>• Critic signal: Â = Σₖ γᵏrₖ + γⁿV(s₊ₙ) − V(s)</li>
             <li>• n = {nSteps} real rewards before bootstrapping — less bias</li>
             <li>• {workers} envs stepped in lockstep, then one batched update</li>
@@ -391,11 +392,10 @@ export default function ActorCriticDiagram() {
         </div>
       </div>
 
-      <div className="glass-card rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg" aria-hidden="true">💡</span>
-          <div className="text-slate-400">
-            <strong className="text-white">Why Actor-Critic?</strong> The actor learns{' '}
+                    <div className="text-ink-soft">
+            <strong className="text-ink">Why Actor-Critic?</strong> The actor learns{' '}
             <em>what to do</em>, the critic learns <em>how good states are</em>, and the critic's
             estimate replaces the raw return in the actor's gradient — cutting variance.
             Switching to A2C changes two things concretely: the advantage looks n steps ahead

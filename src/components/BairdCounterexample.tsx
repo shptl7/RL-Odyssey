@@ -11,6 +11,7 @@ import {
 import { useCanvas } from '../hooks/useCanvas';
 import { useDeferredCompute } from '../hooks/useDeferredCompute';
 import { drawAxisTitles, drawBackground, drawHorizontalGrid, drawSeries, drawTitle, drawXTicks, makePlot, withClip } from '../utils/chart';
+import { FONT_BODY, SECOND_INK, series } from '../utils/palette';
 
 /**
  * Baird's counterexample — Sutton & Barto ch. 11, Figure 11.2. Three independent legs, each
@@ -30,20 +31,17 @@ const SEED = 1;
 const COMPUTE_DEFER_MS = 0;
 
 /**
- * Eight colours for the eight weights, one categorical slot each. Chosen and validated (adjacent
- * CVD ΔE, dark-surface contrast) rather than picked by eye — it matters more here than on most
- * charts in this project, since every series is on screen simultaneously at eight-wide.
+ * One stroke per weight. Separation matters more here than on any other chart in this project,
+ * because all eight series are on screen simultaneously and the whole lesson is watching w6 and w7
+ * come apart from the rest.
+ *
+ * These used to be eight hues, chosen against adjacent-CVD ΔE and dark-surface contrast. The paper
+ * palette has four colours to spend, not eight, so a straight hue-for-hue substitution collapsed
+ * them — w2 and w5 came out identical, which is precisely the failure the old comment's validation
+ * was guarding against. `series(i)` restores eight distinct strokes by pairing those four values
+ * with a dash pattern, so the separating channel is stroke rather than hue.
  */
-const WEIGHT_COLORS = [
-  '#3987e5', // w0
-  '#d95926', // w1
-  '#199e70', // w2
-  '#c98500', // w3
-  '#d55181', // w4
-  '#008300', // w5
-  '#9085e9', // w6
-  '#e66767', // w7
-] as const;
+const WEIGHT_STROKES = Array.from({ length: 8 }, (_, i) => series(i));
 
 interface Result {
   history: number[][];
@@ -125,7 +123,7 @@ export default function BairdCounterexample() {
   // ceiling — the chart never plots a raw weight, so a linear axis is never accidentally
   // reintroduced downstream, and a run that ever cleared MAX_LOG_Y would flatten at the top of the
   // plot instead of forcing the axis to widen around it.
-  const series = useMemo(() => {
+  const logSeries = useMemo(() => {
     if (!result) return null;
     const perWeight: number[][] = Array.from({ length: NUM_WEIGHTS }, () => []);
     for (const step of result.history) {
@@ -137,9 +135,9 @@ export default function BairdCounterexample() {
   const canvasRef = useCanvas((ctx, size) => {
     drawBackground(ctx, size);
 
-    if (!series || !result) {
-      ctx.font = '12px Inter, sans-serif';
-      ctx.fillStyle = '#64748b';
+    if (!logSeries || !result) {
+      ctx.font = FONT_BODY(12);
+      ctx.fillStyle = SECOND_INK;
       ctx.textAlign = 'center';
       ctx.fillText(
         isComputing ? 'Computing…' : 'Press "Run Baird’s counterexample" below',
@@ -159,7 +157,11 @@ export default function BairdCounterexample() {
     // centred on that point, so half the stroke would otherwise spill into the padding above.
     withClip(ctx, plot, () => {
       for (let i = 0; i < NUM_WEIGHTS; i++) {
-        drawSeries(ctx, plot, series[i], { color: WEIGHT_COLORS[i], width: 1.5 });
+        drawSeries(ctx, plot, logSeries[i], {
+          color: WEIGHT_STROKES[i].color,
+          dash: WEIGHT_STROKES[i].dash,
+          width: 1.5,
+        });
       }
     });
 
@@ -174,7 +176,7 @@ export default function BairdCounterexample() {
 
   const toggleButtonClass = (active: boolean) =>
     `px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-      active ? 'bg-accent-indigo/20 text-accent-indigo' : 'text-slate-400 hover:text-white'
+      active ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft hover:text-ink'
     }`;
 
   return (
@@ -183,11 +185,11 @@ export default function BairdCounterexample() {
           on the divergence. */}
       <div className="flex flex-col gap-4">
         <div className="flex items-center gap-3 flex-wrap">
-          <span className="text-xs text-slate-500 font-mono w-32 shrink-0">Features</span>
+          <span className="text-xs text-ink-soft font-mono w-32 shrink-0">Features</span>
           <div
             role="group"
             aria-label="Feature representation"
-            className="flex items-center gap-1 glass-card rounded-xl overflow-hidden"
+            className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden"
           >
             <button
               onClick={() => setFeatureMode('aliased')}
@@ -207,12 +209,12 @@ export default function BairdCounterexample() {
         </div>
 
         <div className="flex items-start gap-3 flex-wrap">
-          <span className="text-xs text-slate-500 font-mono w-32 shrink-0 pt-1.5">Bootstrapping</span>
+          <span className="text-xs text-ink-soft font-mono w-32 shrink-0 pt-1.5">Bootstrapping</span>
           <div className="flex flex-col gap-1.5 max-w-xl">
             <div
               role="group"
               aria-label="Bootstrapping"
-              className="flex items-center gap-1 glass-card rounded-xl overflow-hidden w-fit"
+              className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden w-fit"
             >
               <button
                 onClick={() => setBootstrap(true)}
@@ -229,7 +231,7 @@ export default function BairdCounterexample() {
                 Off (γ = 0)
               </button>
             </div>
-            <p className="text-[11px] leading-relaxed text-slate-500">
+            <p className="text-[11px] leading-relaxed text-ink-soft">
               &gamma; = 0 makes the agent myopic — which changes the problem in general —
               but not on this one: every reward here is zero, so the correct value function is
               zero whichever &gamma; you pick. This toggle removes bootstrapping without changing
@@ -243,11 +245,11 @@ export default function BairdCounterexample() {
         </div>
 
         <div className="flex items-center gap-3 flex-wrap">
-          <span className="text-xs text-slate-500 font-mono w-32 shrink-0">Behaviour</span>
+          <span className="text-xs text-ink-soft font-mono w-32 shrink-0">Behaviour</span>
           <div
             role="group"
             aria-label="Behaviour policy"
-            className="flex items-center gap-1 glass-card rounded-xl overflow-hidden"
+            className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden"
           >
             <button
               onClick={() => setOffPolicy(true)}
@@ -270,17 +272,17 @@ export default function BairdCounterexample() {
           <button
             onClick={compute}
             disabled={isComputing}
-            className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+            className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
           >
             {isComputing ? 'Computing…' : result ? '↻ Recompute' : "▶ Run Baird's counterexample"}
           </button>
 
-          <span className="text-xs text-slate-500 font-mono">
+          <span className="text-xs text-ink-soft font-mono">
             {STEPS} steps · seed {SEED}
           </span>
 
           {stale && (
-            <span className="text-xs text-accent-amber">
+            <span className="text-xs text-accent-deep">
               Shown chart used {describeConfig(resultConfig!.featureMode, resultConfig!.gamma > 0, resultConfig!.offPolicy)}
               {' '}— recompute to reflect the toggles above.
             </span>
@@ -289,40 +291,50 @@ export default function BairdCounterexample() {
       </div>
 
       {/* Legend. Eight fixed series, not a toggleable comparison, so plain text rather than
-          interactive controls. */}
-      <div className="flex flex-wrap gap-3">
-        {WEIGHT_COLORS.map((color, i) => (
-          <div key={i} className="flex items-center gap-1.5 text-xs" style={{ color }}>
-            <span className="w-2 h-2 rounded-full" aria-hidden="true" style={{ backgroundColor: color }} />
+          interactive controls. The swatch has to be a line segment rather than a dot, because half
+          of these series are distinguished by their dash pattern and a dot cannot show one. */}
+      <div className="flex flex-wrap gap-4">
+        {WEIGHT_STROKES.map((stroke, i) => (
+          <div key={i} className="flex items-center gap-2 t-caption">
+            <svg width="18" height="6" aria-hidden="true" className="shrink-0 overflow-visible">
+              <line
+                x1="0"
+                y1="3"
+                x2="18"
+                y2="3"
+                stroke={stroke.color}
+                strokeWidth="1.5"
+                strokeDasharray={stroke.dash.length > 0 ? stroke.dash.join(' ') : undefined}
+              />
+            </svg>
             w{i}
           </div>
         ))}
       </div>
 
       {/* Chart */}
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-ink-soft">
         The vertical axis is held fixed across all four configurations below, so a bounded run
         shows it by staying low — not by the axis shrinking to fit around it.
       </p>
       <canvas ref={canvasRef} className="w-full h-72 rounded-xl" role="img" aria-label={chartAriaLabel} />
 
       {/* Reported in text, not only drawn — the number a screen-reader user gets. */}
-      <div className="text-sm font-mono text-slate-300">
+      <div className="text-sm font-mono text-ink">
         Maximum |weight| reached: {result ? result.maxAbsWeight.toExponential(2) : '—'}
       </div>
 
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-ink-soft">
         The true value function is zero everywhere here, and w&nbsp;=&nbsp;0 expresses it exactly
         — nothing about this problem is too hard for the approximator to represent. Turn any
         single toggle off above and no weight ever climbs above 10 in magnitude — w6's own starting
         value; leave all three set and they leave for six orders of magnitude instead.
       </p>
 
-      <div className="glass-card rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg" aria-hidden="true">💡</span>
-          <div className="text-slate-400">
-            <strong className="text-white">What to look for:</strong> w7 — the weight every
+                    <div className="text-ink-soft">
+            <strong className="text-ink">What to look for:</strong> w7 — the weight every
             state's feature vector shares — overtakes the rest by about step 100 and reaches
             roughly 6.6e6 by step 5000: it is present in every state's update, so every update
             nudges it, and no single state's update can pull it back. w6 tells the opposite story:

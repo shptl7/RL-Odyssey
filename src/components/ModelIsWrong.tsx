@@ -20,6 +20,7 @@ import {
   makePlot,
 } from '../utils/chart';
 import { drawMaze } from '../utils/mazeCanvas';
+import { ACCENT_DEEP, FONT_BODY, INK, INK_SOFT, withAlpha } from '../utils/palette';
 
 type Scenario = 'blocking' | 'shortcut';
 
@@ -39,8 +40,8 @@ const SCENARIOS: Record<Scenario, { layout: MazeLayout; label: string; blurb: st
 };
 
 const AGENTS = [
-  { key: 'plain', label: 'Dyna-Q', kappa: 0, color: '#fb7185' },
-  { key: 'plus', label: 'Dyna-Q+', kappa: DYNA_PLUS_KAPPA, color: '#34d399' },
+  { key: 'plain', label: 'Dyna-Q', kappa: 0, color: INK_SOFT },
+  { key: 'plus', label: 'Dyna-Q+', kappa: DYNA_PLUS_KAPPA, color: INK },
 ] as const;
 
 /**
@@ -201,14 +202,14 @@ export default function ModelIsWrong() {
     if (steps > switchStep && switchStep > 0) {
       const x = plot.left + (switchStep / Math.max(1, steps)) * plot.width;
       ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = '#fbbf2488';
+      ctx.strokeStyle = withAlpha(ACCENT_DEEP, 0.53);
       ctx.beginPath();
       ctx.moveTo(x, plot.top);
       ctx.lineTo(x, plot.top + plot.height);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.font = '9px Inter, sans-serif';
-      ctx.fillStyle = '#fbbf24';
+      ctx.font = FONT_BODY(9);
+      ctx.fillStyle = ACCENT_DEEP;
       ctx.textAlign = 'left';
       ctx.fillText('walls change', x + 4, plot.top + 10);
     }
@@ -224,14 +225,14 @@ export default function ModelIsWrong() {
     <div className="space-y-6">
       {/* Controls */}
       <div className="flex items-center gap-4 flex-wrap">
-        <div role="group" aria-label="Scenario" className="flex items-center gap-1 glass-card rounded-xl overflow-hidden">
+        <div role="group" aria-label="Scenario" className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden">
           {(Object.keys(SCENARIOS) as Scenario[]).map(key => (
             <button
               key={key}
               onClick={() => changeScenario(key)}
               aria-pressed={scenario === key}
               className={`px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                scenario === key ? 'bg-accent-orange/20 text-accent-orange' : 'text-slate-400 hover:text-white'
+                scenario === key ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft hover:text-ink'
               }`}
             >
               {SCENARIOS[key].label}
@@ -241,7 +242,7 @@ export default function ModelIsWrong() {
         <button
           onClick={() => setIsRunning(r => !r)}
           disabled={steps >= cap}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-orange to-accent-amber text-dark-900 hover:scale-105 transition-transform cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
@@ -261,7 +262,7 @@ export default function ModelIsWrong() {
                 ? `The walls already moved at step ${switchStep}.`
                 : 'Move the walls at the current step instead of waiting.'
           }
-          className={`px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors ${
+          className={`px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors ${
             switchGateClosed ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
           }`}
         >
@@ -270,12 +271,12 @@ export default function ModelIsWrong() {
         </button>
         <button
           onClick={reset}
-          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors cursor-pointer"
+          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors cursor-pointer"
         >
           ↻ Reset
         </button>
-        <div className="text-sm text-slate-500 font-mono ml-auto">
-          t {steps}/{cap} {afterSwitch && <span className="text-accent-amber">· walls changed</span>}
+        <div className="text-sm text-ink-soft font-mono ml-auto">
+          t {steps}/{cap} {afterSwitch && <span className="text-accent-deep">· walls changed</span>}
         </div>
       </div>
 
@@ -283,8 +284,8 @@ export default function ModelIsWrong() {
           span is the screen-reader-reachable explanation for the gated button above
           (aria-describedby) — scoped to just that sentence, not the whole paragraph, so a screen
           reader reaches the gate explanation directly instead of the parameter readout first. */}
-      <p className="text-xs text-slate-500 leading-relaxed">
-        <span className="font-mono text-slate-400">
+      <p className="text-xs text-ink-soft leading-relaxed">
+        <span className="font-mono text-ink-soft">
           n = {config.planningSteps} · α = {config.alpha} · ε = {config.epsilon} · κ ={' '}
           {DYNA_PLUS_KAPPA} for Dyna-Q+, 0 for Dyna-Q
         </span>
@@ -336,11 +337,10 @@ export default function ModelIsWrong() {
           .join(', ')}.`}
       />
 
-      <div className="glass-card rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg" aria-hidden="true">💡</span>
-          <div className="text-slate-400">
-            <strong className="text-white">A model is a memory, and memories go stale.</strong>{' '}
+                    <div className="text-ink-soft">
+            <strong className="text-ink">A model is a memory, and memories go stale.</strong>{' '}
             {blurb} Dyna-Q+ adds κ√τ to the reward of any transition it has not tried lately, so
             staleness itself becomes worth investigating. Optimal path here:{' '}
             {shortestPathLength(layout, afterSwitch)} steps
@@ -372,7 +372,7 @@ function AgentPanel({ label, color, layout, state, afterSwitch }: PanelProps) {
       agentColor: color,
     });
 
-    ctx.font = 'bold 11px Inter, sans-serif';
+    ctx.font = FONT_BODY(11, 500);
     ctx.fillStyle = color;
     ctx.textAlign = 'left';
     ctx.fillText(`${label} — reward ${state.cumulativeReward}`, 10, 14);

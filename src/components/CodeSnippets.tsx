@@ -288,32 +288,32 @@ function highlightCode(code: string, keyLines: number[]): React.ReactNode[] {
     
     // Simple tokenization
     let highlighted = line
-      .replace(/(\s)(#.*)$/g, '$1<span class="text-slate-600">$2</span>')
-      .replace(/'[^']*'/g, '<span class="text-accent-amber">$&</span>')
-      .replace(/"[^"]*"/g, '<span class="text-accent-amber">$&</span>');
+      .replace(/(\s)(#.*)$/g, '$1<span class="text-ink-soft">$2</span>')
+      .replace(/'[^']*'/g, '<span class="text-accent-deep">$&</span>')
+      .replace(/"[^"]*"/g, '<span class="text-accent-deep">$&</span>');
     
     keywords.forEach(kw => {
       const regex = new RegExp(`\\b(${kw})\\b`, 'g');
-      highlighted = highlighted.replace(regex, '<span class="text-accent-pink">$1</span>');
+      highlighted = highlighted.replace(regex, '<span class="text-accent-deep">$1</span>');
     });
     
     builtins.forEach(b => {
       const regex = new RegExp(`\\b(${b})\\b`, 'g');
-      highlighted = highlighted.replace(regex, '<span class="text-accent-cyan">$1</span>');
+      highlighted = highlighted.replace(regex, '<span class="text-accent-deep">$1</span>');
     });
     
     // Numbers
-    highlighted = highlighted.replace(/\b(\d+\.?\d*)\b/g, '<span class="text-accent-purple">$1</span>');
+    highlighted = highlighted.replace(/\b(\d+\.?\d*)\b/g, '<span class="text-accent-deep">$1</span>');
     
     // Functions
-    highlighted = highlighted.replace(/\b(\w+)(\()/g, '<span class="text-accent-teal">$1</span>$2');
+    highlighted = highlighted.replace(/\b(\w+)(\()/g, '<span class="text-accent-deep">$1</span>$2');
     
     return (
       <div 
         key={i} 
-        className={`flex ${isKey ? 'bg-accent-cyan/10 -mx-4 px-4 border-l-2 border-accent-cyan' : ''}`}
+        className={`flex ${isKey ? 'bg-accent/10 -mx-4 px-4 border-l-2 border-accent' : ''}`}
       >
-        <span className="w-8 text-right pr-3 text-slate-600 select-none">{lineNum}</span>
+        <span className="w-8 text-right pr-3 text-ink-soft select-none">{lineNum}</span>
         <span dangerouslySetInnerHTML={{ __html: highlighted }} />
       </div>
     );
@@ -342,10 +342,10 @@ export default function CodeSnippets() {
             key={s.id}
             onClick={() => setSelectedSnippet(s.id)}
             aria-pressed={selectedSnippet === s.id}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
               selectedSnippet === s.id
-                ? 'bg-accent-cyan/20 text-accent-cyan'
-                : 'glass-card text-slate-400 hover:text-white'
+                ? 'bg-accent/20 text-accent-deep'
+                : 'panel-lab text-ink-soft hover:text-ink'
             }`}
           >
             {s.title}
@@ -354,36 +354,36 @@ export default function CodeSnippets() {
       </div>
 
       {/* Description */}
-      <div className="glass-card rounded-xl p-4">
-        <h3 className="text-lg font-bold text-white mb-1">{snippet.title}</h3>
-        <p className="text-sm text-slate-400">{snippet.description}</p>
+      <div className="panel-lab rounded-xl p-4">
+        <h3 className="text-lg font-medium text-ink mb-1">{snippet.title}</h3>
+        <p className="text-sm text-ink-soft">{snippet.description}</p>
       </div>
 
       {/* Code block */}
-      <div className="glass-card rounded-xl overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-2 border-b border-white/5">
+      <div className="panel-lab rounded-xl overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-2 border-b border-ink/5">
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-full bg-accent-rose/60" />
-            <div className="w-3 h-3 rounded-full bg-accent-amber/60" />
-            <div className="w-3 h-3 rounded-full bg-accent-emerald/60" />
+            <div className="w-3 h-3 rounded-full bg-accent/60" />
+            <div className="w-3 h-3 rounded-full bg-accent/60" />
+            <div className="w-3 h-3 rounded-full bg-accent/60" />
           </div>
-          <span className="text-xs font-mono text-slate-500">{snippet.title.toLowerCase().replace(/\s+/g, '_')}.py</span>
+          <span className="text-xs font-mono text-ink-soft">{snippet.title.toLowerCase().replace(/\s+/g, '_')}.py</span>
           <button
             onClick={copyCode}
-            className="px-2 py-1 rounded text-xs font-medium text-slate-400 hover:text-white hover:bg-dark-600 transition-colors"
+            className="px-2 py-1 rounded text-xs font-medium text-ink-soft hover:text-ink hover:bg-rule transition-colors"
           >
-            {copied ? '✓ Copied' : '📋 Copy'}
+            {copied ? '✓ Copied' : 'Copy'}
           </button>
         </div>
-        <pre className="p-4 text-xs font-mono text-slate-300 overflow-x-auto leading-relaxed">
+        <pre className="p-4 text-xs font-mono text-ink overflow-x-auto leading-relaxed">
           <code>{highlightCode(snippet.code, snippet.keyLines)}</code>
         </pre>
       </div>
 
       {/* Key lines explanation */}
-      <div className="glass-card rounded-xl p-4 border-l-4 border-accent-cyan">
-        <div className="text-xs font-mono text-accent-cyan mb-2">Highlighted Lines ({snippet.keyLines.join(', ')})</div>
-        <p className="text-sm text-slate-400">
+      <div className="panel-lab rounded-xl p-4 border-l-4 border-accent">
+        <div className="text-xs font-mono text-accent-deep mb-2">Highlighted Lines ({snippet.keyLines.join(', ')})</div>
+        <p className="text-sm text-ink-soft">
           {snippet.id === 'qlearning' && 'The Q-Learning update uses max over next state — this is what makes it off-policy.'}
           {snippet.id === 'sarsa' && 'SARSA uses the actual next action (from the same policy) — this is what makes it on-policy.'}
           {snippet.id === 'reinforce' && 'Policy gradient: we increase probability of actions that led to high returns.'}

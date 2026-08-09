@@ -9,12 +9,24 @@ const ONE_MODULE_PERCENT = `${Math.round(100 / MODULE_IDS.length)}%`;
 
 test('landing page renders', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'RL Odyssey', level: 1 })).toBeVisible();
+  // The h1 is the page's subject, not the wordmark — "RL Odyssey" is the header's, and a site name
+  // as the only h1 tells a screen-reader user nothing about what the page is.
+  await expect(
+    page.getByRole('heading', { name: /Reinforcement learning, one chapter at a time/, level: 1 })
+  ).toBeVisible();
 });
+
+/**
+ * Opened from the progress list rather than from Figure 1. A click on a tile selects the chapter and
+ * sends the agent walking to it — the grid is the map, not the door — so these two assertions, which
+ * are about routing and history rather than about the map, use the other way in.
+ */
+const openBandits = (page: import('@playwright/test').Page) =>
+  page.locator('#progress').getByRole('button', { name: /Multi-Armed Bandits/ }).click();
 
 test('opening a module puts it in the URL and Back closes it', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Multi-Armed Bandits — open module' }).click();
+  await openBandits(page);
 
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
@@ -22,6 +34,21 @@ test('opening a module puts it in the URL and Back closes it', async ({ page }) 
 
   await page.goBack();
   await expect(dialog).toBeHidden();
+});
+
+test('Escape unwinds the entry that opened the module rather than adding another', async ({ page }) => {
+  // The hook infers the push from the hashchange itself rather than from openModule having been
+  // called, so any route in behaves the same. Without that, closing appends '#/' and Back reopens
+  // the module the reader just dismissed.
+  await page.goto('/');
+  await openBandits(page);
+  await expect(page.getByRole('dialog')).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toBeHidden();
 });
 
 test('a module is deep-linkable', async ({ page }) => {
@@ -65,15 +92,19 @@ test('the dialog traps focus and locks background scroll', async ({ page }) => {
   expect(overflow).toBe('');
 });
 
-test('nav highlighting follows the section actually in view', async ({ page }) => {
+test('every header link reaches its section', async ({ page }) => {
   await page.goto('/');
 
-  for (const label of ['Curriculum', 'Progress', 'Equations', 'Resources']) {
+  // The header carries three links and is no longer sticky, so there is no active-item highlight to
+  // assert — an aria-current mark on a header that has scrolled out of sight marks nothing. What
+  // matters is that each link lands on its section.
+  for (const [label, id] of [
+    ['chapters', 'curriculum'],
+    ['figures', 'equations'],
+    ['about', 'resources'],
+  ] as const) {
     await page.getByRole('button', { name: label, exact: true }).click();
-    // The active item is marked aria-current; give the smooth scroll and observer a moment.
-    await expect(page.locator('nav [aria-current="true"]')).toContainText(label, {
-      timeout: 5000,
-    });
+    await expect(page.locator(`#${id}`)).toBeInViewport({ timeout: 5000 });
   }
 });
 
@@ -102,14 +133,16 @@ test('resetting progress requires confirmation', async ({ page }) => {
   await page.locator('#progress [role="checkbox"]').first().click();
   await expect(page.locator('#progress')).toContainText(ONE_MODULE_PERCENT);
 
-  await page.getByRole('button', { name: /Reset All Progress/ }).click();
+  await page.getByRole('button', { name: /reset all progress/i }).click();
   await page.getByRole('button', { name: /Yes, reset/ }).click();
   await expect(page.locator('#progress')).toContainText('0%');
 });
 
 test('the cheat sheet opens and closes on Escape', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Cheat Sheet/ }).first().click();
+  // It lives in the resources section now: Figure 1 replaced the roadmap toolbar it used to sit in,
+  // and a reference document belongs with the references. The sheet itself is untouched.
+  await page.getByRole('button', { name: /cheat sheet/i }).first().click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText('RL Master Cheat Sheet');
@@ -121,8 +154,8 @@ test('the cheat sheet opens and closes on Escape', async ({ page }) => {
 test('no raw LaTeX source leaks into rendered prose', async ({ page }) => {
   await page.goto('/#/module/pg');
 
-  for (const tab of ['Theory & Math', 'Interactive Labs']) {
-    await page.getByRole('tab', { name: new RegExp(tab) }).click();
+  for (const tab of ['theory & math', 'interactive labs']) {
+    await page.getByRole('tab', { name: new RegExp(tab, 'i') }).click();
     await page.waitForTimeout(400);
 
     const leaks = await page.evaluate(() => {
@@ -164,7 +197,16 @@ test('every registered theory narrative renders as prose and math', async ({ pag
       continue; // no narrative registered for this chapter yet
     }
 
-    // Math rendered rather than dropped: KaTeX leaves its own markup behind.
+    /**
+     * Math rendered rather than dropped: KaTeX leaves its own markup behind.
+     *
+     * Scrolled to first, because KaTeX is a 254 kB chunk that is now fetched when a formula is
+     * approached rather than on mount — a narrative's first equation usually sits below the fold of
+     * the dialog it opens in, and nothing should be paying for it until the reader gets there. A
+     * reader never sees the gap: the 400px margin renders it before it is on screen.
+     */
+    const math = dialog.locator('.math-block').first();
+    await math.scrollIntoViewIfNeeded();
     await expect(dialog.locator('.katex').first()).toBeVisible();
 
     // Same tree walk as the test above, and for the same reason: KaTeX embeds the TeX source in an

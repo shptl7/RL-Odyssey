@@ -3,8 +3,8 @@ export interface Module {
   chapter: string;
   title: string;
   subtitle: string;
-  colorAccent: string;
-  icon: string;
+  /** One sentence, under twenty words, saying something true about the technique. */
+  blurb: string;
   concepts: string[];
   formulas: { name: string; latex: string }[];
   algorithms: string[];
@@ -19,8 +19,7 @@ export const modules: Module[] = [
     chapter: "Ch. 2",
     title: "Multi-Armed Bandits",
     subtitle: "The Exploration-Exploitation Dilemma",
-    colorAccent: "#00d4ff",
-    icon: "🎰",
+    blurb: "With no state to track, the only question left is how much of the budget to spend testing.",
     concepts: [
       "k-armed Bandit Problem",
       "Action-Value Methods",
@@ -50,8 +49,7 @@ export const modules: Module[] = [
     chapter: "Ch. 3",
     title: "Markov Decision Processes",
     subtitle: "The Mathematical Framework of RL",
-    colorAccent: "#a855f7",
-    icon: "🔗",
+    blurb: "States, actions, rewards and a transition kernel — the smallest structure in which planning ahead means anything.",
     concepts: [
       "Agent-Environment Interface",
       "Markov Property",
@@ -81,8 +79,7 @@ export const modules: Module[] = [
     chapter: "Ch. 4",
     title: "Dynamic Programming",
     subtitle: "Planning with Perfect Knowledge",
-    colorAccent: "#34d399",
-    icon: "📐",
+    blurb: "Knowing the dynamics turns learning into arithmetic: sweep the states, back the values up, repeat until nothing moves.",
     concepts: [
       "Policy Evaluation (Prediction)",
       "Policy Improvement",
@@ -110,8 +107,7 @@ export const modules: Module[] = [
     chapter: "Ch. 5",
     title: "Monte Carlo Methods",
     subtitle: "Learning from Complete Episodes",
-    colorAccent: "#fbbf24",
-    icon: "🎲",
+    blurb: "Wait for the episode to end and average what actually happened. No model, no bootstrapping, no bias.",
     concepts: [
       "First-Visit MC Prediction",
       "Every-Visit MC Prediction",
@@ -139,8 +135,7 @@ export const modules: Module[] = [
     chapter: "Ch. 6–7",
     title: "Temporal-Difference Learning",
     subtitle: "Bootstrapping: The Best of Both Worlds",
-    colorAccent: "#fb7185",
-    icon: "⚡",
+    blurb: "Update from the next estimate instead of the final return, and you can learn before the episode is over.",
     concepts: [
       "TD(0) Prediction",
       "TD Error (δ)",
@@ -170,8 +165,7 @@ export const modules: Module[] = [
     chapter: "Ch. 8",
     title: "Planning & Learning",
     subtitle: "Models, Simulated Experience, and Dyna",
-    colorAccent: "#fb923c",
-    icon: "🗺️",
+    blurb: "A learned model lets one step of real experience pay for a hundred imagined ones.",
     concepts: [
       "Models & Simulated Experience",
       "Sample vs. Distribution Models",
@@ -200,8 +194,7 @@ export const modules: Module[] = [
     chapter: "Ch. 9–10",
     title: "Function Approximation",
     subtitle: "Scaling to Infinite State Spaces",
-    colorAccent: "#818cf8",
-    icon: "🧠",
+    blurb: "Too many states to tabulate, so the value function takes features as input and starts to generalise.",
     concepts: [
       "Value Function Approximation",
       "Linear Methods & Feature Vectors",
@@ -231,8 +224,7 @@ export const modules: Module[] = [
     chapter: "Ch. 11",
     title: "The Deadly Triad",
     subtitle: "When Off-Policy Learning Comes Apart",
-    colorAccent: "#fb7185",
-    icon: "💥",
+    blurb: "Bootstrapping, off-policy sampling and function approximation are each safe alone. Together they can diverge.",
     concepts: [
       "The Deadly Triad",
       "Baird's Counterexample",
@@ -261,8 +253,7 @@ export const modules: Module[] = [
     chapter: "Ch. 12",
     title: "Eligibility Traces",
     subtitle: "Averaging Over Every Horizon at Once",
-    colorAccent: "#fbbf24",
-    icon: "🕸️",
+    blurb: "A decaying memory of recently visited states, so one reward can update everything that led to it.",
     concepts: [
       "The λ-Return",
       "Forward vs. Backward View",
@@ -291,8 +282,7 @@ export const modules: Module[] = [
     chapter: "Ch. 13",
     title: "Policy Gradient Methods",
     subtitle: "Directly Optimizing the Policy",
-    colorAccent: "#f472b6",
-    icon: "🎯",
+    blurb: "Adjust the policy directly along the gradient of expected return, without ever consulting a value table.",
     concepts: [
       "Policy Parameterization",
       "The Policy Gradient Theorem",
@@ -322,7 +312,7 @@ export const modules: Module[] = [
 
 export const resources = [
   {
-    category: "📚 Core Textbooks & Courses",
+    category: "Core textbooks & courses",
     items: [
       { title: "Sutton & Barto — RL: An Introduction (2nd Ed.)", url: "http://incompleteideas.net/book/the-book-2nd.html", desc: "The definitive textbook. Free PDF available." },
       { title: "David Silver's RL Course (UCL)", url: "https://www.davidsilver.uk/teaching/", desc: "10 legendary lectures covering the entire book + more." },
@@ -331,7 +321,7 @@ export const resources = [
     ]
   },
   {
-    category: "🛠️ Libraries & Frameworks",
+    category: "Libraries & frameworks",
     items: [
       { title: "Gymnasium (OpenAI Gym successor)", url: "https://gymnasium.farama.org/", desc: "The standard toolkit for developing and comparing RL algorithms." },
       { title: "Stable-Baselines3", url: "https://stable-baselines3.readthedocs.io/", desc: "Reliable PyTorch implementations of RL algorithms." },
@@ -340,7 +330,7 @@ export const resources = [
     ]
   },
   {
-    category: "📝 Blogs & References",
+    category: "Blogs & references",
     items: [
       { title: "Lilian Weng's RL Blog", url: "https://lilianweng.github.io/", desc: "Beautifully written, comprehensive RL summaries." },
       { title: "OpenAI Spinning Up", url: "https://spinningup.openai.com/", desc: "Practical deep RL introduction from OpenAI." },
@@ -349,7 +339,7 @@ export const resources = [
     ]
   },
   {
-    category: "🔬 Landmark Papers",
+    category: "Landmark papers",
     items: [
       { title: "DQN — Mnih et al. 2015", url: "https://www.nature.com/articles/nature14236", desc: "Deep Q-Networks: RL conquers Atari." },
       { title: "A3C — Mnih et al. 2016", url: "https://arxiv.org/abs/1602.01783", desc: "Asynchronous advantage actor-critic." },

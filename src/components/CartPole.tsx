@@ -10,6 +10,7 @@ import {
   stepCartPole as step,
   type CartPoleState,
 } from '../rl/cartpole';
+import { ACCENT_DEEP, FONT_BODY, FONT_DATA, INK, SECOND_INK, INK_SOFT, PAPER, PAPER_SUNK, RULE, withAlpha } from '../utils/palette';
 
 /**
  * Bang-bang controller: push the cart *under* the pole. If the pole leans right (θ > 0) the
@@ -84,7 +85,7 @@ export default function CartPole() {
   // Render
   const canvasRef = useCanvas((ctx, { width: w, height: h }) => {
     // Background
-    ctx.fillStyle = '#0d0d15';
+    ctx.fillStyle = PAPER;
     ctx.beginPath();
     ctx.roundRect(0, 0, w, h, 12);
     ctx.fill();
@@ -94,7 +95,7 @@ export default function CartPole() {
     const centerX = w / 2;
 
     // Ground
-    ctx.strokeStyle = '#2e2e52';
+    ctx.strokeStyle = RULE;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(0, groundY);
@@ -102,7 +103,7 @@ export default function CartPole() {
     ctx.stroke();
 
     // Boundary markers
-    ctx.strokeStyle = '#fb718560';
+    ctx.strokeStyle = withAlpha(INK_SOFT, 0.38);
     ctx.setLineDash([5, 5]);
     const leftBound = centerX - X_THRESHOLD * scale;
     const rightBound = centerX + X_THRESHOLD * scale;
@@ -119,13 +120,13 @@ export default function CartPole() {
     const cartWidth = 50;
     const cartHeight = 25;
     
-    ctx.fillStyle = '#3b82f6';
+    ctx.fillStyle = RULE;
     ctx.beginPath();
     ctx.roundRect(cartX - cartWidth / 2, groundY - cartHeight, cartWidth, cartHeight, 4);
     ctx.fill();
 
     // Wheels
-    ctx.fillStyle = '#1e3a5f';
+    ctx.fillStyle = PAPER_SUNK;
     ctx.beginPath();
     ctx.arc(cartX - 15, groundY, 6, 0, Math.PI * 2);
     ctx.arc(cartX + 15, groundY, 6, 0, Math.PI * 2);
@@ -138,7 +139,7 @@ export default function CartPole() {
     
     // Pole glow based on angle
     const angleRatio = Math.abs(state.theta) / THETA_THRESHOLD;
-    const poleColor = angleRatio > 0.8 ? '#fb7185' : angleRatio > 0.5 ? '#fbbf24' : '#34d399';
+    const poleColor = angleRatio > 0.8 ? INK_SOFT : angleRatio > 0.5 ? ACCENT_DEEP : INK;
     
     ctx.beginPath();
     ctx.moveTo(cartX, groundY - cartHeight);
@@ -155,23 +156,23 @@ export default function CartPole() {
     ctx.fill();
 
     // Angle indicator
-    ctx.font = '10px JetBrains Mono';
+    ctx.font = FONT_DATA(10);
     ctx.fillStyle = poleColor;
     ctx.textAlign = 'center';
     ctx.fillText(`${(state.theta * 180 / Math.PI).toFixed(1)}°`, cartX, groundY + 25);
 
     // Title and stats
-    ctx.font = 'bold 12px Inter';
-    ctx.fillStyle = '#fff';
+    ctx.font = FONT_BODY(12, 500);
+    ctx.fillStyle = INK;
     ctx.textAlign = 'left';
     ctx.fillText('CartPole-v1', 15, 25);
     
-    ctx.font = '10px JetBrains Mono';
-    ctx.fillStyle = '#64748b';
+    ctx.font = FONT_DATA(10);
+    ctx.fillStyle = SECOND_INK;
     ctx.textAlign = 'right';
     ctx.fillText(`Step: ${stepCount}`, w - 15, 20);
     ctx.fillText(`Episode: ${episode}`, w - 15, 35);
-    ctx.fillStyle = '#34d399';
+    ctx.fillStyle = INK;
     ctx.fillText(`Best: ${highScore}`, w - 15, 50);
   });
 
@@ -186,14 +187,14 @@ export default function CartPole() {
     <div className="space-y-6">
       {/* Controls */}
       <div className="flex items-center gap-4 flex-wrap">
-        <div role="group" aria-label="Policy" className="flex items-center gap-1 glass-card rounded-xl overflow-hidden">
+        <div role="group" aria-label="Policy" className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden">
           {(['simple', 'random', 'manual'] as const).map((p) => (
             <button
               key={p}
               onClick={() => setPolicy(p)}
               aria-pressed={policy === p}
               className={`px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                policy === p ? 'bg-accent-blue/20 text-accent-blue' : 'text-slate-400'
+                policy === p ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft'
               }`}
             >
               {p === 'simple' ? 'Simple AI' : p === 'random' ? 'Random' : 'Manual'}
@@ -202,15 +203,15 @@ export default function CartPole() {
         </div>
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-blue to-accent-cyan text-dark-900 hover:scale-105 transition-transform"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
-        <button onClick={reset} className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors">
+        <button onClick={reset} className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors">
           ↻ Reset
         </button>
         {policy === 'manual' && (
-          <span className="text-xs text-slate-500 hidden sm:inline">Use ← → arrow keys</span>
+          <span className="text-xs text-ink-soft hidden sm:inline">Use ← → arrow keys</span>
         )}
       </div>
 
@@ -252,10 +253,10 @@ export default function CartPole() {
           { label: 'Angle (θ)', value: state.theta * 180 / Math.PI, unit: '°' },
           { label: 'Angular Vel (θ̇)', value: state.thetaDot, unit: 'rad/s' },
         ].map((s, i) => (
-          <div key={i} className="glass-card rounded-xl p-3 text-center">
-            <div className="text-xs text-slate-500 mb-1">{s.label}</div>
-            <div className="text-sm font-mono text-white">
-              {s.value.toFixed(3)} <span className="text-slate-600">{s.unit}</span>
+          <div key={i} className="panel-lab rounded-xl p-3 text-center">
+            <div className="text-xs text-ink-soft mb-1">{s.label}</div>
+            <div className="text-sm font-mono text-ink">
+              {s.value.toFixed(3)} <span className="text-ink-soft">{s.unit}</span>
             </div>
           </div>
         ))}
@@ -263,16 +264,16 @@ export default function CartPole() {
 
       {/* Episode history */}
       {episodeHistory.length > 0 && (
-        <div className="glass-card rounded-xl p-4">
-          <div className="text-xs font-mono text-slate-500 mb-2">Episode Lengths (last 20)</div>
+        <div className="panel-lab rounded-xl p-4">
+          <div className="text-xs font-mono text-ink-soft mb-2">Episode Lengths (last 20)</div>
           <div className="flex items-end gap-1 h-16">
             {episodeHistory.map((len, i) => (
               <div
                 key={i}
-                className="flex-1 rounded-t transition-all"
+                className="flex-1 rounded-t transition-[height]"
                 style={{
                   height: `${Math.min(100, len / 2)}%`,
-                  backgroundColor: len > 100 ? '#34d399' : len > 50 ? '#fbbf24' : '#fb7185',
+                  backgroundColor: len > 100 ? INK : len > 50 ? ACCENT_DEEP : INK_SOFT,
                 }}
                 title={`Episode ${episode - episodeHistory.length + i + 1}: ${len} steps`}
               />
@@ -282,11 +283,10 @@ export default function CartPole() {
       )}
 
       {/* Info */}
-      <div className="glass-card rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg">🎮</span>
-          <div className="text-slate-400">
-            <strong className="text-white">CartPole:</strong> Balance the pole by moving the cart left or right.
+                    <div className="text-ink-soft">
+            <strong className="text-ink">CartPole:</strong> Balance the pole by moving the cart left or right.
             Episode ends if the pole falls past ±12° or the cart moves beyond ±2.4m.
             The simple AI pushes the cart <em>toward</em> the lean — moving the pivot under the pole
             is what rotates it back upright. It ignores velocity entirely, so it eventually

@@ -4,6 +4,20 @@ import { useCanvas } from '../hooks/useCanvas';
 import { createMlp, forward } from '../rl/mlp';
 import { fromVector, initCartPole, stepCartPole, toVector } from '../rl/cartpole';
 import { argmax } from '../rl/random';
+import {
+  ACCENT,
+  FONT_BODY,
+  FONT_DATA,
+  HEAT,
+  HEAT_TEXT,
+  INK,
+  SECOND_INK,
+  INK_SOFT,
+  PAPER,
+  PAPER_SUNK,
+  heatStep,
+  withAlpha,
+} from '../utils/palette';
 
 const SIZES = [4, 8, 8, 4];
 const LAYER_LABELS = ['State', 'Hidden 1 (ReLU)', 'Hidden 2 (ReLU)', 'Q-Values'];
@@ -57,7 +71,7 @@ export default function DQNVisualizer() {
 
   // Draw network
   const canvasRef = useCanvas((ctx, { width: w, height: h }) => {
-    ctx.fillStyle = '#0d0d15';
+    ctx.fillStyle = PAPER;
     ctx.beginPath();
     ctx.roundRect(0, 0, w, h, 12);
     ctx.fill();
@@ -96,7 +110,7 @@ export default function DQNVisualizer() {
           ctx.moveTo(from.x, from.y);
           ctx.lineTo(to.x, to.y);
           ctx.strokeStyle =
-            weight >= 0 ? `rgba(0, 212, 255, ${alpha})` : `rgba(244, 114, 182, ${alpha})`;
+            weight >= 0 ? withAlpha(ACCENT, alpha) : withAlpha(HEAT[3], alpha);
           ctx.lineWidth = 0.4 + strength * 1.4;
           ctx.stroke();
         });
@@ -108,12 +122,12 @@ export default function DQNVisualizer() {
       const reveal = layerReveal(li - 1 < 0 ? 0 : li - 1);
       const isOutput = li === SIZES.length - 1;
 
-      ctx.font = '10px Inter, sans-serif';
-      ctx.fillStyle = '#64748b';
+      ctx.font = FONT_BODY(10);
+      ctx.fillStyle = SECOND_INK;
       ctx.textAlign = 'center';
       ctx.fillText(LAYER_LABELS[li], layer[0].x, h - 14);
-      ctx.fillStyle = '#475569';
-      ctx.font = '9px JetBrains Mono, monospace';
+      ctx.fillStyle = INK_SOFT;
+      ctx.font = FONT_DATA(9);
       ctx.fillText(`${SIZES[li]}`, layer[0].x, h - 28);
 
       layer.forEach((pos, ni) => {
@@ -124,54 +138,62 @@ export default function DQNVisualizer() {
         const radius = 15;
 
         if (magnitude > 0.02 && active > 0.05) {
-          const color = isOutput ? (isSelected ? '#34d399' : '#f472b6') : '#00d4ff';
-          const glow = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, radius * 2);
-          glow.addColorStop(0, color + Math.round(magnitude * active * 90).toString(16).padStart(2, '0'));
-          glow.addColorStop(1, color + '00');
-          ctx.fillStyle = glow;
+          const color = isOutput ? (isSelected ? INK : HEAT[3]) : ACCENT;
+          ctx.fillStyle = color + Math.round(magnitude * active * 90).toString(16).padStart(2, '0');
           ctx.beginPath();
           ctx.arc(pos.x, pos.y, radius * 2, 0, Math.PI * 2);
           ctx.fill();
         }
 
+        /**
+         * The body carries the activation as a plate of the heat ramp. It used to be a near-black
+         * disc lightened by a hair — 28,28,48 to 73,73,93 — which was a dark theme's subtle glow
+         * and, on paper, an ink blot with black text printed on it.
+         *
+         * The ring is ink on every neuron rather than the layer's colour. The palette gives the
+         * hottest plate the accent and gave hidden neurons an accent ring, so a strongly activated
+         * hidden neuron drew its own outline in its own fill and lost it. Which layer a neuron is in
+         * is already said twice, by the label under the layer and by the halo behind it.
+         */
+        const step = heatStep(magnitude * active);
+
         ctx.beginPath();
         ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
-        const shade = Math.round(28 + magnitude * active * 45);
-        ctx.fillStyle = isSelected ? '#1a3a2a' : `rgb(${shade},${shade},${shade + 20})`;
+        ctx.fillStyle = isSelected ? PAPER_SUNK : HEAT[step];
         ctx.fill();
-        ctx.strokeStyle = isSelected ? '#34d399' : isOutput ? '#f472b6' : '#00d4ff';
-        ctx.lineWidth = isSelected ? 3 : 2;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = isSelected ? 3 : 1;
         ctx.stroke();
 
         // Real activation value on every neuron, not just the ends.
         if (active > 0.4) {
-          ctx.font = '8px JetBrains Mono, monospace';
-          ctx.fillStyle = value === 0 ? '#64748b' : '#fff';
+          ctx.font = FONT_DATA(8);
+          ctx.fillStyle = isSelected ? INK : HEAT_TEXT[step];
           ctx.textAlign = 'center';
           ctx.fillText(value.toFixed(2), pos.x, pos.y + 3);
         }
 
         if (li === 0) {
-          ctx.font = '9px JetBrains Mono, monospace';
-          ctx.fillStyle = '#64748b';
+          ctx.font = FONT_DATA(9);
+          ctx.fillStyle = SECOND_INK;
           ctx.fillText(INPUT_LABELS[ni], pos.x - radius - 12, pos.y + 3);
         }
         if (isOutput) {
-          ctx.font = '8px Inter, sans-serif';
-          ctx.fillStyle = '#64748b';
+          ctx.font = FONT_BODY(8);
+          ctx.fillStyle = SECOND_INK;
           ctx.fillText(`a${ni}`, pos.x + radius + 12, pos.y + 3);
         }
       });
     });
 
-    ctx.font = 'bold 12px Inter, sans-serif';
-    ctx.fillStyle = '#fff';
+    ctx.font = FONT_BODY(12, 500);
+    ctx.fillStyle = INK;
     ctx.textAlign = 'left';
     ctx.fillText('Deep Q-Network — 4→8→8→4, ReLU', 15, 25);
 
     if (revealed >= 1) {
-      ctx.font = '10px Inter, sans-serif';
-      ctx.fillStyle = '#34d399';
+      ctx.font = FONT_BODY(10);
+      ctx.fillStyle = INK;
       ctx.textAlign = 'right';
       ctx.fillText(`argmax Q(s,a) = a${bestAction}`, w - 15, 25);
     }
@@ -184,24 +206,24 @@ export default function DQNVisualizer() {
         <button
           onClick={runForwardPass}
           disabled={isAnimating}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-cyan to-accent-purple text-dark-900 hover:scale-105 transition-transform disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
         >
-          {isAnimating ? '⚡ Computing...' : '▶ Forward Pass + Step Env'}
+          {isAnimating ? 'Computing…' : '▶ Forward Pass + Step Env'}
         </button>
         <button
           onClick={() => {
             setState(toVector(initCartPole()));
             setRevealed(0);
           }}
-          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors cursor-pointer"
+          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors cursor-pointer"
         >
-          🎲 Random State
+          Random state
         </button>
         <button
           onClick={() => setShowExperienceReplay(v => !v)}
           aria-pressed={showExperienceReplay}
           className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-            showExperienceReplay ? 'bg-accent-amber/20 text-accent-amber' : 'text-slate-400 glass-card'
+            showExperienceReplay ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft panel-lab'
           }`}
         >
           {showExperienceReplay ? '✓ Experience Replay' : '○ Experience Replay'}
@@ -209,14 +231,14 @@ export default function DQNVisualizer() {
       </div>
 
       {/* State input */}
-      <div className="glass-card rounded-xl p-4">
-        <div className="text-xs font-mono text-slate-500 mb-3">
+      <div className="panel-lab rounded-xl p-4">
+        <div className="text-xs font-mono text-ink-soft mb-3">
           CartPole observation s = [x, ẋ, θ, θ̇]
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {state.map((v, i) => (
             <div key={i} className="flex flex-col items-center gap-1">
-              <label className="text-xs font-mono text-slate-400" htmlFor={`dqn-input-${i}`}>
+              <label className="text-xs font-mono text-ink-soft" htmlFor={`dqn-input-${i}`}>
                 {INPUT_LABELS[i]}
               </label>
               <input
@@ -231,9 +253,9 @@ export default function DQNVisualizer() {
                   next[i] = parseFloat(e.target.value);
                   setState(next);
                 }}
-                className="w-full accent-cyan-400"
+                className="w-full accent-accent"
               />
-              <span className="text-xs font-mono text-accent-cyan">{v.toFixed(2)}</span>
+              <span className="text-xs font-mono text-accent-deep">{v.toFixed(2)}</span>
             </div>
           ))}
         </div>
@@ -254,20 +276,20 @@ export default function DQNVisualizer() {
         {qValues.map((q, i) => (
           <div
             key={i}
-            className={`glass-card rounded-xl p-4 text-center transition-all ${
-              i === bestAction ? 'ring-2 ring-accent-teal bg-accent-teal/10' : ''
+            className={`panel-lab rounded-xl p-4 text-center transition-colors ${
+              i === bestAction ? 'ring-2 ring-accent bg-accent/10' : ''
             }`}
           >
-            <div className="text-xs text-slate-500 mb-1">Q(s, a{i})</div>
-            <div className={`text-lg font-black ${i === bestAction ? 'text-accent-teal' : 'text-white'}`}>
+            <div className="text-xs text-ink-soft mb-1">Q(s, a{i})</div>
+            <div className={`text-lg font-medium ${i === bestAction ? 'text-accent-deep' : 'text-ink'}`}>
               {q.toFixed(3)}
             </div>
-            <div className="text-[10px] text-slate-600 mt-1">{ACTION_LABELS[i]}</div>
-            {i === bestAction && <div className="text-xs text-accent-teal mt-1">← max</div>}
+            <div className="text-[10px] text-ink-soft mt-1">{ACTION_LABELS[i]}</div>
+            {i === bestAction && <div className="text-xs text-accent-deep mt-1">← max</div>}
           </div>
         ))}
       </div>
-      <p className="text-[11px] text-slate-500">
+      <p className="text-[11px] text-ink-soft">
         * The network has four outputs to show a typical DQN head; CartPole itself only has two
         actions, so only a₀/a₁ are executed in the environment. Weights are fixed and seeded —
         this network is <em>untrained</em>, so the Q-values show real arithmetic, not skill.
@@ -275,27 +297,27 @@ export default function DQNVisualizer() {
 
       {/* Experience Replay Buffer */}
       {showExperienceReplay && (
-        <div className="glass-card rounded-xl p-4">
-          <div className="text-xs font-mono text-slate-500 mb-3">
+        <div className="panel-lab rounded-xl p-4">
+          <div className="text-xs font-mono text-ink-soft mb-3">
             Experience Replay Buffer (s, a, r, s′) — real CartPole transitions
           </div>
           {experiences.length === 0 ? (
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-ink-soft">
               Run a forward pass to take a greedy action and record a transition.
             </p>
           ) : (
             <div className="space-y-2 max-h-32 overflow-y-auto">
               {experiences.map((exp, i) => (
                 <div key={i} className="flex items-center gap-2 text-xs font-mono flex-wrap">
-                  <span className="text-slate-500">{i}:</span>
-                  <span className="text-accent-cyan">[{exp.s.map(v => v.toFixed(2)).join(', ')}]</span>
-                  <span className="text-slate-600">→</span>
-                  <span className="text-accent-purple">a{exp.a}</span>
-                  <span className="text-slate-600">→</span>
-                  <span className="text-accent-teal">+{exp.r}</span>
-                  <span className="text-slate-600">→</span>
-                  <span className="text-accent-cyan">[{exp.s2.map(v => v.toFixed(2)).join(', ')}]</span>
-                  {exp.done && <span className="text-accent-rose">terminal</span>}
+                  <span className="text-ink-soft">{i}:</span>
+                  <span className="text-accent-deep">[{exp.s.map(v => v.toFixed(2)).join(', ')}]</span>
+                  <span className="text-ink-soft">→</span>
+                  <span className="text-accent-deep">a{exp.a}</span>
+                  <span className="text-ink-soft">→</span>
+                  <span className="text-accent-deep">+{exp.r}</span>
+                  <span className="text-ink-soft">→</span>
+                  <span className="text-accent-deep">[{exp.s2.map(v => v.toFixed(2)).join(', ')}]</span>
+                  {exp.done && <span className="text-accent-deep">terminal</span>}
                 </div>
               ))}
             </div>
@@ -305,23 +327,25 @@ export default function DQNVisualizer() {
 
       {/* Key concepts */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-        <div className="glass-card rounded-xl p-4">
-          <div className="text-accent-cyan font-bold mb-1">🧠 Neural Network</div>
-          <div className="text-slate-400 text-xs">
-            Approximates Q(s,a) for all actions in one pass. Cyan edges are positive weights,
-            pink negative; brightness is |activation × weight|.
+        <div className="panel-lab rounded-xl p-4">
+          <div className="text-accent-deep font-medium mb-1">Neural network</div>
+          <div className="text-ink-soft text-xs">
+            {/* There is no cyan and no pink any more. The sign is carried by how deep the edge is
+                drawn, which is what the one-hue palette leaves to separate two series. */}
+            Approximates Q(s,a) for all actions in one pass. Deep edges are positive weights and
+            pale ones negative; how solid an edge is, is |activation × weight|.
           </div>
         </div>
-        <div className="glass-card rounded-xl p-4">
-          <div className="text-accent-amber font-bold mb-1">🔄 Experience Replay</div>
-          <div className="text-slate-400 text-xs">
+        <div className="panel-lab rounded-xl p-4">
+          <div className="text-accent-deep font-medium mb-1">Experience replay</div>
+          <div className="text-ink-soft text-xs">
             Store transitions in a buffer, sample randomly to break the correlation between
             consecutive states.
           </div>
         </div>
-        <div className="glass-card rounded-xl p-4">
-          <div className="text-accent-pink font-bold mb-1">🎯 Target Network</div>
-          <div className="text-slate-400 text-xs">
+        <div className="panel-lab rounded-xl p-4">
+          <div className="text-accent-deep font-medium mb-1">Target network</div>
+          <div className="text-ink-soft text-xs">
             A frozen copy supplies the bootstrap target, so the target doesn't move every
             gradient step.
           </div>

@@ -1,0 +1,5 @@
+# Everything here is meant to be read. There is one route: the chapters are dialogs at
+# #/module/<id>, and a fragment is not a URL a crawler can fetch separately, so there is no
+# sitemap to point at either.
+User-agent: *
+Allow: /

@@ -9,6 +9,7 @@ import {
   createChainState,
   type TraceMethod,
 } from '../rl/traces';
+import { ACCENT_DEEP, FONT_BODY, FONT_DATA, INK, SECOND_INK, INK_SOFT, PAPER, PAPER_SUNK, RULE, withAlpha } from '../utils/palette';
 // Visualize eligibility traces and n-step TD
 
 export default function EligibilityTraces() {
@@ -31,7 +32,7 @@ export default function EligibilityTraces() {
 
   // Draw visualization
   const canvasRef = useCanvas((ctx, { width: w, height: h }) => {
-    ctx.fillStyle = '#0d0d15';
+    ctx.fillStyle = PAPER;
     ctx.beginPath();
     ctx.roundRect(0, 0, w, h, 12);
     ctx.fill();
@@ -52,10 +53,7 @@ export default function EligibilityTraces() {
       // Eligibility glow
       if (eligibility > 0.01) {
         const glowRadius = 30 + eligibility * 20;
-        const gradient = ctx.createRadialGradient(x, stateY, 20, x, stateY, glowRadius);
-        gradient.addColorStop(0, `rgba(251, 191, 36, ${eligibility * 0.5})`);
-        gradient.addColorStop(1, 'rgba(251, 191, 36, 0)');
-        ctx.fillStyle = gradient;
+        ctx.fillStyle = withAlpha(ACCENT_DEEP, eligibility * 0.5);
         ctx.beginPath();
         ctx.arc(x, stateY, glowRadius, 0, Math.PI * 2);
         ctx.fill();
@@ -64,41 +62,41 @@ export default function EligibilityTraces() {
       // State circle
       ctx.beginPath();
       ctx.arc(x, stateY, radius, 0, Math.PI * 2);
-      ctx.fillStyle = isTerminal ? '#1a3a2a' : '#1a1a2e';
+      ctx.fillStyle = isTerminal ? PAPER_SUNK : PAPER_SUNK;
       ctx.fill();
-      ctx.strokeStyle = isAgent ? '#fbbf24' : isTerminal ? '#34d399' : '#3b82f6';
+      ctx.strokeStyle = isAgent ? ACCENT_DEEP : isTerminal ? INK : RULE;
       ctx.lineWidth = isAgent ? 3 : 2;
       ctx.stroke();
 
       // Agent
       if (isAgent) {
         ctx.font = '20px sans-serif';
-        ctx.fillStyle = '#fff';
+        ctx.fillStyle = INK;
         ctx.textAlign = 'center';
         ctx.fillText('🤖', x, stateY + 7);
       } else {
         // State label
-        ctx.font = 'bold 12px Inter';
-        ctx.fillStyle = '#fff';
+        ctx.font = FONT_BODY(12, 500);
+        ctx.fillStyle = INK;
         ctx.textAlign = 'center';
         ctx.fillText(`S${i}`, x, stateY + 4);
       }
 
       // Value
-      ctx.font = '10px JetBrains Mono';
-      ctx.fillStyle = state.values[i] >= 0 ? '#34d399' : '#fb7185';
+      ctx.font = FONT_DATA(10);
+      ctx.fillStyle = state.values[i] >= 0 ? INK : INK_SOFT;
       ctx.fillText(`v=${state.values[i].toFixed(2)}`, x, stateY + 50);
 
       // Eligibility bar
       const barHeight = eligibility * 40;
-      ctx.fillStyle = '#fbbf24';
+      ctx.fillStyle = ACCENT_DEEP;
       ctx.fillRect(x - 8, stateY - 45 - barHeight, 16, barHeight);
-      ctx.strokeStyle = '#fbbf2440';
+      ctx.strokeStyle = withAlpha(ACCENT_DEEP, 0.25);
       ctx.strokeRect(x - 8, stateY - 85, 16, 40);
 
       if (eligibility > 0.01) {
-        ctx.font = '8px JetBrains Mono';
-        ctx.fillStyle = '#fbbf24';
+        ctx.font = FONT_DATA(8);
+        ctx.fillStyle = ACCENT_DEEP;
         ctx.fillText(`e=${eligibility.toFixed(2)}`, x, stateY - 90);
       }
 
@@ -108,7 +106,7 @@ export default function EligibilityTraces() {
         ctx.beginPath();
         ctx.moveTo(x + radius + 5, stateY);
         ctx.lineTo(nextX - radius - 5, stateY);
-        ctx.strokeStyle = '#3b82f650';
+        ctx.strokeStyle = withAlpha(RULE, 0.31);
         ctx.lineWidth = 2;
         ctx.stroke();
 
@@ -117,7 +115,7 @@ export default function EligibilityTraces() {
         ctx.moveTo(nextX - radius - 10, stateY - 5);
         ctx.lineTo(nextX - radius - 5, stateY);
         ctx.lineTo(nextX - radius - 10, stateY + 5);
-        ctx.strokeStyle = '#3b82f650';
+        ctx.strokeStyle = withAlpha(RULE, 0.31);
         ctx.stroke();
       }
 
@@ -125,15 +123,15 @@ export default function EligibilityTraces() {
       if (isTerminal) {
         ctx.font = '14px sans-serif';
         ctx.fillText('⭐', x, stateY - 35);
-        ctx.font = '9px JetBrains Mono';
-        ctx.fillStyle = '#34d399';
+        ctx.font = FONT_DATA(9);
+        ctx.fillStyle = INK;
         ctx.fillText('r=+10', x, stateY + 65);
       }
     }
 
     // Title
-    ctx.font = '11px Inter';
-    ctx.fillStyle = '#64748b';
+    ctx.font = FONT_BODY(11);
+    ctx.fillStyle = SECOND_INK;
     ctx.textAlign = 'left';
     ctx.fillText('Eligibility Traces (height = trace value)', 20, 20);
   });
@@ -147,7 +145,7 @@ export default function EligibilityTraces() {
     <div className="space-y-6">
       {/* Mode selector */}
       <div className="flex items-center gap-4 flex-wrap">
-        <div role="group" aria-label="Credit-assignment method" className="flex items-center gap-1 glass-card rounded-xl overflow-hidden">
+        <div role="group" aria-label="Credit-assignment method" className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden">
           {[
             { id: 'td0', label: 'TD(0)' },
             { id: 'tdlambda', label: 'TD(λ)' },
@@ -158,7 +156,7 @@ export default function EligibilityTraces() {
               onClick={() => { setMode(m.id as typeof mode); reset(); }}
               aria-pressed={mode === m.id}
               className={`px-4 py-2 text-sm font-medium transition-colors cursor-pointer ${
-                mode === m.id ? 'bg-accent-amber/20 text-accent-amber' : 'text-slate-400'
+                mode === m.id ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft'
               }`}
             >
               {m.label}
@@ -168,7 +166,7 @@ export default function EligibilityTraces() {
 
         {mode === 'tdlambda' && (
           <div className="flex items-center gap-2">
-            <label className="text-xs text-slate-500 font-mono" htmlFor="et-lambda">λ</label>
+            <label className="text-xs text-ink-soft font-mono" htmlFor="et-lambda">λ</label>
             <input
               id="et-lambda"
               type="range"
@@ -177,15 +175,15 @@ export default function EligibilityTraces() {
               step="0.1"
               value={lambda}
               onChange={(e) => setLambda(parseFloat(e.target.value))}
-              className="w-20 accent-amber-400"
+              className="w-20 accent-accent"
             />
-            <span className="text-xs font-mono text-accent-amber w-8">{lambda.toFixed(1)}</span>
+            <span className="text-xs font-mono text-accent-deep w-8">{lambda.toFixed(1)}</span>
           </div>
         )}
 
         {mode === 'nstep' && (
           <div className="flex items-center gap-2">
-            <label className="text-xs text-slate-500 font-mono" htmlFor="et-n">n</label>
+            <label className="text-xs text-ink-soft font-mono" htmlFor="et-n">n</label>
             <input
               id="et-n"
               type="range"
@@ -193,14 +191,14 @@ export default function EligibilityTraces() {
               max="5"
               value={nSteps}
               onChange={(e) => setNSteps(parseInt(e.target.value))}
-              className="w-20 accent-amber-400"
+              className="w-20 accent-accent"
             />
-            <span className="text-xs font-mono text-accent-amber w-4">{nSteps}</span>
+            <span className="text-xs font-mono text-accent-deep w-4">{nSteps}</span>
           </div>
         )}
 
         <div className="flex items-center gap-2">
-          <label className="text-xs text-slate-500 font-mono" htmlFor="et-alpha">α</label>
+          <label className="text-xs text-ink-soft font-mono" htmlFor="et-alpha">α</label>
           <input
             id="et-alpha"
             type="range"
@@ -209,9 +207,9 @@ export default function EligibilityTraces() {
             step="0.1"
             value={alpha}
             onChange={(e) => setAlpha(parseFloat(e.target.value))}
-            className="w-16 accent-cyan-400"
+            className="w-16 accent-accent"
           />
-          <span className="text-xs font-mono text-accent-cyan w-8">{alpha.toFixed(1)}</span>
+          <span className="text-xs font-mono text-accent-deep w-8">{alpha.toFixed(1)}</span>
         </div>
       </div>
 
@@ -219,22 +217,22 @@ export default function EligibilityTraces() {
       <div className="flex items-center gap-4">
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-amber to-accent-orange text-dark-900 hover:scale-105 transition-transform"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
         <button
           onClick={step}
           disabled={isRunning}
-          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors disabled:opacity-40"
+          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40"
         >
           Step →
         </button>
-        <button onClick={reset} className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors">
+        <button onClick={reset} className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors">
           ↻ Reset
         </button>
         <div className="flex items-center gap-2">
-          <label className="text-xs text-slate-500" htmlFor="et-speed">speed</label>
+          <label className="text-xs text-ink-soft" htmlFor="et-speed">speed</label>
           <input
             id="et-speed"
             type="range"
@@ -242,10 +240,10 @@ export default function EligibilityTraces() {
             max="100"
             value={speed}
             onChange={(e) => setSpeed(parseInt(e.target.value))}
-            className="w-16 accent-slate-400"
+            className="w-16 accent-accent"
           />
         </div>
-        <div className="text-sm text-slate-500 font-mono ml-auto">
+        <div className="text-sm text-ink-soft font-mono ml-auto">
           step = {state.step}
         </div>
       </div>
@@ -260,23 +258,23 @@ export default function EligibilityTraces() {
 
       {/* Explanation */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className={`glass-card rounded-xl p-4 ${mode === 'td0' ? 'ring-1 ring-accent-amber/30' : ''}`}>
-          <div className="text-sm font-bold text-white mb-2">TD(0)</div>
-          <div className="text-xs text-slate-400">
+        <div className={`panel-lab rounded-xl p-4 ${mode === 'td0' ? 'ring-1 ring-accent/30' : ''}`}>
+          <div className="text-sm font-medium text-ink mb-2">TD(0)</div>
+          <div className="text-xs text-ink-soft">
             Updates only the <em>current</em> state. No eligibility traces — 
             credit is assigned one step at a time.
           </div>
         </div>
-        <div className={`glass-card rounded-xl p-4 ${mode === 'tdlambda' ? 'ring-1 ring-accent-amber/30' : ''}`}>
-          <div className="text-sm font-bold text-white mb-2">TD(λ)</div>
-          <div className="text-xs text-slate-400">
+        <div className={`panel-lab rounded-xl p-4 ${mode === 'tdlambda' ? 'ring-1 ring-accent/30' : ''}`}>
+          <div className="text-sm font-medium text-ink mb-2">TD(λ)</div>
+          <div className="text-xs text-ink-soft">
             Maintains <em>eligibility traces</em> that decay by γλ. All visited 
             states get updated, weighted by their trace. λ=0 → TD(0), λ=1 → MC.
           </div>
         </div>
-        <div className={`glass-card rounded-xl p-4 ${mode === 'nstep' ? 'ring-1 ring-accent-amber/30' : ''}`}>
-          <div className="text-sm font-bold text-white mb-2">n-step TD</div>
-          <div className="text-xs text-slate-400">
+        <div className={`panel-lab rounded-xl p-4 ${mode === 'nstep' ? 'ring-1 ring-accent/30' : ''}`}>
+          <div className="text-sm font-medium text-ink mb-2">n-step TD</div>
+          <div className="text-xs text-ink-soft">
             Waits n steps before updating, using the n-step return. 
             Bridges the gap between TD(0) (n=1) and Monte Carlo (n=∞).
           </div>
@@ -284,11 +282,10 @@ export default function EligibilityTraces() {
       </div>
 
       {/* Insight */}
-      <div className="glass-card rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg">💡</span>
-          <div className="text-slate-400">
-            <strong className="text-white">Credit Assignment:</strong> Watch the yellow bars — they show 
+                    <div className="text-ink-soft">
+            <strong className="text-ink">Credit Assignment:</strong> Watch the yellow bars — they show 
             how much "credit" each state gets when a TD error occurs. With TD(λ), past states 
             retain some eligibility and get updated too. This is the key to faster learning!
           </div>

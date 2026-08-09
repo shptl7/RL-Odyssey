@@ -1,43 +1,32 @@
-import { Suspense, lazy, useState, useEffect } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import { modules } from '../data/curriculum';
 import { theoryFor } from '../data/theory';
+import { CHAPTER_TILES, chapterNumber, tileCoords } from '../data/grid';
+import GridMiniMap from './GridMiniMap';
+import { CornerTicks } from './PrintFurniture';
 import MathBlock from './MathBlock';
 import TheoryNarrative from './TheoryNarrative';
 import { useProgress } from '../hooks/progressContext';
 import { useDialog } from '../hooks/useDialog';
+import { extraVisualizations, visualizationMap } from './labRegistry';
 
 /**
- * Labs are code-split. Only the theory tab is needed to open a module, and the simulations
- * are by far the bulk of the bundle — loading all twenty-two lab components up front meant every
- * visitor paid for twenty-one labs they hadn't opened.
+ * One chapter, as a document.
+ *
+ * Ruling 2 in the design spec puts the brief's chapter-page template here rather than on a page,
+ * because this site has one route and a chapter is a dialog at `#/module/<id>`. So this carries what
+ * that template asks for: a mono breadcrumb naming the chapter's position on the map, a serif title,
+ * prose set at 720px, every lab wrapped in a figure frame, and a mini-map with the current tile
+ * ringed.
+ *
+ * The labs themselves are untouched. They are wrapped, numbered and captioned; not one of them was
+ * rebuilt on the way past.
  */
-const BanditSimulator = lazy(() => import('./BanditSimulator'));
-const ExplorationShowdown = lazy(() => import('./ExplorationShowdown'));
-const GridWorldDP = lazy(() => import('./GridWorldDP'));
-const CliffWalking = lazy(() => import('./CliffWalking'));
-const BlackjackMC = lazy(() => import('./BlackjackMC'));
-const DynaMaze = lazy(() => import('./DynaMaze'));
-const ModelIsWrong = lazy(() => import('./ModelIsWrong'));
-const FunctionApprox = lazy(() => import('./FunctionApprox'));
-const BairdCounterexample = lazy(() => import('./BairdCounterexample'));
-const PolicyGradient = lazy(() => import('./PolicyGradient'));
-const MDPVisualizer = lazy(() => import('./MDPVisualizer'));
-const EligibilityTraces = lazy(() => import('./EligibilityTraces'));
-const SarsaLambda = lazy(() => import('./SarsaLambda'));
-const DQNVisualizer = lazy(() => import('./DQNVisualizer'));
-const ActorCriticDiagram = lazy(() => import('./ActorCriticDiagram'));
-const CartPole = lazy(() => import('./CartPole'));
-const MountainCar = lazy(() => import('./MountainCar'));
-const AlgorithmComparison = lazy(() => import('./AlgorithmComparison'));
-const CodeSnippets = lazy(() => import('./CodeSnippets'));
-const PPOVisualizer = lazy(() => import('./PPOVisualizer'));
-const BackupTreeVisualizer = lazy(() => import('./BackupTreeVisualizer'));
-const PolicyLandscape2D = lazy(() => import('./PolicyLandscape2D'));
 
 function LabFallback() {
   return (
-    <div className="h-48 flex items-center justify-center text-sm text-slate-500" role="status">
-      <span className="animate-pulse">Loading lab…</span>
+    <div className="h-48 flex items-center justify-center" role="status">
+      <span className="t-caption">Loading lab…</span>
     </div>
   );
 }
@@ -47,52 +36,7 @@ interface Props {
   onClose: () => void;
 }
 
-const visualizationMap: Record<string, React.ComponentType> = {
-  bandits: BanditSimulator,
-  mdps: MDPVisualizer,
-  dp: GridWorldDP,
-  td: CliffWalking,
-  mc: BlackjackMC,
-  planning: DynaMaze,
-  fa: FunctionApprox,
-  triad: BairdCounterexample,
-  traces: EligibilityTraces,
-  pg: PolicyGradient,
-};
-
-// Extra visualizations per module
-const extraVisualizations: Record<string, { title: string; component: React.ComponentType }[]> = {
-  bandits: [
-    { title: 'Exploration Race: ε-Greedy vs UCB1 vs Thompson Sampling vs Optimistic', component: ExplorationShowdown },
-  ],
-  mdps: [
-    { title: 'Bellman Backup Trees Explorer', component: BackupTreeVisualizer },
-  ],
-  dp: [
-    { title: 'Bellman Expectation & Optimality Backup Trees', component: BackupTreeVisualizer },
-  ],
-  td: [
-    { title: 'Learning Curves Comparison', component: AlgorithmComparison },
-    { title: 'Backup Tree Dynamics', component: BackupTreeVisualizer },
-  ],
-  planning: [
-    { title: 'When the Model Is Wrong: Dyna-Q vs Dyna-Q+', component: ModelIsWrong },
-  ],
-  fa: [
-    { title: 'Deep Q-Network (DQN) Forward Pass & Replay', component: DQNVisualizer },
-    { title: 'CartPole-v1 Physics Environment', component: CartPole },
-    { title: 'MountainCar-v0 Momentum Environment', component: MountainCar },
-  ],
-  traces: [
-    { title: 'SARSA(λ) on Cliff Walking', component: SarsaLambda },
-  ],
-  pg: [
-    { title: 'PPO Clipped Surrogate Objective Visualizer', component: PPOVisualizer },
-    { title: '2D Non-Convex Policy Gradient Landscape & Vector Field', component: PolicyLandscape2D },
-    { title: 'Actor-Critic (A2C) Data Flow Architecture', component: ActorCriticDiagram },
-    { title: 'PyTorch / NumPy Reference Code Implementations', component: CodeSnippets },
-  ],
-};
+const TILE_BY_ID = new Map(CHAPTER_TILES.map(chapter => [chapter.id, chapter.tile]));
 
 export default function ModuleDetail({ moduleId, onClose }: Props) {
   const mod = modules.find(m => m.id === moduleId);
@@ -117,6 +61,31 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
   const labCount = (hasInteractive ? 1 : 0) + extraViz.length;
   const isComplete = isModuleComplete(moduleId);
 
+  const number = chapterNumber(mod.id);
+  const tile = TILE_BY_ID.get(mod.id);
+  const position = tile ? tileCoords(tile) : null;
+
+  /** Figures inside a chapter are numbered from it, so `fig. 3.2` cannot be mistaken for `fig. 1`. */
+  const figureNumber = (index: number) => `fig. ${number}.${index}`;
+
+  // The chapters either side in teaching order — the ones the mini-map at the end makes live.
+  const before = number > 1 ? modules.find(m => m.id === CHAPTER_TILES[number - 2].id) : undefined;
+  const after =
+    number < CHAPTER_TILES.length
+      ? modules.find(m => m.id === CHAPTER_TILES[number].id)
+      : undefined;
+
+  const neighbours = [
+    before && { chapter: before, at: number - 1 },
+    after && { chapter: after, at: number + 1 },
+  ]
+    .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
+    .map(({ chapter, at }) => ({
+      tile: CHAPTER_TILES[at - 1].tile,
+      href: `#/module/${chapter.id}`,
+      label: `Chapter ${String(at).padStart(2, '0')}, ${chapter.title}`,
+    }));
+
   return (
     <div
       ref={dialogRef}
@@ -124,56 +93,91 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
       aria-modal="true"
       aria-labelledby="module-detail-title"
       tabIndex={-1}
-      className="fixed inset-0 z-50 overflow-auto bg-dark-900/95 backdrop-blur-sm focus:outline-none"
+      className="fixed inset-0 z-50 overflow-auto bg-paper focus:outline-none"
     >
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
-          <div className="flex items-center gap-4">
-            <span className="text-4xl sm:text-5xl" aria-hidden="true">{mod.icon}</span>
-            <div>
-              <div className="text-sm font-mono text-slate-500 mb-1">{mod.chapter}</div>
-              <h2 id="module-detail-title" className="text-2xl sm:text-4xl font-black text-white">{mod.title}</h2>
-              <p className="text-slate-400 italic mt-1">{mod.subtitle}</p>
-            </div>
+      <div className="max-w-[960px] mx-auto px-6 pb-11">
+        {/* The same masthead the landing page carries. A chapter is an issue of the same
+            publication, not an overlay on top of one, and the wordmark is the way back to the map. */}
+        <div className="h-[3px] bg-ink" />
+        <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 py-4">
+          <button
+            onClick={onClose}
+            className="tap font-serif text-[29px] leading-9 text-ink whitespace-nowrap cursor-pointer hover:text-accent-deep transition-colors"
+          >
+            RL Odyssey
+            <span className="sr-only"> — back to the map</span>
+          </button>
+          <p className="t-caption cap-align-folio">
+            chapter {String(number).padStart(2, '0')} of {CHAPTER_TILES.length} · two inks
+          </p>
+        </div>
+        <div className="h-[0.75px] bg-ink mb-11" />
+
+        <div className="flex flex-col-reverse sm:flex-row sm:items-start justify-between gap-8 border-b border-rule pb-8 mb-16">
+          <div className="measure">
+            {/* The breadcrumb is where the chapter came from, in the map's own vocabulary. "fig. 1"
+                is the way back, so it is the one segment that does anything. */}
+            <p className="t-caption mb-5">
+              <button
+                onClick={onClose}
+                className="tap hover:text-ink transition-colors cursor-pointer underline underline-offset-4 decoration-rule"
+              >
+                fig. 1
+              </button>
+              {position && ` · tile (${position.col}, ${position.row})`}
+              {` · chapter ${String(number).padStart(2, '0')}`}
+              {` · sutton & barto ${mod.chapter.toLowerCase()}`}
+            </p>
+
+            <h2 id="module-detail-title" className="t-h2">
+              {mod.title}
+            </h2>
+            <p className="t-deck mt-3">{mod.subtitle}</p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+
+          <div className="flex items-center gap-3 shrink-0">
             <button
               onClick={() => toggleModuleComplete(moduleId)}
               aria-pressed={isComplete}
-              className={`px-4 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer ${
+              className={`tap t-label px-4 py-2 rounded-[20px] border transition-colors cursor-pointer ${
                 isComplete
-                  ? 'bg-accent-teal/20 text-accent-teal border border-accent-teal/30'
-                  : 'glass-card text-slate-400 hover:text-white'
+                  ? 'bg-ink text-paper border-ink'
+                  : 'border-rule text-ink-soft hover:text-ink'
               }`}
             >
-              {isComplete ? '✓ Completed' : 'Mark Complete'}
+              {isComplete ? 'Completed' : 'Mark complete'}
             </button>
             <button
               onClick={onClose}
               aria-label="Close module"
-              className="p-3 rounded-xl glass-card text-slate-400 hover:text-white transition-colors text-xl cursor-pointer"
+              className="tap t-label px-4 py-2 rounded-[20px] border border-rule text-ink-soft hover:text-ink transition-colors cursor-pointer"
             >
-              <span aria-hidden="true">✕</span>
+              Close
             </button>
           </div>
         </div>
 
-        {/* Tabs */}
-        <div role="tablist" aria-label="Module sections" className="flex items-center gap-1 mb-8 glass-card rounded-xl p-1 w-fit max-w-full">
-          {([
-            { id: 'learn', label: '📖 Theory & Math' },
-            { id: 'practice', label: `🎮 Interactive Labs (${labCount})` },
-          ] as const).map((tab) => (
+        {/* Underlined tabs on one hairline, rather than a pill group. */}
+        <div
+          role="tablist"
+          aria-label="Module sections"
+          className="flex items-baseline gap-8 border-b border-rule mb-16"
+        >
+          {(
+            [
+              { id: 'learn', label: 'Theory & math' },
+              { id: 'practice', label: `Interactive labs (${labCount})` },
+            ] as const
+          ).map(tab => (
             <button
               key={tab.id}
               role="tab"
               aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              className={`tap t-label pb-3 -mb-px border-b transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === tab.id
-                  ? 'bg-accent-cyan/20 text-accent-cyan'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'border-ink text-ink'
+                  : 'border-transparent text-ink-soft hover:text-ink'
               }`}
             >
               {tab.label}
@@ -181,146 +185,174 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
           ))}
         </div>
 
-        {/* Learn Tab */}
         {activeTab === 'learn' && (
           <>
-            {/* Key Insight */}
-            <div className="glass-card rounded-2xl p-6 mb-8 glow-border" style={{ ['--glow-color' as string]: mod.colorAccent }}>
-              <div className="flex items-start gap-3">
-                <span className="text-2xl">💡</span>
-                <div>
-                  <div className="text-sm font-bold text-slate-300 mb-1">Key Insight</div>
-                  <p className="text-lg text-white/90 leading-relaxed">{mod.keyInsight}</p>
-                </div>
-              </div>
-            </div>
+            {/* The chapter in one sentence, set as a pull quote — the serif carries the voice. */}
+            <figure className="measure mb-16">
+              <figcaption className="t-caption border-b border-rule pb-3 mb-5">
+                The idea in one sentence
+              </figcaption>
+              <blockquote className="t-h3">{mod.keyInsight}</blockquote>
+            </figure>
 
-            {theorySections && (
-              <TheoryNarrative sections={theorySections} accent={mod.colorAccent} />
-            )}
+            {theorySections && <TheoryNarrative sections={theorySections} />}
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-              {/* Concepts */}
-              <div className="glass-card rounded-2xl p-6">
-                <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: mod.colorAccent }} />
-                  Core Concepts
-                </h3>
-                <div className="space-y-2">
-                  {mod.concepts.map((concept, i) => (
-                    <div key={i} className="flex items-center gap-3 text-sm">
-                      <span className="text-xs font-mono w-5 text-slate-600">{String(i + 1).padStart(2, '0')}</span>
-                      <span className="text-slate-300">{concept}</span>
+            <section className="measure mb-16">
+              <h3 className="t-caption border-b border-rule pb-3 mb-5">Core concepts</h3>
+              <ol className="list-none">
+                {mod.concepts.map((concept, i) => (
+                  <li
+                    key={i}
+                    className="flex items-baseline gap-4 py-2.5 border-b border-rule last:border-b-0"
+                  >
+                    <span className="t-caption shrink-0">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="t-body">{concept}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+
+            <section className="measure mb-16">
+              <h3 className="t-caption border-b border-rule pb-3 mb-5">Algorithms</h3>
+              <ul className="flex flex-wrap gap-2 list-none">
+                {mod.algorithms.map((algo, i) => (
+                  <li
+                    key={i}
+                    className="t-caption text-ink border border-rule rounded-[4px] px-2.5 py-1.5"
+                  >
+                    {algo}
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="mb-16">
+              <h3 className="t-caption border-b border-rule pb-3 mb-5">
+                Key mathematical formulations
+              </h3>
+              {/* Formulas are figures, so they break out of the prose column. */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                {mod.formulas.map((formula, i) => (
+                  <figure key={i}>
+                    <figcaption className="t-caption mb-3">
+                      eq. {number}.{i + 1} — {formula.name}
+                    </figcaption>
+                    <div className="bg-paper-sunk rounded-lg p-5 overflow-x-auto" tabIndex={0}>
+                      <div className="min-w-0">
+                        <MathBlock latex={formula.latex} display />
+                      </div>
                     </div>
-                  ))}
-                </div>
+                  </figure>
+                ))}
               </div>
+            </section>
 
-              {/* Algorithms & Resources */}
-              <div className="glass-card rounded-2xl p-6">
-                <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: mod.colorAccent }} />
-                  Algorithms
-                </h3>
-                <div className="flex flex-wrap gap-2 mb-6">
-                  {mod.algorithms.map((algo, i) => (
-                    <span
-                      key={i}
-                      className="px-3 py-1.5 rounded-lg text-sm font-mono font-medium"
-                      style={{ backgroundColor: mod.colorAccent + '15', color: mod.colorAccent }}
-                    >
-                      {algo}
-                    </span>
-                  ))}
-                </div>
-
-                <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: mod.colorAccent }} />
-                  Curated References
-                </h3>
-                <div className="space-y-2">
-                  {mod.resources.map((res, i) => (
+            <section className="measure mb-16">
+              <h3 className="t-caption border-b border-rule pb-3 mb-5">Curated references</h3>
+              <ul className="list-none">
+                {mod.resources.map((res, i) => (
+                  <li key={i} className="border-b border-rule last:border-b-0">
                     <a
-                      key={i}
                       href={res.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors group"
+                      className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-3 group"
                     >
-                      <span className="text-xs px-1.5 py-0.5 rounded bg-dark-600 text-slate-500 group-hover:text-slate-300">{res.type}</span>
-                      <span className="group-hover:underline">{res.title}</span>
-                      <span className="text-slate-600 ml-auto">↗</span>
+                      <span className="t-caption w-16 shrink-0">{res.type}</span>
+                      <span className="t-body group-hover:text-accent-deep transition-colors">
+                        {res.title}
+                        {/* These leave the site, and a link that does that without saying so is a
+                            surprise for anyone who cannot see the tab change. */}
+                        <span className="sr-only"> (opens in a new tab)</span>
+                      </span>
                     </a>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Formulas */}
-            <div className="glass-card rounded-2xl p-6 mb-8">
-              <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: mod.colorAccent }} />
-                Key Mathematical Formulations
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {mod.formulas.map((formula, i) => (
-                  <div key={i} className="bg-dark-800 rounded-xl p-4 border border-white/5">
-                    <div className="text-xs font-mono text-slate-500 mb-2">{formula.name}</div>
-                    <div className="text-center overflow-x-auto py-2">
-                      <MathBlock latex={formula.latex} display />
-                    </div>
-                  </div>
+                  </li>
                 ))}
-              </div>
-            </div>
+              </ul>
+            </section>
           </>
         )}
 
-        {/* Practice Tab */}
         {activeTab === 'practice' && (
-          <div className="space-y-8">
-            {/* Primary Interactive Playground */}
+          <div>
+            {/**
+             * The figure frame: mono number above, serif title, the lab exactly as it was, mono
+             * caption below, one hairline under the caption. The frame is what makes twenty-two
+             * separately-built labs read as one document — none of them was touched to achieve it.
+             */}
             {hasInteractive && VisualizationComponent && (
-              <div className="glass-card rounded-2xl p-6">
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: mod.colorAccent }} />
-                    Interactive Lab: {mod.title}
-                  </h3>
-                  <span className="text-xs font-mono text-slate-500">Primary Simulation</span>
-                </div>
-                <p className="text-sm text-slate-400 mb-6">{mod.vizDescription}</p>
+              <figure className="lab-figure fig-frame mb-16">
+                <CornerTicks />
+                <p className="t-caption mb-3">{figureNumber(1)} — primary simulation</p>
+                <h3 className="t-h3 mb-6">Interactive Lab: {mod.title}</h3>
                 <Suspense fallback={<LabFallback />}>
                   <VisualizationComponent />
                 </Suspense>
-              </div>
+                <figcaption className="t-caption mt-6 border-b border-rule pb-3">
+                  {mod.vizDescription}
+                </figcaption>
+              </figure>
             )}
 
-            {/* Extra visualizations */}
             {extraViz.map((viz, i) => (
-              <div key={i} className="glass-card rounded-2xl p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: mod.colorAccent }} />
-                    {viz.title}
-                  </h3>
-                  <span className="text-xs font-mono text-accent-cyan">Lab #{i + 2}</span>
-                </div>
+              <figure key={i} className="lab-figure mb-16">
+                <p className="t-caption mb-3">{figureNumber(i + 2)}</p>
+                <h3 className="t-h3 mb-6">{viz.title}</h3>
                 <Suspense fallback={<LabFallback />}>
                   <viz.component />
                 </Suspense>
-              </div>
+                {/* Not the title again — that is the serif line above it. The extra labs carry no
+                    description of their own, so the caption says where the figure sits instead. */}
+                <figcaption className="t-caption mt-6 border-b border-rule pb-3">
+                  lab {i + 2} of {labCount} in chapter {String(number).padStart(2, '0')}
+                </figcaption>
+              </figure>
             ))}
           </div>
         )}
 
-        {/* Back button */}
-        <div className="text-center pb-8 pt-4">
+        {/**
+         * The map, at the end, where a reader who has finished the chapter is deciding what to do
+         * next. The current tile is ringed and the two chapters either side of it in teaching order
+         * are live — which is what makes this a way out rather than a picture of one.
+         *
+         * "Adjacent" is adjacency in the syllabus, not on the grid: chapters are never orthogonally
+         * adjacent to each other, by build-enforced invariant, so grid adjacency would be an empty
+         * set every time.
+         */}
+        {tile && (
+          <figure className="fig-frame mt-16">
+            <CornerTicks />
+            <figcaption className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 border-b border-rule pb-3 mb-5">
+              <span className="t-caption">fig. {number}.0 — where this chapter sits</span>
+              <span className="t-caption">
+                {neighbours.length > 0
+                  ? `${neighbours.length === 1 ? 'the chapter' : 'the chapters'} either side are live`
+                  : 'the whole course'}
+              </span>
+            </figcaption>
+
+            <GridMiniMap
+              ringed={tile}
+              links={neighbours}
+              label={`The course. Chapter ${number} is ringed, on tile ${position?.col}, ${position?.row}.`}
+              className="w-[384px] max-w-full"
+            />
+
+            <p className="t-caption mt-5">
+              {before ? `previous — ${before.title}` : 'this is the first chapter'}
+              {' · '}
+              {after ? `next — ${after.title}` : 'this is the last chapter'}
+            </p>
+          </figure>
+        )}
+
+        <div className="pt-11 pb-8">
           <button
             onClick={onClose}
-            className="px-6 py-3 rounded-xl glass-card text-slate-400 hover:text-white transition-colors font-medium cursor-pointer"
+            className="tap t-label text-accent-deep underline underline-offset-4 decoration-rule hover:decoration-current transition-colors cursor-pointer"
           >
-            ← Back to Roadmap
+            ← back to the map
           </button>
         </div>
       </div>

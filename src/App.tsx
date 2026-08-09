@@ -1,179 +1,235 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import Hero from './components/Hero';
-import CurriculumRoadmap from './components/CurriculumRoadmap';
+import Gridworld from './components/Gridworld';
 import ProgressDashboard from './components/ProgressDashboard';
-import ModuleDetail from './components/ModuleDetail';
 import Resources from './components/Resources';
-import CheatSheetModal from './components/CheatSheetModal';
+
+/**
+ * Both of these are already rendered only when something asks for them; splitting the import is
+ * what makes that saving real. `ModuleDetail` reaches every chapter's theory narrative, so a static
+ * import put roughly 65 kB of prose — ten chapters of it — into the entry chunk, to be parsed and
+ * evaluated on a page that shows none of it. Measured: the entry chunk went from 44.3 kB to 17.9 kB
+ * and LCP from 1732 ms to 1536 ms on a 4x-throttled profile.
+ */
+const ModuleDetail = lazy(() => import('./components/ModuleDetail'));
+const CheatSheetModal = lazy(() => import('./components/CheatSheetModal'));
 import MathBlock from './components/MathBlock';
-import { useProgress } from './hooks/progressContext';
+import { CropMarks, RegistrationTarget } from './components/PrintFurniture';
 import { useModuleRoute } from './hooks/useModuleRoute';
-import { useActiveSection } from './hooks/useActiveSection';
 import { scrollToId, scrollToTop } from './utils/scroll';
 import { modules } from './data/curriculum';
+import { ACCENT } from './utils/palette';
 
+/**
+ * Three links, lowercase, in mono. The header is not sticky, which is also why nothing here tracks
+ * the section in view any more: an active-item highlight on a header that has scrolled out of sight
+ * marks nothing for anyone, so `useActiveSection` went with it.
+ */
 const NAV_ITEMS = [
-  { id: 'curriculum', label: 'Curriculum', icon: '📚' },
-  { id: 'progress', label: 'Progress', icon: '📊' },
-  { id: 'equations', label: 'Equations', icon: '📐' },
-  { id: 'resources', label: 'Resources', icon: '🔗' },
+  { id: 'curriculum', label: 'chapters' },
+  { id: 'equations', label: 'figures' },
+  { id: 'resources', label: 'about' },
 ] as const;
-
-const SECTION_IDS = NAV_ITEMS.map(item => item.id);
 
 const MODULE_IDS = modules.map(m => m.id);
 
+const NUMBER_WORDS = [
+  'zero', 'one', 'two', 'three', 'four', 'five', 'six',
+  'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
+];
+
+/**
+ * The masthead folio. Derived at build from the curriculum rather than typed, so it cannot end up
+ * claiming eight chapters after a ninth lands — the same drift the README counts used to have.
+ *
+ * It is a folio, not a control: nothing here is clickable.
+ */
+const FOLIO = `no. 01 · ${NUMBER_WORDS[modules.length] ?? modules.length} chapters · two inks`;
+
 const EQUATIONS = [
-  { name: 'Bellman Expectation (v_π)', latex: 'v_\\pi(s) = \\sum_a \\pi(a|s) \\sum_{s\',r} p(s\',r|s,a)[r + \\gamma v_\\pi(s\')]', color: '#a855f7', module: 'MDPs' },
-  { name: 'Bellman Optimality (v*)', latex: 'v_*(s) = \\max_a \\sum_{s\',r} p(s\',r|s,a)[r + \\gamma v_*(s\')]', color: '#00d4ff', module: 'Dynamic Programming' },
-  { name: 'Q-Learning Control Update', latex: 'Q(S_t,A_t) \\leftarrow Q(S_t,A_t) + \\alpha [R_{t+1} + \\gamma \\max_a Q(S_{t+1},a) - Q(S_t,A_t)]', color: '#fb7185', module: 'TD Learning' },
-  { name: 'SARSA (On-Policy Control)', latex: 'Q(S_t,A_t) \\leftarrow Q(S_t,A_t) + \\alpha [R_{t+1} + \\gamma Q(S_{t+1},A_{t+1}) - Q(S_t,A_t)]', color: '#fbbf24', module: 'TD Learning' },
-  { name: 'Policy Gradient Theorem', latex: '\\nabla_\\theta J(\\theta) = \\mathbb{E}_\\pi \\left[ \\nabla_\\theta \\ln \\pi(A_t|S_t,\\theta) \\cdot Q_\\pi(S_t,A_t) \\right]', color: '#f472b6', module: 'Policy Gradients' },
-  { name: 'PPO Clipped Surrogate', latex: 'L^{CLIP}(\\theta) = \\hat{\\mathbb{E}}_t \\left[ \\min(r_t(\\theta)\\hat{A}_t, \\text{clip}(r_t(\\theta), 1-\\epsilon, 1+\\epsilon)\\hat{A}_t) \\right]', color: '#34d399', module: 'Modern DRL' },
+  { name: 'Bellman Expectation (v_π)', latex: 'v_\\pi(s) = \\sum_a \\pi(a|s) \\sum_{s\',r} p(s\',r|s,a)[r + \\gamma v_\\pi(s\')]', color: ACCENT, module: 'MDPs' },
+  { name: 'Bellman Optimality (v*)', latex: 'v_*(s) = \\max_a \\sum_{s\',r} p(s\',r|s,a)[r + \\gamma v_*(s\')]', color: ACCENT, module: 'Dynamic Programming' },
+  { name: 'Q-Learning Control Update', latex: 'Q(S_t,A_t) \\leftarrow Q(S_t,A_t) + \\alpha [R_{t+1} + \\gamma \\max_a Q(S_{t+1},a) - Q(S_t,A_t)]', color: ACCENT, module: 'TD Learning' },
+  { name: 'SARSA (On-Policy Control)', latex: 'Q(S_t,A_t) \\leftarrow Q(S_t,A_t) + \\alpha [R_{t+1} + \\gamma Q(S_{t+1},A_{t+1}) - Q(S_t,A_t)]', color: ACCENT, module: 'TD Learning' },
+  { name: 'Policy Gradient Theorem', latex: '\\nabla_\\theta J(\\theta) = \\mathbb{E}_\\pi \\left[ \\nabla_\\theta \\ln \\pi(A_t|S_t,\\theta) \\cdot Q_\\pi(S_t,A_t) \\right]', color: ACCENT, module: 'Policy Gradients' },
+  { name: 'PPO Clipped Surrogate', latex: 'L^{CLIP}(\\theta) = \\hat{\\mathbb{E}}_t \\left[ \\min(r_t(\\theta)\\hat{A}_t, \\text{clip}(r_t(\\theta), 1-\\epsilon, 1+\\epsilon)\\hat{A}_t) \\right]', color: ACCENT, module: 'Modern DRL' },
 ];
 
 export default function App() {
   const [showCheatSheet, setShowCheatSheet] = useState(false);
-  const { moduleId, openModule, closeModule } = useModuleRoute(MODULE_IDS);
-  const activeSection = useActiveSection(SECTION_IDS);
-  const { completionPercentage } = useProgress();
-
-  const completion = completionPercentage(modules.length);
+  const { moduleId, unknownId, openModule, closeModule } = useModuleRoute(MODULE_IDS);
 
   return (
-    <div className="min-h-screen bg-dark-900 text-slate-200">
+    <div className="min-h-screen bg-paper text-ink relative">
+      {/* The trim marks, at the corners of the content box. They and the target ship together. */}
+      <CropMarks />
+
       <a
         href="#curriculum"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-accent-cyan focus:text-dark-900 focus:font-bold"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-3 focus:rounded-lg focus:bg-accent focus:text-ink focus:font-medium"
       >
         Skip to curriculum
       </a>
 
-      {/* Navigation */}
-      <nav className="fixed top-0 left-0 right-0 z-40 glass-card border-b border-white/5">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-2">
-          <button
-            onClick={scrollToTop}
-            className="flex items-center gap-2 group cursor-pointer shrink-0"
-            aria-label="RL Odyssey — back to top"
-          >
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-cyan to-accent-purple flex items-center justify-center text-dark-900 font-black text-sm relative">
-              RL
-              {completion > 0 && completion < 100 && (
-                <div
-                  className="absolute -bottom-0.5 left-0 h-0.5 bg-accent-teal rounded-full"
-                  style={{ width: `${completion}%` }}
-                />
-              )}
-            </div>
-            <span className="text-sm font-bold text-white hidden sm:inline group-hover:text-accent-cyan transition-colors">
-              RL Odyssey
-            </span>
-          </button>
+      {/**
+       * The masthead: the classic thick/thin pair, wordmark against folio, then the nav below.
+       *
+       * Not sticky and no hamburger — there are three links, and a masthead that follows you down
+       * the page is a toolbar wearing a masthead's clothes.
+       */}
+      <header>
+        <div className="max-w-[960px] mx-auto px-6">
+          {/* Above the masthead and hard right, where a reader would never reach for a control. */}
+          <div className="pt-4 pb-3">
+            <RegistrationTarget />
+          </div>
 
-          <div className="flex items-center gap-1 sm:gap-1.5">
+          <div className="h-[3px] bg-ink" />
+
+          {/* Wraps rather than squeezing. Below about 560px the wordmark and the folio cannot sit
+              on one line, and shrinking the wordmark to fit broke it across two lines with the
+              second one indented — so the folio drops beneath it instead. */}
+          <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 py-4">
+            <button
+              onClick={scrollToTop}
+              className="font-serif text-[29px] leading-9 text-ink whitespace-nowrap cursor-pointer hover:text-accent-deep transition-colors"
+            >
+              RL Odyssey
+              <span className="sr-only"> — back to top</span>
+            </button>
+
+            {/* Static, and derived. A folio states where you are; it does not take you anywhere. */}
+            <p className="t-caption cap-align-folio">{FOLIO}</p>
+          </div>
+
+          <div className="h-[0.75px] bg-ink" />
+
+          <nav className="flex items-baseline gap-5 py-3">
             {NAV_ITEMS.map(item => (
               <button
                 key={item.id}
                 onClick={() => scrollToId(item.id)}
-                aria-current={activeSection === item.id ? 'true' : undefined}
-                className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                  activeSection === item.id
-                    ? 'bg-accent-cyan/10 text-accent-cyan'
-                    : 'text-slate-400 hover:text-white'
-                }`}
+                /* Mono, not an eyebrow. Eyebrows are uppercased in CSS, and Chrome computes an
+                   accessible name from rendered text — so `t-eyebrow` here would rename these three
+                   buttons to CHAPTERS, FIGURES and ABOUT for a screen reader and for the tests that
+                   look for them. */
+                className="tap t-caption hover:text-ink transition-colors cursor-pointer"
               >
-                <span className="sm:hidden" aria-hidden="true">{item.icon}</span>
-                <span className="hidden sm:inline">{item.label}</span>
-                <span className="sr-only sm:hidden">{item.label}</span>
+                {item.label}
               </button>
             ))}
-
-            <button
-              onClick={() => setShowCheatSheet(true)}
-              className="ml-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-accent-amber to-accent-orange text-dark-900 hover:scale-105 transition-transform cursor-pointer shadow-md flex items-center gap-1 shrink-0"
-            >
-              <span aria-hidden="true">⚡</span>
-              <span className="hidden sm:inline">Cheat Sheet</span>
-              <span className="sr-only sm:hidden">Open cheat sheet</span>
-            </button>
-          </div>
+          </nav>
         </div>
-      </nav>
+      </header>
 
-      <Hero onExplore={() => scrollToId('curriculum')} />
+      <Hero />
 
-      <CurriculumRoadmap
-        onSelectModule={openModule}
-        onOpenCheatSheet={() => setShowCheatSheet(true)}
-      />
+      {/**
+       * This site's 404. A hash naming a chapter that does not exist used to render the landing page
+       * with no acknowledgement at all, which reads as a broken link rather than a wrong one. It
+       * gives direction instead of an apology: the ten that do exist are immediately below it.
+       */}
+      {unknownId && (
+        <section className="px-6 pb-11" role="status">
+          <div className="panel-sunk max-w-[720px] mx-auto px-6 py-5">
+            <p className="t-caption mb-2">no such chapter</p>
+            <p className="t-body text-ink-soft">
+              Nothing here is called <span className="font-mono text-ink">{unknownId}</span>. The ten
+              chapters that do exist are on the map below, in the order they are meant to be read.
+            </p>
+          </div>
+        </section>
+      )}
+
+      <Gridworld onOpenModule={openModule} />
 
       <ProgressDashboard onSelectModule={openModule} />
 
-      {/* Equation Gallery */}
-      <section className="py-24 px-6 scroll-mt-20" id="equations">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent-purple/10 border border-accent-purple/20 text-accent-purple text-xs font-mono mb-4">
-              Mathematical Foundations
-            </div>
-            <h2 className="text-4xl sm:text-5xl font-black mb-4">
-              <span className="gradient-text">The RL Equation Gallery</span>
-            </h2>
-            <p className="text-slate-400 text-lg max-w-2xl mx-auto">
-              The essential mathematical backbone of reinforcement learning — from Bellman expectation equations
-              to clipped surrogate policy gradient objectives — rendered in KaTeX.
+      {/* Each equation is a figure, so it takes a mono figure number and a mono caption. */}
+      <section className="defer-layout py-24 px-6 scroll-mt-8" id="equations">
+        <div className="max-w-[960px] mx-auto">
+          <div className="mb-11 max-w-[720px]">
+            <p className="t-eyebrow mb-4">the equations, rendered</p>
+            <h2 className="t-h2 mb-4">The mathematical backbone</h2>
+            <p className="t-deck">
+              From the Bellman expectation equation to the clipped surrogate objective. Each one is
+              derived in place in the chapter it belongs to.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {EQUATIONS.map(eq => (
-              <div key={eq.name} className="glass-card rounded-2xl p-6 hover:scale-[1.02] transition-transform border border-white/5">
-                <div className="flex items-center gap-2 mb-3">
-                  <div className="w-2 h-2 rounded-full" style={{ backgroundColor: eq.color }} />
-                  <span className="text-xs font-mono text-slate-500">{eq.module}</span>
-                </div>
-                <div className="text-sm font-bold text-white mb-3">{eq.name}</div>
-                <div className="bg-dark-800 rounded-xl p-4 overflow-x-auto border border-white/5">
-                  <div className="text-center min-w-0">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {EQUATIONS.map((eq, i) => (
+              <figure key={eq.name} className="border-t border-rule pt-4">
+                <figcaption className="t-caption mb-3">
+                  eq. {String(i + 1).padStart(2, '0')} — {eq.module.toLowerCase()}
+                </figcaption>
+                <h3 className="t-h3 mb-4">{eq.name}</h3>
+                {/* A wide formula scrolls sideways, and a region that scrolls has to be reachable by keyboard — axe calls this scrollable-region-focusable, and it is the one violation the audit found. */}
+                <div className="bg-paper-sunk rounded-lg p-5 overflow-x-auto" tabIndex={0}>
+                  <div className="min-w-0">
                     <MathBlock latex={eq.latex} display />
                   </div>
                 </div>
-              </div>
+              </figure>
             ))}
           </div>
         </div>
       </section>
 
-      <Resources />
+      {/* The cheat sheet moved here when the roadmap's card grid became Figure 1. It is a reference
+          document, and this is the reference section — the header's "about" link. */}
+      <Resources onOpenCheatSheet={() => setShowCheatSheet(true)} />
 
-      {/* Footer */}
-      <footer className="py-12 px-6 border-t border-white/5">
-        <div className="max-w-7xl mx-auto text-center">
-          <div className="text-2xl font-black gradient-text mb-2">RL Odyssey</div>
-          <p className="text-sm text-slate-400 mb-2">
-            An interactive visual master guide to Reinforcement Learning
+      {/* Closing action: one button, one line beside it. */}
+      <section className="defer-layout px-6 pb-24">
+        <div className="max-w-[960px] mx-auto flex flex-wrap items-center gap-5 border-t border-rule pt-11">
+          <button
+            onClick={() => openModule(modules[0].id)}
+            className="px-6 py-3 rounded-[20px] bg-accent text-ink t-label cursor-pointer hover:bg-accent-deep hover:text-paper transition-colors"
+          >
+            open the first chapter
+          </button>
+          <p className="t-body text-ink-soft">
+            No account, and no server — the whole curriculum runs in this tab.
           </p>
-          <p className="text-xs text-slate-600 mb-6">
-            Based on "Reinforcement Learning: An Introduction" by Richard S. Sutton and Andrew G. Barto (2nd Edition)
-          </p>
-          <div className="flex items-center justify-center gap-6 text-xs text-slate-500 flex-wrap">
-            <span>React 19</span>
-            <span aria-hidden="true">•</span>
-            <span>TypeScript</span>
-            <span aria-hidden="true">•</span>
-            <span>Tailwind CSS 4</span>
-            <span aria-hidden="true">•</span>
-            <span>KaTeX Math</span>
-            <span aria-hidden="true">•</span>
-            <span>Canvas 2D Physics</span>
+        </div>
+      </section>
+
+      {/* The masthead's rule pair, mirrored: thin first, then thick, so the page closes the way it
+          opened. There is no source-repo or contact line because neither exists yet — the project
+          has no git remote, and a URL here would be a promise the page cannot keep. */}
+      <footer className="px-6 pb-11">
+        <div className="max-w-[960px] mx-auto">
+          <div className="h-[0.75px] bg-ink" />
+
+          <div className="py-4 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
+            <p className="t-caption">
+              mit licence · after Sutton &amp; Barto, <cite className="not-italic">Reinforcement
+              Learning: An Introduction</cite>, 2nd edition
+            </p>
+            {/* The colophon: what the page is set in, and how many inks it took. */}
+            <p className="t-caption">
+              newsreader · inter · jetbrains mono · two inks
+            </p>
           </div>
+
+          <div className="h-[3px] bg-ink" />
+
+          <p className="t-caption text-center pt-4">— 1 —</p>
         </div>
       </footer>
 
-      {moduleId && <ModuleDetail moduleId={moduleId} onClose={closeModule} />}
+      {/**
+       * No fallback: the chunk arrives in a few tens of milliseconds from cache and the map is still
+       * on screen underneath, so a spinner would flash rather than inform. A deep link is the one
+       * case where the wait is visible, and an empty frame there is better than a spinner that
+       * replaces the page with a message about itself.
+       */}
+      <Suspense fallback={null}>
+        {moduleId && <ModuleDetail moduleId={moduleId} onClose={closeModule} />}
 
-      {showCheatSheet && <CheatSheetModal onClose={() => setShowCheatSheet(false)} />}
+        {showCheatSheet && <CheatSheetModal onClose={() => setShowCheatSheet(false)} />}
+      </Suspense>
     </div>
   );
 }

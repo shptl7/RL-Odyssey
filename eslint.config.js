@@ -42,7 +42,10 @@ export default tseslint.config(
   },
   {
     // Node context for config and test-runner files.
-    files: ['*.config.{js,ts}', 'e2e/**/*.ts'],
+    // Node context: config, build scripts and the test runner. Build scripts print what they did,
+    // which is the one place a console statement is the interface rather than a leftover.
+    files: ['*.config.{js,ts}', 'e2e/**/*.ts', 'scripts/**/*.{ts,mjs}'],
     languageOptions: { globals: globals.node },
+    rules: { 'no-console': 'off' },
   }
 );

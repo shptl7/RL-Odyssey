@@ -15,6 +15,7 @@ import {
   type BasisType,
   type Sample,
 } from '../rl/approx';
+import { ACCENT_DEEP, FONT_BODY, FONT_DATA, HEAT, INK, SECOND_INK, INK_SOFT, PAPER, PAPER_SUNK, withAlpha } from '../utils/palette';
 
 const RECENT_SAMPLES = 50;
 const MSE_WINDOW = 20;
@@ -98,7 +99,7 @@ export default function FunctionApprox() {
   }, [restart]);
 
   const canvasRef = useCanvas((ctx, { width: w, height: h }) => {
-    ctx.fillStyle = '#0d0d15';
+    ctx.fillStyle = PAPER;
     ctx.beginPath();
     ctx.roundRect(0, 0, w, h, 8);
     ctx.fill();
@@ -109,7 +110,7 @@ export default function FunctionApprox() {
 
     const toY = (v: number) => pad + (1 - (v + 1) / 2) * plotH;
 
-    ctx.strokeStyle = '#1a1a2e';
+    ctx.strokeStyle = PAPER_SUNK;
     ctx.lineWidth = 1;
     for (let i = 0; i <= 4; i++) {
       const y = pad + (i / 4) * plotH;
@@ -119,8 +120,8 @@ export default function FunctionApprox() {
       ctx.stroke();
     }
 
-    ctx.font = '10px JetBrains Mono, monospace';
-    ctx.fillStyle = '#64748b';
+    ctx.font = FONT_DATA(10);
+    ctx.fillStyle = SECOND_INK;
     ctx.fillText('1', 10, pad + 5);
     ctx.fillText('0', 10, pad + plotH / 2 + 3);
     ctx.fillText('-1', 5, pad + plotH - 2);
@@ -134,7 +135,7 @@ export default function FunctionApprox() {
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
-    ctx.strokeStyle = '#34d399';
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
     ctx.stroke();
 
@@ -152,28 +153,28 @@ export default function FunctionApprox() {
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
-    ctx.strokeStyle = '#f472b6';
+    ctx.strokeStyle = HEAT[3];
     ctx.lineWidth = 2;
     ctx.stroke();
 
     for (const s of samples) {
-      ctx.fillStyle = '#fbbf2480';
+      ctx.fillStyle = withAlpha(ACCENT_DEEP, 0.5);
       ctx.beginPath();
       ctx.arc(pad + s.x * plotW, toY(s.y), 3, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
 
-    ctx.font = '11px Inter, sans-serif';
-    ctx.fillStyle = '#34d399';
+    ctx.font = FONT_BODY(11);
+    ctx.fillStyle = INK;
     ctx.textAlign = 'left';
     ctx.fillText('● True f(x)', w - 96, 20);
-    ctx.fillStyle = '#f472b6';
+    ctx.fillStyle = HEAT[3];
     ctx.fillText('● v̂(x,w)', w - 96, 35);
 
     if (diverged) {
-      ctx.font = 'bold 13px Inter, sans-serif';
-      ctx.fillStyle = '#fb7185';
+      ctx.font = FONT_BODY(13, 500);
+      ctx.fillStyle = INK_SOFT;
       ctx.textAlign = 'center';
       ctx.fillText('diverged — lower α or reduce complexity', w / 2, pad + plotH / 2);
     }
@@ -183,7 +184,7 @@ export default function FunctionApprox() {
     <div className="space-y-6">
       {/* Controls */}
       <div className="flex items-center gap-4 flex-wrap">
-        <div role="group" aria-label="Basis" className="flex items-center gap-1 glass-card rounded-xl overflow-hidden">
+        <div role="group" aria-label="Basis" className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden">
           {(['fourier', 'polynomial', 'rbf'] as const).map(b => (
             <button
               key={b}
@@ -193,7 +194,7 @@ export default function FunctionApprox() {
               }}
               aria-pressed={basis === b}
               className={`px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                basis === b ? 'bg-accent-indigo/20 text-accent-indigo' : 'text-slate-400 hover:text-white'
+                basis === b ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft hover:text-ink'
               }`}
             >
               {b === 'fourier' ? 'Fourier' : b === 'polynomial' ? 'Polynomial' : 'RBF'}
@@ -201,7 +202,7 @@ export default function FunctionApprox() {
           ))}
         </div>
         <div className="flex items-center gap-2">
-          <label className="text-xs text-slate-500 font-mono" htmlFor="fa-complexity">complexity</label>
+          <label className="text-xs text-ink-soft font-mono" htmlFor="fa-complexity">complexity</label>
           <input
             id="fa-complexity"
             type="range"
@@ -213,12 +214,12 @@ export default function FunctionApprox() {
               setComplexity(next);
               restart(configRef.current.basis, next);
             }}
-            className="w-20 accent-indigo-400"
+            className="w-20 accent-accent"
           />
-          <span className="text-xs font-mono text-accent-indigo w-4">{complexity}</span>
+          <span className="text-xs font-mono text-accent-deep w-4">{complexity}</span>
         </div>
         <div className="flex items-center gap-2">
-          <label className="text-xs text-slate-500 font-mono" htmlFor="fa-alpha">α</label>
+          <label className="text-xs text-ink-soft font-mono" htmlFor="fa-alpha">α</label>
           <input
             id="fa-alpha"
             type="range"
@@ -227,27 +228,27 @@ export default function FunctionApprox() {
             step="0.01"
             value={alpha}
             onChange={e => setAlpha(parseFloat(e.target.value))}
-            className="w-20 accent-pink-400"
+            className="w-20 accent-accent"
           />
-          <span className="text-xs font-mono text-accent-pink w-8">{alpha.toFixed(2)}</span>
+          <span className="text-xs font-mono text-accent-deep w-8">{alpha.toFixed(2)}</span>
         </div>
         <button
           onClick={() => setIsRunning(r => !r)}
           disabled={diverged}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-indigo to-accent-pink text-dark-900 hover:scale-105 transition-transform cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {isRunning ? '⏸ Pause' : '▶ Train'}
         </button>
         <button
           onClick={trainStep}
           disabled={isRunning || diverged}
-          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
         >
           Step →
         </button>
         <button
           onClick={reset}
-          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors cursor-pointer"
+          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors cursor-pointer"
         >
           ↻ Reset
         </button>
@@ -255,25 +256,25 @@ export default function FunctionApprox() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="glass-card rounded-xl p-4 text-center">
-          <div className="text-2xl font-black text-white">{step}</div>
-          <div className="text-xs text-slate-500">Samples</div>
+        <div className="panel-lab rounded-xl p-4 text-center">
+          <div className="text-2xl font-medium text-ink">{step}</div>
+          <div className="text-xs text-ink-soft">Samples</div>
         </div>
-        <div className="glass-card rounded-xl p-4 text-center">
-          <div className="text-2xl font-black text-accent-pink">{featureCount(basis, complexity)}</div>
-          <div className="text-xs text-slate-500">Weights</div>
+        <div className="panel-lab rounded-xl p-4 text-center">
+          <div className="text-2xl font-medium text-accent-deep">{featureCount(basis, complexity)}</div>
+          <div className="text-xs text-ink-soft">Weights</div>
         </div>
-        <div className="glass-card rounded-xl p-4 text-center">
-          <div className="text-2xl font-black text-accent-amber">
+        <div className="panel-lab rounded-xl p-4 text-center">
+          <div className="text-2xl font-medium text-accent-deep">
             {diverged ? '∞' : mse.toFixed(4)}
           </div>
-          <div className="text-xs text-slate-500">MSE (last {MSE_WINDOW})</div>
+          <div className="text-xs text-ink-soft">MSE (last {MSE_WINDOW})</div>
         </div>
-        <div className="glass-card rounded-xl p-4 text-center">
-          <div className="text-2xl font-black text-accent-cyan">
+        <div className="panel-lab rounded-xl p-4 text-center">
+          <div className="text-2xl font-medium text-accent-deep">
             {diverged ? '∞' : trueError.toFixed(4)}
           </div>
-          <div className="text-xs text-slate-500">True error</div>
+          <div className="text-xs text-ink-soft">True error</div>
         </div>
       </div>
 
@@ -291,7 +292,7 @@ export default function FunctionApprox() {
 
       {/* Weights */}
       <div>
-        <div className="text-xs font-mono text-slate-500 mb-2">Weight vector w</div>
+        <div className="text-xs font-mono text-ink-soft mb-2">Weight vector w</div>
         <div className="flex gap-1 h-12 items-end">
           {weights.map((weight, i) => {
             const maxW = Math.max(...weights.map(Math.abs), 0.1);
@@ -299,10 +300,10 @@ export default function FunctionApprox() {
             return (
               <div
                 key={i}
-                className="flex-1 rounded-t transition-all duration-200"
+                className="flex-1 rounded-t transition-[height] duration-200"
                 style={{
                   height: `${height}%`,
-                  backgroundColor: weight >= 0 ? '#34d399' : '#fb7185',
+                  backgroundColor: weight >= 0 ? INK : INK_SOFT,
                   opacity: 0.4 + (Math.abs(weight) / maxW) * 0.6,
                 }}
                 title={`w[${i}] = ${weight.toFixed(3)} (φ${i})`}
@@ -312,21 +313,20 @@ export default function FunctionApprox() {
         </div>
         <div className="flex gap-1 mt-1">
           {weights.map((_, i) => (
-            <div key={i} className="flex-1 text-center text-[8px] text-slate-600 font-mono">
+            <div key={i} className="flex-1 text-center text-[8px] text-ink-soft font-mono">
               {i}
             </div>
           ))}
         </div>
-        <div className="text-[10px] text-slate-600 mt-1 font-mono">
+        <div className="text-[10px] text-ink-soft mt-1 font-mono">
           φ(0.5) = [{getFeatures(0.5, basis, complexity).map(f => f.toFixed(2)).join(', ')}]
         </div>
       </div>
 
-      <div className="glass-card rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg" aria-hidden="true">💡</span>
-          <div className="text-slate-400">
-            <strong className="text-white">Function Approximation:</strong> we fit the green target
+                    <div className="text-ink-soft">
+            <strong className="text-ink">Function Approximation:</strong> we fit the green target
             with a linear combination of basis functions, learning w by SGD. "MSE" is measured on
             the recent samples the agent actually saw; "true error" compares against the target on
             a fixed grid — the gap between them is exactly overfitting. Two things worth trying:

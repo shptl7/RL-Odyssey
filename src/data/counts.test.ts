@@ -14,12 +14,12 @@ import { modules } from './curriculum';
 
 const root = process.cwd();
 const readme = readFileSync(join(root, 'README.md'), 'utf8');
-const moduleDetail = readFileSync(join(root, 'src/components/ModuleDetail.tsx'), 'utf8');
+const registry = readFileSync(join(root, 'src/components/labRegistry.ts'), 'utf8');
 
 /** Extract a brace-delimited block by its declaration, so the regexes below cannot stray. */
 function block(source: string, declaration: string): string {
   const start = source.indexOf(declaration);
-  if (start === -1) throw new Error(`could not find "${declaration}" in ModuleDetail.tsx`);
+  if (start === -1) throw new Error(`could not find "${declaration}" in labRegistry.ts`);
   // Seek the assignment's brace, not the first one: these declarations carry a Record<...> type
   // annotation that itself contains braces, and latching onto those parses the type instead.
   const assign = source.indexOf('= {', start);
@@ -34,9 +34,9 @@ function block(source: string, declaration: string): string {
 }
 
 /** `id: Component,` — one primary lab per module. */
-const primaryEntries = [...block(moduleDetail, 'visualizationMap').matchAll(/^\s+(\w+):\s*(\w+),/gm)];
+const primaryEntries = [...block(registry, 'visualizationMap').matchAll(/^\s+(\w+):\s*(\w+),/gm)];
 /** `{ title: '...', component: X },` — the extra labs, keyed by module. */
-const extraEntries = [...block(moduleDetail, 'extraVisualizations').matchAll(/component:\s*(\w+)\s*}/g)];
+const extraEntries = [...block(registry, 'extraVisualizations').matchAll(/component:\s*(\w+)\s*}/g)];
 
 const labSlots = primaryEntries.length + extraEntries.length;
 const distinctComponents = new Set([
@@ -46,7 +46,7 @@ const distinctComponents = new Set([
 
 describe('the counts the README states', () => {
   it('finds the maps it is parsing', () => {
-    // Guards the guard: if ModuleDetail is restructured, these regexes could silently match nothing
+    // Guards the guard: if the registry is restructured, these regexes could silently match nothing
     // and every assertion below would compare zero against zero.
     expect(primaryEntries.length, 'no visualizationMap entries matched').toBeGreaterThan(5);
     expect(extraEntries.length, 'no extraVisualizations entries matched').toBeGreaterThan(5);
@@ -71,6 +71,22 @@ describe('the counts the README states', () => {
     const expected = words[modules.length];
     expect(expected, `no word spelled for ${modules.length} modules`).toBeDefined();
     expect(readme).toContain(`${expected} curriculum modules`);
+  });
+
+  it('states the lab count correctly in the page meta', () => {
+    /**
+     * Ruling 4 in the design spec: `index.html` claimed twenty live playgrounds when there were
+     * twenty-four, and the description and the share card both repeat the figure. It is the same
+     * class of drift the README had, so it gets the same treatment — derived here rather than
+     * counted by hand the next time a lab lands.
+     */
+    const html = readFileSync(join(root, 'index.html'), 'utf8');
+    const stated = [...html.matchAll(/(\d+) (?:live simulation playgrounds|interactive labs)/g)];
+
+    expect(stated.length, 'the meta no longer states a lab count in the expected form').toBe(3);
+    for (const [phrase, count] of stated) {
+      expect(Number(count), `"${phrase}"`).toBe(labSlots);
+    }
   });
 
   it('says how many other modules a visitor does not download', () => {

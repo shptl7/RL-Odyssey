@@ -1,0 +1,133 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+
+/**
+ * The house rules that are checkable, checked at build time.
+ *
+ * These already exist as unit tests, and that is not the same thing: a test says the rule was true
+ * when someone ran the suite, and a build check says the rule is true in the artefact being shipped.
+ * The grid invariants are enforced this way for the same reason, and the palette drifted for a month
+ * precisely because its rule lived in a document instead.
+ *
+ * Every exception below is listed with the reason it is one. That is the point of the list — an
+ * allowlist with reasons stays deliberate, and a check with a wildcard in it stops being a check.
+ */
+
+const ROOT = 'src';
+
+interface Rule {
+  name: string;
+  /** Which files it applies to. */
+  applies: (path: string) => boolean;
+  pattern: RegExp;
+  /** Sites that are allowed, and why. */
+  allowed?: (path: string, line: string) => boolean;
+  why: string;
+}
+
+const RULES: Rule[] = [
+  {
+    /**
+     * The compatibility shim is gone, so these names now resolve to nothing at all — a
+     * `text-slate-400` reintroduced by a copy-paste would render as inherited colour and look
+     * almost right, which is the worst way for a palette to rot. They were swept out of 25 files in
+     * one pass; this is what stops them coming back one file at a time.
+     */
+    name: 'no retired token names',
+    applies: path => /\.(tsx?|css)$/.test(path),
+    pattern:
+      /\b(?:slate-[0-9]{3}|dark-[0-9]{3}|accent-(?:cyan|teal|purple|pink|amber|orange|blue|rose|emerald|indigo)|glass-card|bg-grid-pattern|animate-float|animate-pulse-glow|gradient-text|glow-border|white)\b/g,
+    why: 'these resolved through a shim that no longer exists; use the palette tokens directly',
+  },
+  {
+    name: 'no colour outside the palette',
+    applies: path => /\.tsx?$/.test(path) && !path.endsWith(`utils${sep}palette.ts`),
+    pattern: /#[0-9a-fA-F]{3,8}\b|\brgba?\(/g,
+    why: 'palette.ts and index.css are the only two files allowed to hold a colour',
+  },
+  {
+    name: 'no font weight outside 400 and 500',
+    applies: path => /\.(tsx?|css)$/.test(path),
+    pattern: /\bfont-(?:bold|black|extrabold|semibold|thin|light)\b|font-weight:\s*(?:[1-3]00|[6-9]00)\b/g,
+    why: '700 and 900 read as a different typeface at these sizes, not as emphasis',
+  },
+  {
+    name: 'nothing transitions all',
+    applies: path => /\.(tsx?|css)$/.test(path),
+    pattern: /\btransition-all\b|transition:\s*all\b/g,
+    why: 'a named property cannot animate something that triggers layout by accident',
+  },
+  {
+    name: 'no !important',
+    applies: path => /\.(tsx?|css)$/.test(path),
+    pattern: /!important/g,
+    allowed: (_path, line) =>
+      // The reduced-motion reset has to beat utility classes and inline styles, which is the whole
+      // job; and KaTeX ships its own stylesheet that nothing else can reach.
+      /animation-duration|animation-iteration-count|transition-duration/.test(line) ||
+      /\.katex/.test(line),
+    why: 'if the cascade needs forcing, the cascade is wrong',
+  },
+  {
+    name: 'no suppressed focus ring',
+    applies: path => /\.(tsx?|css)$/.test(path),
+    pattern: /outline:\s*none|\boutline-none\b/g,
+    allowed: (_path, line) =>
+      // The two dialog wrappers are focused programmatically and are the size of the viewport; a
+      // ring around the whole overlay marks nothing. Everything inside them keeps its own.
+      /role="dialog"|fixed inset-0 z-50/.test(line),
+    why: 'a focus ring is never removed, only moved',
+  },
+];
+
+function sources(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return sources(path);
+    // Tests quote the very things they are asserting about.
+    if (/\.test\.tsx?$/.test(entry.name)) return [];
+    return /\.(tsx?|css)$/.test(entry.name) ? [path] : [];
+  });
+}
+
+/**
+ * Blanks out comments while keeping every newline, so line numbers still point where a reader
+ * expects. This file is heavily commented and several of those comments name the exact thing they
+ * forbid — including this one — so a checker that reads prose reports its own documentation as a
+ * violation. The previous version stripped line comments and single-line block comments only, which
+ * meant a JSDoc block explaining why a token was retired failed the rule against that token.
+ */
+function stripComments(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, match =>
+    match.replace(/[^\n]/g, ' ')
+  );
+}
+
+export function assertHouseStyle(): void {
+  const failures: string[] = [];
+
+  for (const file of sources(ROOT)) {
+    const source = readFileSync(file, 'utf8');
+    const lines = source.split('\n');
+    const code = stripComments(source).split('\n');
+
+    for (const rule of RULES) {
+      if (!rule.applies(file)) continue;
+
+      code.forEach((line, i) => {
+        for (const match of line.matchAll(rule.pattern)) {
+          // The allowlists read the original line, because what makes a site legitimate is usually
+          // the comment above or the selector beside it, not the stripped code.
+          if (rule.allowed?.(file, lines[i])) continue;
+          failures.push(
+            `${relative(process.cwd(), file)}:${i + 1}  ${rule.name} — "${match[0]}"  (${rule.why})`
+          );
+        }
+      });
+    }
+  }
+
+  if (failures.length > 0) {
+    throw new Error(`house style violations:\n  - ${failures.join('\n  - ')}`);
+  }
+}

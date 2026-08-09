@@ -2,6 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRunLoop } from '../hooks/useRunLoop';
 import { useCanvas } from '../hooks/useCanvas';
 import { argmaxRandomTies } from '../rl/random';
+import {
+  FONT_BODY,
+  FONT_DATA,
+  HEAT,
+  HEAT_TEXT,
+  SECOND_INK,
+  PAPER_SUNK,
+  heatStep,
+} from '../utils/palette';
 
 /**
  * Blackjack as set up in Sutton & Barto Example 5.1.
@@ -252,8 +261,8 @@ export default function BlackjackMC() {
     const cellW = (w - left - 8) / 10;
     const cellH = (h - top - bottom) / 10;
 
-    ctx.font = '10px Inter, sans-serif';
-    ctx.fillStyle = '#64748b';
+    ctx.font = FONT_BODY(10);
+    ctx.fillStyle = SECOND_INK;
     ctx.textAlign = 'left';
     ctx.fillText('Dealer showing →', left, 12);
 
@@ -266,7 +275,7 @@ export default function BlackjackMC() {
 
     for (let p = 21; p >= 12; p--) {
       const row = 21 - p;
-      ctx.fillStyle = '#64748b';
+      ctx.fillStyle = SECOND_INK;
       ctx.textAlign = 'right';
       ctx.fillText(String(p), left - 6, top + row * cellH + cellH / 2 + 3);
 
@@ -276,29 +285,27 @@ export default function BlackjackMC() {
         const count = learning.vCount.get(key) ?? 0;
         const value = count > 0 ? (learning.vSum.get(key) ?? 0) / count : 0;
 
-        if (count === 0) {
-          ctx.fillStyle = '#12121a';
-        } else {
-          const t = (value + 1) / 2;
-          const r = Math.round(251 * (1 - t) + 52 * t);
-          const g = Math.round(113 * (1 - t) + 211 * t);
-          const b = Math.round(133 * (1 - t) + 153 * t);
-          ctx.fillStyle = `rgb(${r},${g},${b})`;
-        }
+        // A state value runs -1 to +1, so it maps onto the ramp at (v + 1) / 2 — a state the player
+        // loses from every time lands on the coldest plate, one they always win from on the hottest.
+        // Five plates, not a rose-to-emerald interpolation: the estimates are noisy early on, and a
+        // continuous ramp renders that noise as detail it does not have.
+        const step = heatStep((value + 1) / 2);
+
+        ctx.fillStyle = count === 0 ? PAPER_SUNK : HEAT[step];
         ctx.fillRect(left + col * cellW, top + row * cellH, cellW - 1, cellH - 1);
 
         if (count > 10) {
-          ctx.fillStyle = value > 0 ? '#04240f' : '#ffffff';
-          ctx.font = '8px JetBrains Mono, monospace';
+          ctx.fillStyle = HEAT_TEXT[step];
+          ctx.font = FONT_DATA(8);
           ctx.textAlign = 'center';
           ctx.fillText(value.toFixed(1), left + (col + 0.5) * cellW, top + row * cellH + cellH / 2 + 3);
-          ctx.font = '10px Inter, sans-serif';
+          ctx.font = FONT_BODY(10);
         }
       }
     }
 
-    ctx.fillStyle = '#64748b';
-    ctx.font = '9px Inter, sans-serif';
+    ctx.fillStyle = SECOND_INK;
+    ctx.font = FONT_BODY(9);
     ctx.textAlign = 'center';
     ctx.fillText(
       wantAce ? 'With a usable ace' : 'No usable ace',
@@ -314,7 +321,7 @@ export default function BlackjackMC() {
     <div className="space-y-6">
       {/* Controls */}
       <div className="flex items-center gap-4 flex-wrap">
-        <div role="group" aria-label="Policy" className="flex items-center gap-1 glass-card rounded-xl overflow-hidden">
+        <div role="group" aria-label="Policy" className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden">
           {(['stick20', 'random', 'learned'] as const).map(p => (
             <button
               key={p}
@@ -324,7 +331,7 @@ export default function BlackjackMC() {
               }}
               aria-pressed={policy === p}
               className={`px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                policy === p ? 'bg-accent-amber/20 text-accent-amber' : 'text-slate-400 hover:text-white'
+                policy === p ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft hover:text-ink'
               }`}
             >
               {p === 'stick20' ? 'Stick≥20' : p === 'random' ? 'Random' : 'ε-soft learned'}
@@ -332,7 +339,7 @@ export default function BlackjackMC() {
           ))}
         </div>
 
-        <div role="group" aria-label="Ace view" className="flex items-center gap-1 glass-card rounded-xl overflow-hidden">
+        <div role="group" aria-label="Ace view" className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden">
           {([
             { id: 'noAce', label: 'No ace' },
             { id: 'ace', label: 'Usable ace' },
@@ -342,7 +349,7 @@ export default function BlackjackMC() {
               onClick={() => setAceView(v.id)}
               aria-pressed={aceView === v.id}
               className={`px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                aceView === v.id ? 'bg-accent-cyan/20 text-accent-cyan' : 'text-slate-400 hover:text-white'
+                aceView === v.id ? 'bg-accent/20 text-accent-deep' : 'text-ink-soft hover:text-ink'
               }`}
             >
               {v.label}
@@ -351,7 +358,7 @@ export default function BlackjackMC() {
         </div>
 
         <div className="flex items-center gap-2">
-          <label className="text-xs text-slate-500 font-mono" htmlFor="bj-speed">speed</label>
+          <label className="text-xs text-ink-soft font-mono" htmlFor="bj-speed">speed</label>
           <input
             id="bj-speed"
             type="range"
@@ -359,25 +366,25 @@ export default function BlackjackMC() {
             max="100"
             value={speed}
             onChange={e => setSpeed(parseInt(e.target.value))}
-            className="w-20 accent-amber-400"
+            className="w-20 accent-accent"
           />
         </div>
         <button
           onClick={() => setIsRunning(r => !r)}
-          className="px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-amber to-accent-orange text-dark-900 hover:scale-105 transition-transform cursor-pointer"
+          className="px-4 py-2 rounded-xl text-sm font-medium bg-accent text-ink cursor-pointer"
         >
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
         <button
           onClick={runEpisode}
           disabled={isRunning}
-          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
         >
           Episode →
         </button>
         <button
           onClick={reset}
-          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors cursor-pointer"
+          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors cursor-pointer"
         >
           ↻ Reset
         </button>
@@ -385,34 +392,34 @@ export default function BlackjackMC() {
 
       {/* Stats */}
       <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
-        <div className="glass-card rounded-xl p-4 text-center">
-          <div className="text-2xl font-black text-white">{episodes}</div>
-          <div className="text-xs text-slate-500">Episodes</div>
+        <div className="panel-lab rounded-xl p-4 text-center">
+          <div className="text-2xl font-medium text-ink">{episodes}</div>
+          <div className="text-xs text-ink-soft">Episodes</div>
         </div>
-        <div className="glass-card rounded-xl p-4 text-center">
-          <div className="text-2xl font-black text-accent-emerald">{tally.wins}</div>
-          <div className="text-xs text-slate-500">Wins</div>
+        <div className="panel-lab rounded-xl p-4 text-center">
+          <div className="text-2xl font-medium text-accent-deep">{tally.wins}</div>
+          <div className="text-xs text-ink-soft">Wins</div>
         </div>
-        <div className="glass-card rounded-xl p-4 text-center">
-          <div className="text-2xl font-black text-accent-rose">{tally.losses}</div>
-          <div className="text-xs text-slate-500">Losses</div>
+        <div className="panel-lab rounded-xl p-4 text-center">
+          <div className="text-2xl font-medium text-accent-deep">{tally.losses}</div>
+          <div className="text-xs text-ink-soft">Losses</div>
         </div>
-        <div className="glass-card rounded-xl p-4 text-center">
-          <div className="text-2xl font-black text-slate-400">{tally.draws}</div>
-          <div className="text-xs text-slate-500">Draws</div>
+        <div className="panel-lab rounded-xl p-4 text-center">
+          <div className="text-2xl font-medium text-ink-soft">{tally.draws}</div>
+          <div className="text-xs text-ink-soft">Draws</div>
         </div>
-        <div className="glass-card rounded-xl p-4 text-center">
-          <div className="text-2xl font-black text-accent-cyan">{winRate}%</div>
-          <div className="text-xs text-slate-500">Win Rate</div>
+        <div className="panel-lab rounded-xl p-4 text-center">
+          <div className="text-2xl font-medium text-accent-deep">{winRate}%</div>
+          <div className="text-xs text-ink-soft">Win Rate</div>
         </div>
       </div>
 
       {/* Last episode */}
       {lastEpisode && (
-        <div className="glass-card rounded-xl p-4">
-          <div className="text-xs font-mono text-slate-500 mb-2">Last Episode</div>
+        <div className="panel-lab rounded-xl p-4">
+          <div className="text-xs font-mono text-ink-soft mb-2">Last Episode</div>
           {lastEpisode.states.length === 0 ? (
-            <div className="text-xs text-slate-400">
+            <div className="text-xs text-ink-soft">
               Natural blackjack dealt — no decision to make.
             </div>
           ) : (
@@ -421,32 +428,32 @@ export default function BlackjackMC() {
                 const [sum, dealer, ace] = state.split('-');
                 return (
                   <div key={i} className="flex items-center gap-1">
-                    <div className="px-2 py-1 rounded bg-dark-700 text-xs font-mono">
-                      <span className="text-slate-400">P:</span>
-                      <span className="text-white">{sum}</span>
-                      {ace === '1' && <span className="text-accent-amber">ᴬ</span>}
-                      <span className="text-slate-600 mx-1">|</span>
-                      <span className="text-slate-400">D:</span>
-                      <span className="text-white">{dealer === '1' ? 'A' : dealer}</span>
+                    <div className="px-2 py-1 rounded bg-paper-sunk text-xs font-mono">
+                      <span className="text-ink-soft">P:</span>
+                      <span className="text-ink">{sum}</span>
+                      {ace === '1' && <span className="text-accent-deep">ᴬ</span>}
+                      <span className="text-ink-soft mx-1">|</span>
+                      <span className="text-ink-soft">D:</span>
+                      <span className="text-ink">{dealer === '1' ? 'A' : dealer}</span>
                     </div>
                     <span
-                      className={`text-xs font-bold ${
-                        lastEpisode.actions[i] === 0 ? 'text-accent-teal' : 'text-accent-amber'
+                      className={`text-xs font-medium ${
+                        lastEpisode.actions[i] === 0 ? 'text-accent-deep' : 'text-accent-deep'
                       }`}
                     >
                       {lastEpisode.actions[i] === 0 ? 'stick' : 'hit'}
                     </span>
-                    {i < lastEpisode.states.length - 1 && <span className="text-slate-600">→</span>}
+                    {i < lastEpisode.states.length - 1 && <span className="text-ink-soft">→</span>}
                   </div>
                 );
               })}
               <span
-                className={`ml-2 px-2 py-1 rounded text-xs font-bold ${
+                className={`ml-2 px-2 py-1 rounded text-xs font-medium ${
                   lastEpisode.reward === 1
-                    ? 'bg-accent-emerald/20 text-accent-emerald'
+                    ? 'bg-accent/20 text-accent-deep'
                     : lastEpisode.reward === -1
-                    ? 'bg-accent-rose/20 text-accent-rose'
-                    : 'bg-slate-600/20 text-slate-400'
+                    ? 'bg-accent/20 text-accent-deep'
+                    : 'bg-ink-soft/20 text-ink-soft'
                 }`}
               >
                 {lastEpisode.playerBust
@@ -457,7 +464,7 @@ export default function BlackjackMC() {
                   ? 'LOSS'
                   : 'DRAW'}
               </span>
-              <span className="text-[10px] text-slate-600 font-mono">
+              <span className="text-[10px] text-ink-soft font-mono">
                 dealer {lastEpisode.dealerSum}
               </span>
             </div>
@@ -467,23 +474,22 @@ export default function BlackjackMC() {
 
       {/* Heatmap */}
       <div>
-        <div className="text-xs font-mono text-slate-500 mb-2 flex items-center justify-between">
+        <div className="text-xs font-mono text-ink-soft mb-2 flex items-center justify-between">
           <span>State Value V(s) — player sum vs dealer showing</span>
           <span>{statesSeen} states visited</span>
         </div>
         <canvas
           ref={canvasRef}
-          className="w-full h-64 rounded-lg bg-dark-800"
+          className="w-full h-64 rounded-lg bg-paper-sunk"
           role="img"
           aria-label={`Estimated state values after ${episodes} episodes, ${statesSeen} distinct states visited. Green is winning, red is losing, dark cells are unvisited.`}
         />
       </div>
 
-      <div className="glass-card rounded-xl p-4 text-sm">
+      <div className="panel-lab rounded-xl p-4 text-sm">
         <div className="flex items-start gap-3">
-          <span className="text-lg" aria-hidden="true">💡</span>
-          <div className="text-slate-400">
-            <strong className="text-white">Monte Carlo:</strong> values come from averaging the
+                    <div className="text-ink-soft">
+            <strong className="text-ink">Monte Carlo:</strong> values come from averaging the
             returns of <em>complete</em> episodes — no bootstrapping. Dark cells are states never
             visited, which is the whole reason MC control needs a soft policy: the ε-soft
             "learned" option keeps hitting states a purely greedy policy would abandon. Watch the

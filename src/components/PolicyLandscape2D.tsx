@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRunLoop } from '../hooks/useRunLoop';
 import { useCanvas } from '../hooks/useCanvas';
 import MathBlock from './MathBlock';
+import { ACCENT, FONT_DATA, HEAT, INK, heatStep, withAlpha } from '../utils/palette';
 
 interface TrajectoryPoint {
   theta1: number;
@@ -170,12 +171,18 @@ export default function PolicyLandscape2D() {
         const t2 = MAX_VAL - (py / h) * (MAX_VAL - MIN_VAL);
         const j = performanceLandscape(t1, t2);
 
+        /**
+         * The objective as a contour plate. It was a navy-to-purple ramp at 85% alpha, which under
+         * this palette is a dark field on cream with the trajectory lost inside it; in fourteen-pixel
+         * blocks the surface was already quantised, so stepping the colour too simply says what the
+         * blocks were always saying.
+         *
+         * Capped at the fourth plate rather than the fifth. The fifth is the accent, and the accent
+         * belongs to the thing that moves — a peak painted in it would swallow the agent standing on
+         * it, which is exactly where the agent ends up.
+         */
         const norm = Math.max(0, Math.min(1, (j + 0.3) / 2.3));
-        const r = Math.round(15 + norm * 180);
-        const g = Math.round(20 + norm * 80);
-        const b = Math.round(40 + (1 - norm) * 160 + norm * 80);
-
-        c.fillStyle = `rgba(${r}, ${g}, ${b}, 0.85)`;
+        c.fillStyle = HEAT[Math.min(heatStep(norm), 3)];
         c.fillRect(px, py, stepSize, stepSize);
       }
     }
@@ -195,7 +202,7 @@ export default function PolicyLandscape2D() {
         c.beginPath();
         c.moveTo(sx, sy);
         c.lineTo(sx + (g1 / mag) * 12, sy + (-g2 / mag) * 12);
-        c.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        c.strokeStyle = withAlpha(INK, 0.25);
         c.lineWidth = 1.2;
         c.stroke();
       }
@@ -207,11 +214,11 @@ export default function PolicyLandscape2D() {
       const py = toY(p.t2);
       c.beginPath();
       c.arc(px, py, 5, 0, Math.PI * 2);
-      c.fillStyle = '#34d399';
+      c.fillStyle = INK;
       c.fill();
 
-      c.font = '9px JetBrains Mono, monospace';
-      c.fillStyle = '#34d399';
+      c.font = FONT_DATA(9);
+      c.fillStyle = INK;
       c.textAlign = 'center';
       c.fillText(`${p.label} (${p.j.toFixed(2)})`, px, py - 9);
     }
@@ -236,7 +243,7 @@ export default function PolicyLandscape2D() {
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       });
-      ctx.strokeStyle = '#00d4ff';
+      ctx.strokeStyle = ACCENT;
       ctx.lineWidth = 3;
       ctx.stroke();
 
@@ -247,7 +254,7 @@ export default function PolicyLandscape2D() {
           const y = toScreenY(pt.theta2);
           ctx.beginPath();
           ctx.arc(x, y, 2.5, 0, Math.PI * 2);
-          ctx.fillStyle = '#00d4ff80';
+          ctx.fillStyle = withAlpha(ACCENT, 0.5);
           ctx.fill();
         }
       });
@@ -257,25 +264,22 @@ export default function PolicyLandscape2D() {
     const curX = toScreenX(theta[0]);
     const curY = toScreenY(theta[1]);
 
-    const glow = ctx.createRadialGradient(curX, curY, 0, curX, curY, 18);
-    glow.addColorStop(0, 'rgba(0, 212, 255, 0.9)');
-    glow.addColorStop(1, 'rgba(0, 212, 255, 0)');
-    ctx.fillStyle = glow;
+    ctx.fillStyle = withAlpha(ACCENT, 0.9);
     ctx.beginPath();
     ctx.arc(curX, curY, 18, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#00d4ff';
+    ctx.fillStyle = ACCENT;
     ctx.beginPath();
     ctx.arc(curX, curY, 6, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#fff';
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
     ctx.stroke();
 
     // Canvas overlay HUD
-    ctx.font = '10px JetBrains Mono';
-    ctx.fillStyle = '#fff';
+    ctx.font = FONT_DATA(10);
+    ctx.fillStyle = INK;
     ctx.textAlign = 'left';
     ctx.fillText(`θ = (${theta[0].toFixed(2)}, ${theta[1].toFixed(2)})  J(θ) = ${performanceLandscape(theta[0], theta[1]).toFixed(3)}`, 14, 22);
   });
@@ -332,35 +336,35 @@ export default function PolicyLandscape2D() {
       <div className="flex items-center gap-4 flex-wrap">
         <button
           onClick={() => setIsAscending(!isAscending)}
-          className="px-5 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-accent-cyan to-accent-purple text-dark-900 hover:scale-105 transition-transform cursor-pointer"
+          className="px-5 py-2 rounded-xl text-sm font-medium bg-accent text-ink cursor-pointer"
         >
           {isAscending ? '⏸ Pause Ascent' : '▶ Ascend Landscape'}
         </button>
         <button
           onClick={stepGradientAscent}
           disabled={isAscending}
-          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
         >
           Step →
         </button>
         <button
           onClick={() => resetTrajectory([-0.5, 0.8])}
-          className="px-4 py-2 rounded-xl text-sm font-medium glass-card text-slate-300 hover:text-white transition-colors cursor-pointer"
+          className="px-4 py-2 rounded-xl text-sm font-medium panel-lab text-ink hover:text-ink transition-colors cursor-pointer"
         >
           ↻ Reset Pos
         </button>
 
-        <div className="text-xs font-mono text-slate-400 ml-auto">
+        <div className="text-xs font-mono text-ink-soft ml-auto">
           Tap the map to place the agent, or focus it and use arrow keys
         </div>
       </div>
 
       {/* Parameter Sliders */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="glass-card rounded-xl p-3">
-          <div className="flex justify-between text-xs font-mono text-slate-400 mb-1">
+        <div className="panel-lab rounded-xl p-3">
+          <div className="flex justify-between text-xs font-mono text-ink-soft mb-1">
             <label htmlFor="pl-lr">Learning Rate (α)</label>
-            <span className="text-accent-cyan font-bold">{learningRate.toFixed(2)}</span>
+            <span className="text-accent-deep font-medium">{learningRate.toFixed(2)}</span>
           </div>
           <input
             type="range"
@@ -370,14 +374,14 @@ export default function PolicyLandscape2D() {
             step="0.01"
             value={learningRate}
             onChange={(e) => setLearningRate(parseFloat(e.target.value))}
-            className="w-full accent-cyan-400"
+            className="w-full accent-accent"
           />
         </div>
 
-        <div className="glass-card rounded-xl p-3">
-          <div className="flex justify-between text-xs font-mono text-slate-400 mb-1">
+        <div className="panel-lab rounded-xl p-3">
+          <div className="flex justify-between text-xs font-mono text-ink-soft mb-1">
             <label htmlFor="pl-momentum">Momentum (β)</label>
-            <span className="text-accent-purple font-bold">{momentum.toFixed(2)}</span>
+            <span className="text-accent-deep font-medium">{momentum.toFixed(2)}</span>
           </div>
           <input
             type="range"
@@ -387,14 +391,14 @@ export default function PolicyLandscape2D() {
             step="0.05"
             value={momentum}
             onChange={(e) => setMomentum(parseFloat(e.target.value))}
-            className="w-full accent-purple-400"
+            className="w-full accent-accent"
           />
         </div>
 
-        <div className="glass-card rounded-xl p-3">
-          <div className="flex justify-between text-xs font-mono text-slate-400 mb-1">
+        <div className="panel-lab rounded-xl p-3">
+          <div className="flex justify-between text-xs font-mono text-ink-soft mb-1">
             <label htmlFor="pl-noise">Gradient Noise (σ)</label>
-            <span className="text-accent-pink font-bold">{noiseLevel.toFixed(2)}</span>
+            <span className="text-accent-deep font-medium">{noiseLevel.toFixed(2)}</span>
           </div>
           <input
             type="range"
@@ -404,24 +408,24 @@ export default function PolicyLandscape2D() {
             step="0.01"
             value={noiseLevel}
             onChange={(e) => setNoiseLevel(parseFloat(e.target.value))}
-            className="w-full accent-pink-400"
+            className="w-full accent-accent"
           />
         </div>
       </div>
 
       {/* Live readout — also available to screen readers, unlike the canvas HUD. */}
       <div className="grid grid-cols-3 gap-4">
-        <div className="glass-card rounded-xl p-3 text-center">
-          <div className="text-xs text-slate-500 mb-1">θ₁</div>
-          <div className="text-lg font-mono text-accent-cyan">{theta[0].toFixed(3)}</div>
+        <div className="panel-lab rounded-xl p-3 text-center">
+          <div className="text-xs text-ink-soft mb-1">θ₁</div>
+          <div className="text-lg font-mono text-accent-deep">{theta[0].toFixed(3)}</div>
         </div>
-        <div className="glass-card rounded-xl p-3 text-center">
-          <div className="text-xs text-slate-500 mb-1">θ₂</div>
-          <div className="text-lg font-mono text-accent-cyan">{theta[1].toFixed(3)}</div>
+        <div className="panel-lab rounded-xl p-3 text-center">
+          <div className="text-xs text-ink-soft mb-1">θ₂</div>
+          <div className="text-lg font-mono text-accent-deep">{theta[1].toFixed(3)}</div>
         </div>
-        <div className="glass-card rounded-xl p-3 text-center">
-          <div className="text-xs text-slate-500 mb-1">J(θ)</div>
-          <div className="text-lg font-mono text-accent-teal">
+        <div className="panel-lab rounded-xl p-3 text-center">
+          <div className="text-xs text-ink-soft mb-1">J(θ)</div>
+          <div className="text-lg font-mono text-accent-deep">
             {performanceLandscape(theta[0], theta[1]).toFixed(3)}
           </div>
         </div>
@@ -434,7 +438,7 @@ export default function PolicyLandscape2D() {
           onPointerDown={handleCanvasPointer}
           onKeyDown={handleCanvasKeyDown}
           tabIndex={0}
-          className="w-full h-80 rounded-2xl cursor-crosshair shadow-lg border border-white/10 touch-none focus:outline-2 focus:outline-accent-cyan"
+          className="w-full h-80 rounded-2xl cursor-crosshair shadow-lg border border-ink/10 touch-none focus:outline-2 focus:outline-accent"
           role="img"
           aria-label={`Performance landscape. Agent at theta (${theta[0].toFixed(2)}, ${theta[1].toFixed(
             2
@@ -442,14 +446,16 @@ export default function PolicyLandscape2D() {
             3
           )}. Arrow keys move the agent; Enter starts and stops the ascent.`}
         />
-        <div className="absolute bottom-3 right-4 text-[10px] text-slate-400 font-mono bg-dark-900/80 px-2 py-1 rounded backdrop-blur-sm">
-          Heatmap: Bright = Higher J(θ) | Vectors: ∇_θ J(θ)
+        <div className="absolute bottom-3 right-4 text-[10px] text-ink-soft font-mono bg-paper-sunk px-2 py-1 rounded">
+          {/* "Bright = higher" was true of the old dark field and is the opposite of true now: on
+              paper the objective rises into the warm plates and falls towards the page. */}
+          Heatmap: warmer = higher J(θ) | Vectors: ∇_θ J(θ)
         </div>
       </div>
 
       {/* Educational Insight */}
-      <div className="glass-card rounded-xl p-4 text-xs text-slate-400 border-l-4 border-accent-cyan">
-        <strong className="text-white">Landscape Exploration:</strong> Policy gradients perform
+      <div className="panel-lab rounded-xl p-4 text-xs text-ink-soft border-l-4 border-accent">
+        <strong className="text-ink">Landscape Exploration:</strong> Policy gradients perform
         stochastic gradient ascent on the non-convex performance objective{' '}
         <MathBlock latex="J(\theta)" />. Notice how momentum helps escape small saddle points, but a
         high learning rate can overshoot the global optimum peak.

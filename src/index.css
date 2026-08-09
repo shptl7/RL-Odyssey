@@ -1,31 +1,167 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
 @import "tailwindcss";
 
+/**
+ * Self-hosted, Latin subset, variable. Google serves all three of these as variable fonts, so
+ * Inter's two weights come from one file and the whole set is 89.8 KB against a 120 KB budget.
+ *
+ * These live under `src/` rather than `public/` on purpose: Vite fingerprints and rewrites the URLs
+ * below, so they keep resolving whatever base the build is served from — including `file://`, which
+ * an absolute `/fonts/...` reference from `public/` would break.
+ */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url('./assets/fonts/inter-latin-var.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url('./assets/fonts/newsreader-latin-var.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url('./assets/fonts/jetbrains-mono-latin-var.woff2') format('woff2');
+}
+
+/**
+ * Metric-matched fallbacks, measured by `scripts/font-metrics.mjs` rather than copied from a table —
+ * the numbers depend on the subset actually shipped and on which local face resolves.
+ *
+ * `font-display: swap` paints the fallback first and replaces it a moment later. Without these the
+ * two faces have different advance widths and different ascent and descent, so every line reflows at
+ * the swap and the whole page moves under the reader. This is the difference between CLS 0.00 and
+ * CLS 0.04, and it costs nothing at runtime.
+ */
+@font-face {
+  font-family: 'Inter fallback';
+  src: local('Arial');
+  size-adjust: 106.91%;
+  ascent-override: 90.73%;
+  descent-override: 22.45%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Newsreader fallback';
+  src: local('Times New Roman');
+  size-adjust: 105.47%;
+  ascent-override: 70.16%;
+  descent-override: 25.6%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono fallback';
+  src: local('Courier New');
+  size-adjust: 99.98%;
+  ascent-override: 102.02%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+
+/**
+ * The paper stock, in two inks.
+ *
+ * The division of labour is the palette, not a note about it: coral is reserved for data — the heat
+ * steps, the agent, the trail, the versal, the reward curve — and blue for structure — rings,
+ * captions, eyebrows, rules, crop marks, the folio and the colophon. Coral therefore appears only
+ * where there is information, which is what stops it reading as decoration and makes it a signal.
+ * Coral used for structure breaks the rule and should be reverted rather than argued with.
+ *
+ * Declared outside `@theme` as well as inside it because the canvas components read these through
+ * `palette.ts`, which `palette.test.ts` parses this block to verify.
+ */
+:root {
+  --paper: #faf6ee;
+  --paper-sunk: #f4efe3;
+  --ink: #1a1a18;
+  --ink-soft: #6b675e;
+  --second-ink: #2a3c5a;
+  --rule: #ded7c8;
+  --accent: #d66535;
+  --accent-deep: #4a1b0c;
+
+  /**
+   * Five discrete steps, perceptually even in OKLCH. Never interpolated: the stepping is a print
+   * reference, and a continuous ramp turns a value field to mush.
+   *
+   * Blue on steps 0-2, ink on steps 3-4, and the boundary is measured rather than chosen — blue
+   * lands on 4.24 at step 3 and 3.05 at step 4, so it fails AA exactly where the fill gets dense.
+   * Contrasts, in order: 10.29, 7.92, 5.90, 6.71, 4.79.
+   */
+  --heat-0: #faf6ee;
+  --heat-0-text: #2a3c5a;
+  --heat-1: #f6d3be;
+  --heat-1-text: #2a3c5a;
+  --heat-2: #eeaf90;
+  --heat-2-text: #2a3c5a;
+  --heat-3: #e38a64;
+  --heat-3-text: #1a1a18;
+  --heat-4: #d66535;
+  --heat-4-text: #1a1a18;
+
+  --wall: #ede6d8;
+  --wall-glyph: #bdb4a0;
+}
+
 @theme {
-  --color-dark-900: #0a0a0f;
-  --color-dark-800: #12121a;
-  --color-dark-700: #1a1a2e;
-  --color-dark-600: #242440;
-  --color-dark-500: #2e2e52;
-  --color-accent-cyan: #00d4ff;
-  --color-accent-teal: #00e5a0;
-  --color-accent-purple: #a855f7;
-  --color-accent-pink: #f472b6;
-  --color-accent-amber: #fbbf24;
-  --color-accent-orange: #fb923c;
-  --color-accent-blue: #3b82f6;
-  --color-accent-rose: #fb7185;
-  --color-accent-emerald: #34d399;
-  --color-accent-indigo: #818cf8;
+  --color-paper: var(--paper);
+  --color-paper-sunk: var(--paper-sunk);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-second-ink: var(--second-ink);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-accent-deep: var(--accent-deep);
+
+  /* Three roles, strictly assigned: serif carries the voice, sans the body, mono anything a machine
+     computed. Mapped onto Tailwind's own family names so the 142 existing `font-mono` sites — which
+     are already almost entirely computed values — keep working unchanged. */
+  --font-sans: 'Inter', 'Inter fallback', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica,
+    Arial, sans-serif;
+  --font-serif: 'Newsreader', 'Newsreader fallback', ui-serif, Georgia, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono', 'JetBrains Mono fallback', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Radii: 4px tiles, 8px panels, 12px page-level cards. Nothing else. Remapping the scale here puts
+     every existing `rounded-*` on it without touching a component. */
+  --radius-sm: 4px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 12px;
+  --radius-3xl: 12px;
+
+  /* Depth comes from paper stock and hairlines, not from blur. */
+  --shadow-2xs: none;
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-xl: none;
+  --shadow-2xl: none;
+
 }
 
 :root {
-  /* Full fallback stack: the webfont is loaded from a CDN, so it may never arrive. */
-  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica,
-    Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  font-family: var(--font-sans);
+  /* No -webkit-font-smoothing: antialiased. It thins the stems, and a high-contrast serif on a
+     cream ground is exactly where that shows. */
   scroll-behavior: smooth;
+
+  /* Tabular everywhere a number appears. Forty proportional digits re-tinting at once makes the
+     whole grid shimmer as the pointer crosses it. */
+  font-variant-numeric: tabular-nums lining-nums;
+  font-variant-ligatures: common-ligatures;
+  font-optical-sizing: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -45,33 +181,939 @@
 }
 
 body {
-  background: #0a0a0f;
-  color: #e2e8f0;
+  background: var(--paper);
+  color: var(--ink);
   overflow-x: hidden;
+}
+
+/**
+ * The paper grain.
+ *
+ * One baked tile, 180×180, one bit deep, 4.3 KB — see `scripts/grain.mjs` for why those numbers.
+ * Fixed rather than scrolling, so the page moves across the surface instead of dragging it, and
+ * above everything rather than behind it: the whole point is that the page and the grid share one
+ * sheet, which they cannot do if panels and tiles sit on top of the texture.
+ *
+ * 7% is not a preference. Under 5% it is invisible and under 12% it is dirt.
+ *
+ * This and the agent's trail are the only two blended elements in the codebase, and the only two
+ * `palette.test.ts` allows.
+ */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background-image: url('./assets/grain.png');
+  background-repeat: repeat;
+  opacity: 0.07;
+  mix-blend-mode: multiply;
+}
+
+/* A forced-colours palette has no paper to grain, and a screen of noise over it is just noise. */
+@media (forced-colors: active) {
+  body::after {
+    display: none;
+  }
 }
 
 @layer base {
   /**
-   * Chrome's default `outline: auto` derives its colour from the element's text colour, which on a
-   * near-black background is a problem: measured on real Tab stops, the skip link and the brand
-   * button got rgb(16, 16, 16) against this #0a0a0f body — a ring that technically exists and
-   * cannot be seen. Nav buttons, with lighter text, got rgb(144, 161, 185) and were fine. So the
-   * indicator was present but its visibility depended on each element's text colour.
+   * Chrome's default `outline: auto` derives its colour from the element's text colour, which used
+   * to be a problem on the old near-black background: measured on real Tab stops, the skip link and
+   * the brand button got rgb(16, 16, 16) against a #0a0a0f body — a ring that technically existed
+   * and could not be seen. Pinning an explicit colour removes that dependency, and it still matters
+   * on paper for the same reason in reverse.
    *
-   * Pinning an explicit colour removes that dependency. This sits in `base` on purpose: Tailwind's
-   * utilities layer comes afterwards and still wins, so the handful of places that deliberately opt
-   * out — the dialog wrappers, which are focused programmatically and would otherwise draw a ring
-   * around the entire overlay — keep behaving as they did.
+   * This sits in `base` on purpose: Tailwind's utilities layer comes afterwards and still wins, so
+   * the handful of places that deliberately opt out — the dialog wrappers, which are focused
+   * programmatically and would otherwise draw a ring around the entire overlay — keep behaving as
+   * they did.
    */
   :focus-visible {
-    outline: 2px solid var(--color-accent-cyan);
+    outline: 2px solid var(--ink);
     outline-offset: 2px;
+  }
+}
+
+/**
+ * The five states, once, for every control on the site.
+ *
+ * §8 wants hover to darken by 6% and active to read as an optical depression, and both are the same
+ * gesture in a paper metaphor: ink laid a little heavier, then the key pressed into the sheet. A
+ * filter rather than a second background token because it composes — the labs alone have four
+ * different button faces, and `brightness(0.94)` is literally "6% darker" against all of them,
+ * where a hardcoded hover colour per face is four more values to keep in step with the palette.
+ *
+ * On the element rather than a class because all 95 controls on the site are real `<button>`s, and a
+ * class would have to be remembered 95 times to say the same thing. `.btn` is there for the case
+ * that is not a button — a link dressed as one — and nothing uses it yet.
+ *
+ * Focus-visible is deliberately absent here: the base ring above already covers every control, and
+ * a control that needed its own would be a control the ring did not fit.
+ */
+@layer components {
+  button,
+  .btn {
+    transition:
+      background-color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+      color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+      filter 160ms cubic-bezier(0.4, 0, 0.2, 1),
+      translate 60ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  button:hover:not(:disabled):not([aria-disabled='true']),
+  .btn:hover:not([aria-disabled='true']) {
+    filter: brightness(0.94);
+  }
+
+  /* 1px, and down. Anything more is a bounce, and a key that bounces is a key that is not pressed. */
+  button:active:not(:disabled):not([aria-disabled='true']),
+  .btn:active:not([aria-disabled='true']) {
+    translate: 0 1px;
+    filter: brightness(0.94);
+  }
+}
+
+/**
+ * The type scale, on a 4px baseline unit.
+ *
+ * Every line-height here is a whole multiple of 4, so a figure or a rule dropped into prose leaves
+ * the following text where it was. Ratios cannot do that — 16px at 1.7 is 27.2px, and forty of those
+ * put the bottom of the page 32px off the grid.
+ *
+ * In `components` so Tailwind utilities still override them, which is what lets a caller reach for
+ * `.t-body` and adjust one property inline without fighting specificity.
+ */
+@layer components {
+  .t-hero {
+    font-family: var(--font-serif);
+    font-size: clamp(38px, 7vw, 60px);
+    line-height: 64px;
+    /* Tracking follows the size: -0.015em is right at 60px and airless at 38px. */
+    letter-spacing: -0.015em;
+    font-weight: 400;
+    color: var(--ink);
+  }
+
+  .t-h2 {
+    font-family: var(--font-serif);
+    font-size: 30px;
+    line-height: 36px;
+    letter-spacing: -0.01em;
+    font-weight: 400;
+    color: var(--ink);
+  }
+
+  .t-h3 {
+    font-family: var(--font-serif);
+    font-size: 21px;
+    line-height: 28px;
+    font-weight: 400;
+    color: var(--ink);
+  }
+
+  .t-deck {
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 28px;
+    font-weight: 400;
+    color: var(--ink-soft);
+  }
+
+  .t-body {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 28px;
+    font-weight: 400;
+    color: var(--ink);
+  }
+
+  .t-label {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  /**
+   * The only capitalised text on the site. Capitals at 11px need the tracking to stay readable, and
+   * the tracking is what makes them read as a label rather than as shouting.
+   *
+   * `text-transform` rewrites the accessible name in Chrome, so this must not go on anything whose
+   * name is asserted or announced — the header nav is mono without it, for exactly that reason.
+   */
+  .t-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 16px;
+    letter-spacing: 0.29em;
+    font-weight: 400;
+    text-transform: uppercase;
+    color: var(--second-ink);
+  }
+
+  /* The tile's two texts. Neither pins a colour: on the gridworld both inherit the heat step's
+     paired text colour, which is what keeps contrast holding at every tint. */
+  .t-tile-label {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 500;
+  }
+
+  .t-tile-value {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 12px;
+    font-weight: 400;
+  }
+
+  .t-caption {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 400;
+    color: var(--second-ink);
+  }
+
+  /* Serif headings get balanced ragging; prose and captions get the cheaper `pretty`, which only
+     works on the last few lines and so costs nothing on a long paragraph. */
+  .t-hero,
+  .t-h2,
+  .t-h3 {
+    text-wrap: balance;
+  }
+
+  .t-deck,
+  .t-caption {
+    text-wrap: pretty;
+  }
+
+  /**
+   * The reading measure. 68ch lands around 600px in Inter, comfortably inside the 720px the figures
+   * break out to, and it is tied to the type rather than to the viewport — which is the point of
+   * specifying it in `ch`.
+   */
+  .measure {
+    max-width: min(720px, 68ch);
+  }
+
+  /**
+   * Chapter prose is set with indented paragraphs rather than separated by space.
+   *
+   * This is the single change that does most for the printed feeling, and it is also the one people
+   * get wrong by half: an indent on the *first* paragraph of anything indents against nothing, so it
+   * reads as a typo. First children, and anything following a heading, a figure or a rule, are flush.
+   */
+  .t-prose {
+    hanging-punctuation: first last;
+  }
+
+  .t-prose p {
+    margin: 0;
+    text-indent: 1.2em;
+    text-wrap: pretty;
+  }
+
+  .t-prose > p:first-child,
+  .t-prose h2 + p,
+  .t-prose h3 + p,
+  .t-prose h4 + p,
+  .t-prose figure + p,
+  .t-prose hr + p,
+  .t-prose ol + p,
+  .t-prose ul + p {
+    text-indent: 0;
+  }
+
+  /* Only where the measure is genuinely too narrow to rag well. Above it, hyphenation in a serif
+     reads as a printing fault rather than as typesetting. */
+  @media (max-width: 639px) {
+    .t-prose p {
+      hyphens: auto;
+    }
+  }
+
+  /**
+   * The versal. One on the entire site, at the head of the hero deck.
+   *
+   * Floated rather than `::first-letter`, which cannot be positioned reliably across browsers — the
+   * negative top margin is what drops the cap onto the second line's baseline, and `::first-letter`
+   * gives you no way to apply it that Safari and Chrome agree on.
+   */
+  /**
+   * The masthead pair aligns on cap height, not on baseline.
+   *
+   * Measured: Newsreader's cap at 29px is 20px, JetBrains Mono's at 11px is 8px. Baseline-aligned,
+   * the folio's capitals therefore start 12px below the wordmark's; lifting it by that difference
+   * puts the two sets of caps on one line, which is what a masthead does.
+   */
+  .cap-align-folio {
+    position: relative;
+    top: -12px;
+  }
+
+  /* Once the folio wraps below the wordmark there are no cap heights to align, and the lift just
+     pulls it into the rule above. */
+  @media (max-width: 639px) {
+    .cap-align-folio {
+      top: 0;
+    }
+  }
+
+  .versal {
+    float: left;
+    font-family: var(--font-serif);
+    font-size: 44px;
+    line-height: 44px;
+    font-weight: 400;
+    color: var(--accent);
+    margin: 2px 6px 0 0;
+  }
+
+  @media (max-width: 899px) {
+    .t-hero {
+      line-height: 52px;
+      letter-spacing: -0.01em;
+    }
+  }
+
+  @media (max-width: 639px) {
+    .t-hero {
+      line-height: 40px;
+      letter-spacing: -0.005em;
+    }
+
+    .t-h2 {
+      font-size: 26px;
+      line-height: 32px;
+    }
+
+    .t-h3 {
+      font-size: 18px;
+      line-height: 24px;
+    }
+
+    .t-deck {
+      font-size: 15px;
+      line-height: 24px;
+    }
+
+    .t-body {
+      font-size: 15px;
+      line-height: 24px;
+    }
+  }
+}
+
+/**
+ * Figure 1 — the gridworld.
+ *
+ * Geometry only; every colour on a tile comes from the heat step, which the component sets as
+ * `var(--heat-N)` / `var(--heat-N-text)` on the element. The column count is set inline from
+ * `GRID.cols` so the data model stays the single source of the grid's shape.
+ *
+ * The grid is 296px tall — five 56px tiles on a 4px gutter — which is a whole multiple of the 4px
+ * baseline, so the figure drops into the page without pushing anything off the rhythm.
+ *
+ * The inset rings and the agent's ring are the only `box-shadow` and `outline` the design uses for
+ * depth, and neither carries blur: they are hairlines drawn on the tile, not shadow under it.
+ */
+@layer components {
+  .gw-grid {
+    display: grid;
+    gap: 4px;
+    /* The trail overlay and the agent are positioned against this box. */
+    position: relative;
+    /* Confines the trail's multiply to the tiles. Without it the overlay would blend against
+       whatever the page happens to put behind the grid, which is a different picture at every
+       scroll position and not one anybody designed.
+
+       No `overflow: hidden` here, deliberately: it would clip the trail's round caps on the outer
+       tiles, which is exactly where a walk to a corner chapter ends. */
+    isolation: isolate;
+  }
+
+  .gw-row {
+    display: grid;
+    gap: 4px;
+  }
+
+  /* A chapter's cell holds the anchor rather than being it, so the tile is one element deeper than
+     the others. min-width: 0 keeps a long slug from widening its column. */
+  .gw-cell {
+    display: flex;
+    min-width: 0;
+  }
+
+  .gw-tile {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 56px;
+    /* A pixel less at the foot than at the head. Mono digits have no descenders, so an equal box
+       leaves the value sitting visually low in it. */
+    padding: 6px 6px 5px;
+    border-radius: 4px;
+    /**
+     * Asymmetric, and that is the point: 180ms in, 240ms out. The map re-tints on every tile the
+     * pointer crosses, and a symmetric duration makes forty tiles feel twitchy — the slower release
+     * reads as considered. The `:hover` on the grid is what distinguishes the two directions, since
+     * it stops applying the moment the pointer leaves.
+     *
+     * Only background-color and color animate, so a repaint of forty tiles cannot move anything.
+     */
+    transition:
+      background-color 240ms cubic-bezier(0.4, 0, 0.2, 1),
+      color 240ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .gw-grid:hover .gw-tile,
+  .gw-grid:focus-within .gw-tile {
+    transition-duration: 180ms;
+  }
+
+  /* The value is pushed to the bottom rather than left to `space-between`, which only holds while a
+     tile has two children. Between 640 and 899px the label comes off every non-chapter tile, and
+     without this their values rise to the top while the chapters' stay at the bottom — forty tiles
+     with two different baselines.
+
+     The tile is the one place `tabular-nums` genuinely earns itself: forty proportional values
+     re-rendering on every pointer move makes the whole grid shimmer. It is set globally on :root. */
+  .gw-tile .t-tile-value {
+    margin-top: auto;
+    text-align: right;
+  }
+
+
+  /**
+   * The screen, on the two dense plates only, and only where there is room for it.
+   *
+   * A 6px cell with two dots on the 45-degree stagger, generated by scripts/halftone.mjs — the
+   * eight coordinates per plate are the wrapped copies, without which a repeating background clips
+   * every dot that crosses a cell edge and the screen reads as quarter-circles.
+   *
+   * The ground is paper and the dots are the accent, so the apparent colour comes from coverage
+   * rather than from a fill: about 77% at step 3, which averages to within a few points of the flat
+   * #e38a64 it replaces. That is what a halftone is for.
+   *
+   * Deliberately not extended to the pale plates. They carry too little tone to hold a dot, and
+   * screening them would double the contrast problem for no gain. Below 900px all five are flat —
+   * and the tile is never scaled with a transform, because a fractional device pixel ratio against
+   * a scaled pattern is where moire comes from.
+   */
+  @media (min-width: 900px) {
+  .gw-tile[data-step='3'],
+  .gw-swatch[data-step='3'] {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Crect width='6' height='6' fill='%23faf6ee'/%3E%3Cg fill='%23d66535'%3E%3Ccircle cx='1.5' cy='1.5' r='2.1'/%3E%3Ccircle cx='1.5' cy='7.5' r='2.1'/%3E%3Ccircle cx='7.5' cy='1.5' r='2.1'/%3E%3Ccircle cx='7.5' cy='7.5' r='2.1'/%3E%3Ccircle cx='-1.5' cy='-1.5' r='2.1'/%3E%3Ccircle cx='-1.5' cy='4.5' r='2.1'/%3E%3Ccircle cx='4.5' cy='-1.5' r='2.1'/%3E%3Ccircle cx='4.5' cy='4.5' r='2.1'/%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  .gw-tile[data-step='4'],
+  .gw-swatch[data-step='4'] {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Crect width='6' height='6' fill='%23faf6ee'/%3E%3Cg fill='%23d66535'%3E%3Ccircle cx='1.5' cy='1.5' r='2.7'/%3E%3Ccircle cx='1.5' cy='7.5' r='2.7'/%3E%3Ccircle cx='7.5' cy='1.5' r='2.7'/%3E%3Ccircle cx='7.5' cy='7.5' r='2.7'/%3E%3Ccircle cx='-1.5' cy='-1.5' r='2.7'/%3E%3Ccircle cx='-1.5' cy='4.5' r='2.7'/%3E%3Ccircle cx='4.5' cy='-1.5' r='2.7'/%3E%3Ccircle cx='4.5' cy='4.5' r='2.7'/%3E%3C/g%3E%3C/svg%3E");
+  }
+
+    .gw-tile[data-step='3'],
+    .gw-tile[data-step='4'],
+    .gw-swatch[data-step='3'],
+    .gw-swatch[data-step='4'] {
+      background-size: 6px 6px;
+    }
+
+    /**
+     * Knockout numbers.
+     *
+     * On a screened tile the local ground alternates between paper and accent every three pixels, so
+     * a value sitting directly on it has a contrast ratio that changes across its own digits. The
+     * patch restores a fixed pair — ink on paper — and a reversed-out caption is a real print
+     * convention rather than a workaround.
+     *
+     * The label needs none: ink holds AA on both grounds, at 15.9 on paper and 4.79 on the accent.
+     */
+    .gw-tile[data-step='3'] .t-tile-value,
+    .gw-tile[data-step='4'] .t-tile-value {
+      background: var(--paper);
+      color: var(--ink);
+      padding: 1px 3px;
+      border-radius: 2px;
+    }
+  }
+
+  .gw-tile--wall {
+    background-color: var(--wall);
+    color: var(--wall-glyph);
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* An em dash sits on the baseline, not on the optical centre of the box. */
+  .gw-tile--wall > span {
+    transform: translateY(-0.5px);
+  }
+
+  /**
+   * The chapter ring, in the structure ink.
+   *
+   * Present on the two palest plates only. From step 2 the fill is doing the work and a ring around
+   * it competes rather than marks — which is also why the ring can be blue at all: on paper and on a
+   * pale tint it reads as a drawn edge, and over a dense one it would read as a second colour nobody
+   * asked for.
+   *
+   * Step 0 alone would have meant never. Gamma 0.85 across an 8x5 grid has a longest path of eleven
+   * steps, so the lowest value anywhere is 0.167 — above the 0.15 threshold — and no tile on this map
+   * is ever step 0. Including step 1 is what gives the chapters a rest state and gives the hover row
+   * of the state table something to act on.
+   */
+  .gw-tile--chapter {
+    text-decoration: none;
+  }
+
+  .gw-tile--chapter[data-step='0'],
+  .gw-tile--chapter[data-step='1'] {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--second-ink) 25%, transparent);
+  }
+
+  .gw-tile--chapter[data-step='0']:hover,
+  .gw-tile--chapter[data-step='1']:hover {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--second-ink) 60%, transparent);
+  }
+
+  /* Selection is ink at 1.5px, and it wins on every plate — a selected chapter under the pointer
+     must not look merely hovered. */
+  .gw-tile--chapter.gw-tile--selected,
+  .gw-tile--chapter.gw-tile--selected:hover {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+
+  /* Pressed, as a 1px optical depression rather than a transform or a shadow. */
+  .gw-tile--chapter:active {
+    box-shadow: inset 0 1px 0 0 color-mix(in srgb, var(--ink) 22%, transparent);
+  }
+
+  /* Tile text sits above the trail. Both are at z-index 1 in the grid's stacking context and the
+     spans come later in the document, so the overlay has nothing but tile backgrounds beneath it to
+     multiply against — which is exactly what should be darkened, and the numbers are as legible
+     under a crossing as beside one. */
+  .gw-tile > span {
+    position: relative;
+    z-index: 1;
+  }
+
+  /**
+   * The overprint layer, in two passes.
+   *
+   * Multiply, not rgba: a flat coral over five heat steps produces five muddy pinks, whereas
+   * multiplying darkens each tile within its own hue. The line therefore reads as deep rust where
+   * the agent crossed high-value ground and pale tan where it crossed cold paper — the route is
+   * encoded twice, once as position and once as weight, for no extra ink.
+   *
+   * The second pass is the same points a pixel down and right, at a third of the opacity: a plate
+   * landing a hair off register. One pixel, and only one — at two it reads as a mistake rather than
+   * as a press. Nothing else in the design is misregistered; one plate off is an artifact, several
+   * is a filter.
+   *
+   * With the grain, this is one of two blended elements in the codebase and the only place
+   * translucency is permitted. It is print translucency, not screen translucency.
+   */
+  .gw-trail {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+  }
+
+  .gw-trail polyline {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 6;
+    /* Round, and worth checking rather than assuming: mitred corners on a 6px stroke spike visibly
+       at every direction change, and the agent turns a lot. */
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .gw-trail-ink {
+    stroke-opacity: 0.4;
+  }
+
+  .gw-trail-offset {
+    stroke-opacity: 0.14;
+  }
+
+  /* Without multiply the stroke has to survive on opacity alone, and a second plate over a solid
+     coral is a smear rather than an impression. One pass, lighter. */
+  @supports not (mix-blend-mode: multiply) {
+    .gw-trail-ink {
+      stroke-opacity: 0.28;
+    }
+
+    .gw-trail-offset {
+      display: none;
+    }
+  }
+
+  @media (max-width: 899px) {
+    .gw-trail polyline {
+      stroke-width: 5;
+    }
+  }
+
+  /**
+   * Mid-range: 640 to 899px. The grid survives at eight columns, which is the point — a course laid
+   * out as a room does not become a different room on a laptop. It gives up vertical space and the
+   * labels on tiles that are not chapters, because at this width a tile is about 70px and the value
+   * is the thing worth keeping.
+   *
+   * The upper bound is the same 640 the component uses to decide whether a grid exists at all, so
+   * these rules and that decision cannot disagree about which layout is on screen.
+   */
+  @media (max-width: 899px) {
+    .gw-tile {
+      min-height: 46px;
+    }
+
+    .gw-tile:not(.gw-tile--chapter) .t-tile-label {
+      display: none;
+    }
+  }
+
+  /**
+   * Below 640px: the map is a picture, not a control. Same value function, same wall stock, no
+   * labels and no values — at 280px a tile is 33px across and a number in it would be unreadable.
+   * The ten chapters keep a hairline so the picture says where they are, which is its whole job.
+   */
+  .gw-map-chapter {
+    stroke: color-mix(in srgb, var(--ink) 30%, transparent);
+    stroke-width: 0.75;
+  }
+
+  /* A tile on the mini-map that is a way somewhere. Ringed like a chapter, and deepened on hover so
+     the map reads as navigable rather than as a picture that happens to respond. */
+  .gw-map-link rect {
+    stroke: color-mix(in srgb, var(--second-ink) 45%, transparent);
+    stroke-width: 1.2;
+    transition: stroke 180ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .gw-map-link:hover rect,
+  .gw-map-link:focus-visible rect {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+
+  .gw-map-link:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  /* "You are here", in the same 1.5px ink the grid uses for a selected tile. */
+  .gw-map-here {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+
+  .gw-list-item h3 {
+    transition: color 180ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .gw-list-item:hover h3 {
+    color: var(--accent-deep);
+  }
+
+  /* A forced-colours palette has no notion of a second ink pass; the trail would come through as a
+     flat system colour laid over the tiles, hiding them. */
+  @media (forced-colors: active) {
+    .gw-trail {
+      display: none;
+    }
+  }
+
+  /**
+   * The agent. A ring rather than a shadow: `outline` draws outside the box without entering
+   * layout, so the design's "no shadows" rule is kept rather than argued around.
+   *
+   * The step is 170ms linear because it is a discrete transition between two states, not a physical
+   * movement — easing it would imply momentum the model does not have. Under reduced motion the
+   * global transition reset in this file makes it instant, and the walk skips its schedule entirely.
+   *
+   * The hairline edge is not decoration. The palette assigns `--accent` to both the agent and the
+   * hottest heat step, and those meet constantly: clicking a chapter focuses it, which roots the
+   * value function there, which paints that tile step 4 — precisely the tile the agent is walking
+   * to. Without an edge the agent arrives and vanishes into the fill. This is the same collision
+   * that merged two series in three of the labs, caught here before it shipped.
+   */
+  /**
+   * Figure 2. Four shapes: two hairline axes as one path, the raw per-episode series, the bucketed
+   * mean over it, and a dot on the head of the mean. `vector-effect` keeps every stroke at its
+   * stated width as the viewBox scales, which is what stops the hairline axis from thickening on a
+   * wide screen and disappearing on a narrow one.
+   */
+  /* `fill: none` is for the lines only. The head is a filled dot, and grouping it here made it an
+     unfilled one in a paper-coloured ring — invisible on paper, which is where it sits. */
+  .gw-curve path,
+  .gw-curve polyline {
+    fill: none;
+  }
+
+  /* Every stroke keeps its stated width as the viewBox scales, which is what stops the hairline axis
+     thickening on a wide screen and the head's ring going with it. */
+  .gw-curve path,
+  .gw-curve polyline,
+  .gw-curve circle {
+    vector-effect: non-scaling-stroke;
+  }
+
+  /**
+   * Sections the reader has not reached yet.
+   *
+   * The landing page is five screens tall, and the browser was laying out all five before the first
+   * one could paint: a single forced layout of 211 ms on a throttled profile, inside the script that
+   * measures the grid, which is most of the page's blocking time. `content-visibility: auto` lets
+   * the browser skip layout and paint for a subtree until it approaches the viewport, and do it once
+   * the reader gets there instead.
+   *
+   * `contain-intrinsic-size: auto` is the part that makes this safe rather than clever: the section
+   * remembers the height it last rendered at, so the scrollbar does not jump, `#equations` still
+   * scrolls to the right place, and nothing below shifts when it renders for real. Without it these
+   * sections would each be zero tall until visited.
+   *
+   * Not applied above the fold — the hero and Figure 1 have to lay out immediately, and marking them
+   * would only add bookkeeping to work that has to happen anyway.
+   *
+   * One consequence worth knowing: a subtree that has just been scrolled into view needs a frame
+   * before it is rendered, and until then a hit test at a point inside it returns this element
+   * rather than the control there. Real scrolling has frames to spare; a script that scrolls and
+   * clicks in the same tick does not.
+   */
+  .defer-layout {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 720px;
+  }
+
+  /**
+   * The recessed panel.
+   *
+   * An inset ring rather than a border: a border on a radiused box picks up subpixel artifacts at
+   * the corners, and it changes the box size, which would take the panel off the 4px rhythm. The
+   * stock difference alone is too weak to read at the top edge, where there is nothing above it to
+   * compare against.
+   */
+  .panel-sunk {
+    background: var(--paper-sunk);
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px var(--rule);
+  }
+
+  .gw-curve-axis {
+    stroke: var(--rule);
+    stroke-width: 1;
+  }
+
+  .gw-curve-raw {
+    stroke: var(--heat-3);
+    stroke-width: 1;
+    /* Thirty jagged points with mitred joins spike well past the values they pass through, which
+       reads as data rather than as a rendering artefact. */
+    stroke-linejoin: round;
+  }
+
+  .gw-curve-mean {
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* The head of the mean takes the treatment the agent has — a filled dot inside a paper ring —
+     because it is the same thing in a different figure: where the walker currently stands. */
+  .gw-curve-head {
+    fill: var(--accent);
+    stroke: var(--paper);
+    stroke-width: 2;
+  }
+
+  .gw-agent {
+    position: absolute;
+    z-index: 2;
+    box-sizing: border-box;
+    width: 11px;
+    height: 11px;
+    margin: -5.5px 0 0 -5.5px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 1px solid var(--accent-deep);
+    outline: 3px solid var(--paper);
+    pointer-events: none;
+    transition:
+      left 170ms linear,
+      top 170ms linear;
+  }
+}
+
+/**
+ * Print furniture: crop marks, the registration target, figure corner ticks.
+ *
+ * Everything here is 0.75px in the structure ink, and everything is `aria-hidden` in the markup.
+ * These marks describe the object the page is imitating; they carry no information about the course
+ * and must never read as controls.
+ */
+@layer components {
+  /**
+   * A 44px hit area, without a 44px box.
+   *
+   * The accessibility floor asks for 44px targets, and a mono nav link is 16px tall by design —
+   * growing the box to meet the number would redraw the masthead to satisfy a measurement. The
+   * pseudo-element expands what the finger hits and leaves what the eye sees alone.
+   *
+   * Applied only where the expansion cannot reach another control. The one place it could — the
+   * completion mark sitting 16px from the chapter title in the progress list — is given a real 44px
+   * button with the 14px square centred inside it instead, because an invisible overlay that steals
+   * a tap from its neighbour is worse than the small target it replaced.
+   */
+  .tap {
+    position: relative;
+  }
+
+  .tap::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+  .crop-marks {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .crop-mark {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+  }
+
+  /* Two borders make the L. The corner they meet at is the one pointing away from the page. */
+  .crop-mark--tl {
+    top: 16px;
+    left: max(4px, calc(50% - 496px));
+    border-top: 0.75px solid var(--second-ink);
+    border-left: 0.75px solid var(--second-ink);
+  }
+
+  .crop-mark--tr {
+    top: 16px;
+    right: max(4px, calc(50% - 496px));
+    border-top: 0.75px solid var(--second-ink);
+    border-right: 0.75px solid var(--second-ink);
+  }
+
+  .crop-mark--bl {
+    bottom: 16px;
+    left: max(4px, calc(50% - 496px));
+    border-bottom: 0.75px solid var(--second-ink);
+    border-left: 0.75px solid var(--second-ink);
+  }
+
+  .crop-mark--br {
+    bottom: 16px;
+    right: max(4px, calc(50% - 496px));
+    border-bottom: 0.75px solid var(--second-ink);
+    border-right: 0.75px solid var(--second-ink);
+  }
+
+  .registration-target {
+    display: block;
+    margin-left: auto;
+  }
+
+  /**
+   * Below 900px the crop marks and the target both go. There is no room for a 16px offset outside a
+   * content box that is already touching the viewport, and a trim mark on a phone is describing a
+   * sheet of paper nobody is holding.
+   */
+  @media (max-width: 899px) {
+    .crop-marks,
+    .registration-target {
+      display: none;
+    }
+  }
+
+  .fig-frame {
+    position: relative;
+  }
+
+  /**
+   * Six pixels outside the figure rather than four inside it.
+   *
+   * An inset tick assumes a figure box larger than its own content. These figures are flush — the
+   * caption starts at the top-left corner and the axis labels end at the bottom ones — so an inset
+   * tick prints on the text it is meant to frame. Outside, they read as marks around the figure,
+   * which is what they are for, and nothing collides.
+   */
+  .fig-ticks {
+    position: absolute;
+    inset: -6px;
+    pointer-events: none;
+  }
+
+  .fig-tick {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+  }
+
+  .fig-tick--tl {
+    top: 0;
+    left: 0;
+    border-top: 0.75px solid var(--second-ink);
+    border-left: 0.75px solid var(--second-ink);
+  }
+
+  .fig-tick--tr {
+    top: 0;
+    right: 0;
+    border-top: 0.75px solid var(--second-ink);
+    border-right: 0.75px solid var(--second-ink);
+  }
+
+  .fig-tick--bl {
+    bottom: 0;
+    left: 0;
+    border-bottom: 0.75px solid var(--second-ink);
+    border-left: 0.75px solid var(--second-ink);
+  }
+
+  .fig-tick--br {
+    bottom: 0;
+    right: 0;
+    border-bottom: 0.75px solid var(--second-ink);
+    border-right: 0.75px solid var(--second-ink);
+  }
+
+  /* A forced-colours palette has no trim, no register and no plate. */
+  @media (forced-colors: active) {
+    .crop-marks,
+    .registration-target,
+    .fig-ticks {
+      display: none;
+    }
   }
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #2e2e52 transparent;
+  scrollbar-color: var(--rule) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -79,73 +1121,24 @@ body {
 }
 
 *::-webkit-scrollbar-thumb {
-  background: #2e2e52;
+  background: var(--rule);
   border-radius: 3px;
 }
 
-.font-mono {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-10px); }
-}
-
-@keyframes pulse-glow {
-  0%, 100% { opacity: 0.4; }
-  50% { opacity: 0.8; }
-}
-
-@keyframes grid-flow {
-  0% { background-position: 0 0; }
-  100% { background-position: 40px 40px; }
-}
-
-.animate-float {
-  animation: float 6s ease-in-out infinite;
-}
-
-.animate-pulse-glow {
-  animation: pulse-glow 3s ease-in-out infinite;
-}
-
-.bg-grid-pattern {
-  background-image: 
-    linear-gradient(rgba(0,212,255,0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0,212,255,0.05) 1px, transparent 1px);
-  background-size: 40px 40px;
-  animation: grid-flow 20s linear infinite;
-}
-
-.gradient-text {
-  background: linear-gradient(135deg, #00d4ff, #a855f7, #f472b6);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.glass-card {
-  background: rgba(18, 18, 26, 0.7);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.glow-border {
-  position: relative;
-}
-
-.glow-border::before {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(135deg, rgba(0,212,255,0.3), rgba(168,85,247,0.3), rgba(244,114,182,0.3));
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
+/**
+ * The lab panel: recessed stock separated by a hairline.
+ *
+ * This was `glass-card` — a frosted panel, which §13 bans outright, and which would have made AA
+ * compliance a function of whatever happened to sit underneath it. The declarations below are the
+ * ones it has carried since the palette flipped; only the name has caught up.
+ *
+ * A real border rather than `.panel-sunk`'s inset ring, deliberately. The two are not
+ * interchangeable: a border occupies a pixel of the box and an inset ring does not, and swapping
+ * them across 130 lab panels would reflow every lab by 2px in each axis to no one's benefit.
+ */
+.panel-lab {
+  background: var(--paper-sunk);
+  border: 1px solid var(--rule);
 }
 
 .katex { font-size: 1em !important; }
