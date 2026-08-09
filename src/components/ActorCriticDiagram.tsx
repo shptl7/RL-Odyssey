@@ -264,7 +264,7 @@ export default function ActorCriticDiagram() {
     <div className="space-y-6">
       {/* Controls */}
       <div className="flex items-center gap-4 flex-wrap">
-        <div role="group" aria-label="Architecture" className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden">
+        <div role="group" aria-label="Architecture" className="key-ruled">
           {([
             { id: 'ac', label: 'One-step AC' },
             { id: 'a2c', label: 'A2C' },
@@ -365,7 +365,7 @@ export default function ActorCriticDiagram() {
       {/* What actually differs */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div
-          className={`panel-lab rounded-xl p-4 border-l-4 transition-opacity ${
+          className={`note-ruled note-ruled--side transition-opacity ${
             mode === 'ac' ? 'border-accent' : 'border-ink/10 opacity-50'
           }`}
         >
@@ -378,7 +378,7 @@ export default function ActorCriticDiagram() {
           </ul>
         </div>
         <div
-          className={`panel-lab rounded-xl p-4 border-l-4 transition-opacity ${
+          className={`note-ruled note-ruled--side transition-opacity ${
             mode === 'a2c' ? 'border-accent' : 'border-ink/10 opacity-50'
           }`}
         >
@@ -392,7 +392,7 @@ export default function ActorCriticDiagram() {
         </div>
       </div>
 
-      <div className="panel-lab rounded-xl p-4 t-label">
+      <div className="note-ruled t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">Why Actor-Critic?</strong> The actor learns{' '}

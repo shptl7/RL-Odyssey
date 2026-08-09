@@ -455,7 +455,7 @@ export default function ExplorationShowdown() {
       {/* Strategy notes */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 t-figure-note">
         {STRATEGIES.map(s => (
-          <div key={s.id} className="panel-lab rounded-xl p-4 border-l-4" style={{ borderLeftColor: s.color }}>
+          <div key={s.id} className="note-ruled note-ruled--side" style={{ borderLeftColor: s.color }}>
             <h4 className="font-medium mb-1" style={{ color: textInkFor(s.color) }}>{s.name(params)}</h4>
             <p className="t-figure-note">{s.note(params)}</p>
           </div>

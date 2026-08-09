@@ -353,7 +353,7 @@ export default function CliffWalking() {
       </div>
 
       {/* Insight */}
-      <div className="panel-lab rounded-xl p-4 t-label">
+      <div className="note-ruled t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">Key Observation:</strong> SARSA learns the <em>safe path</em> along the top,

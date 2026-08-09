@@ -270,7 +270,7 @@ export default function PPOVisualizer() {
 
       {/* Intuitive Explanation */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 t-figure-note">
-        <div className="panel-lab rounded-xl p-4 border-l-4 border-accent">
+        <div className="note-ruled note-ruled--side border-accent">
           <div className="font-medium text-ink mb-1 flex items-center gap-1.5 flex-wrap">
             When <MathBlock latex="\hat{A}_t > 0" /> (good action):
           </div>
@@ -281,7 +281,7 @@ export default function PPOVisualizer() {
             no extra reward and training stays stable.
           </p>
         </div>
-        <div className="panel-lab rounded-xl p-4 border-l-4 border-accent">
+        <div className="note-ruled note-ruled--side border-accent">
           <div className="font-medium text-ink mb-1 flex items-center gap-1.5 flex-wrap">
             When <MathBlock latex="\hat{A}_t < 0" /> (bad action):
           </div>

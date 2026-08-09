@@ -379,7 +379,7 @@ export default function PolicyGradient() {
       </div>
 
       {/* Insight */}
-      <div className="panel-lab rounded-xl p-4 t-label">
+      <div className="note-ruled t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">REINFORCE:</strong> We directly optimize the policy parameter θ 

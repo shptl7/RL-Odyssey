@@ -145,7 +145,7 @@ export default function EligibilityTraces() {
     <div className="space-y-6">
       {/* Mode selector */}
       <div className="flex items-center gap-4 flex-wrap">
-        <div role="group" aria-label="Credit-assignment method" className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden">
+        <div role="group" aria-label="Credit-assignment method" className="key-ruled">
           {[
             { id: 'td0', label: 'TD(0)' },
             { id: 'tdlambda', label: 'TD(λ)' },
@@ -282,7 +282,7 @@ export default function EligibilityTraces() {
       </div>
 
       {/* Insight */}
-      <div className="panel-lab rounded-xl p-4 t-label">
+      <div className="note-ruled t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">Credit Assignment:</strong> Watch the yellow bars — they show 

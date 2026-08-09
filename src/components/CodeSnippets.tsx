@@ -395,7 +395,7 @@ export default function CodeSnippets() {
       </div>
 
       {/* Key lines explanation */}
-      <div className="panel-lab rounded-xl p-4 border-l-4 border-accent">
+      <div className="note-ruled note-ruled--side border-accent">
         <div className="t-caption text-accent-deep mb-2">Highlighted Lines ({snippet.keyLines.join(', ')})</div>
         <p className="t-label text-ink-soft">
           {snippet.id === 'qlearning' && 'The Q-Learning update uses max over next state — this is what makes it off-policy.'}

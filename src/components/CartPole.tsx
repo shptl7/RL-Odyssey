@@ -187,7 +187,7 @@ export default function CartPole() {
     <div className="space-y-6">
       {/* Controls */}
       <div className="flex items-center gap-4 flex-wrap">
-        <div role="group" aria-label="Policy" className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden">
+        <div role="group" aria-label="Policy" className="key-ruled">
           {(['simple', 'random', 'manual'] as const).map((p) => (
             <button
               key={p}
@@ -283,7 +283,7 @@ export default function CartPole() {
       )}
 
       {/* Info */}
-      <div className="panel-lab rounded-xl p-4 t-label">
+      <div className="note-ruled t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">CartPole:</strong> Balance the pole by moving the cart left or right.

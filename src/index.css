@@ -235,6 +235,18 @@ body::after {
     outline: 2px solid var(--ink);
     outline-offset: 2px;
   }
+
+  /**
+   * `strong` and `b` default to `bolder`, which against a 400 base resolves to 700 — a weight the
+   * design does not have and the subsets do not ship, so the browser synthesises it. Faux bold is
+   * precisely the "reads as a different typeface rather than as emphasis" the two-weight rule
+   * exists to prevent, and the house-style checker could not see it: it reads class names, and
+   * this came from the user-agent sheet.
+   */
+  strong,
+  b {
+    font-weight: 500;
+  }
 }
 
 /**
@@ -950,6 +962,82 @@ body::after {
    * a definition list whose second column starts in eight different places is a table pretending it
    * is not one. Below 560px the two columns stack, because 88px plus a reading measure does not fit.
    */
+  /**
+   * A note inside a figure: ruled, not boxed.
+   *
+   * The page sets its asides with rules — the colophon, the list of figures, the stat strip — and
+   * the labs set theirs as filled rounded panels, which is the app idiom surviving underneath type
+   * that is now on the scale. A box says "this is a separate object"; a rule says "this belongs to
+   * what it follows", which is what a note is.
+   *
+   * The label goes above the prose rather than running into it. `strong` is the markup these
+   * already used, so styling it here converts fourteen notes without touching fourteen files.
+   */
+  .note-ruled {
+    border-top: 1px solid var(--rule);
+    padding-top: 12px;
+  }
+
+  .note-ruled strong {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 400;
+    color: var(--second-ink);
+    margin-bottom: 4px;
+  }
+
+  /** The variant with a coloured edge: the rule moves to the side it was already on. */
+  .note-ruled--side {
+    border-top: none;
+    border-left: 2px solid var(--rule);
+    padding-top: 0;
+    padding-left: 16px;
+  }
+
+  /**
+   * A segmented control, as a ruled key rather than a pill group.
+   *
+   * These sit beside charts that already label their own curves, so the pill group was a second
+   * legend in a second idiom. Hairlines between the options and nothing behind them.
+   */
+  .key-ruled {
+    display: flex;
+    align-items: stretch;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .key-ruled > * + * {
+    border-left: 1px solid var(--rule);
+  }
+
+  /**
+   * A table, ruled the way a printed one is: above and below the head, once at the foot, and
+   * nothing anywhere else. No fill, no radius, no lines between the rows — the rows are held
+   * together by their own alignment, which is what the tabular figures are for.
+   */
+  .table-ruled {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table-ruled thead th {
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--rule);
+    padding: 8px 16px 8px 0;
+    text-align: left;
+  }
+
+  .table-ruled tbody td {
+    padding: 8px 16px 8px 0;
+  }
+
+  .table-ruled tbody tr:last-child td {
+    border-bottom: 1px solid var(--ink);
+  }
+
   /**
    * A figure's readouts, set as a ruled strip rather than as cards.
    *

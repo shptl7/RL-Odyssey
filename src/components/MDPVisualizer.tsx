@@ -412,7 +412,7 @@ export default function MDPVisualizer() {
       )}
 
       {/* Insight */}
-      <div className="panel-lab rounded-xl p-4 t-label">
+      <div className="note-ruled t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">MDP Visualization:</strong> This is a simple MDP with 4 states. 

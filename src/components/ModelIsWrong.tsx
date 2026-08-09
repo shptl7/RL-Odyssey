@@ -225,7 +225,7 @@ export default function ModelIsWrong() {
     <div className="space-y-6">
       {/* Controls */}
       <div className="flex items-center gap-4 flex-wrap">
-        <div role="group" aria-label="Scenario" className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden">
+        <div role="group" aria-label="Scenario" className="key-ruled">
           {(Object.keys(SCENARIOS) as Scenario[]).map(key => (
             <button
               key={key}
@@ -337,7 +337,7 @@ export default function ModelIsWrong() {
           .join(', ')}.`}
       />
 
-      <div className="panel-lab rounded-xl p-4 t-label">
+      <div className="note-ruled t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">A model is a memory, and memories go stale.</strong>{' '}

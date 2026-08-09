@@ -189,7 +189,7 @@ export default function BairdCounterexample() {
           <div
             role="group"
             aria-label="Feature representation"
-            className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden"
+            className="key-ruled"
           >
             <button
               onClick={() => setFeatureMode('aliased')}
@@ -214,7 +214,7 @@ export default function BairdCounterexample() {
             <div
               role="group"
               aria-label="Bootstrapping"
-              className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden w-fit"
+              className="key-ruled w-fit"
             >
               <button
                 onClick={() => setBootstrap(true)}
@@ -249,7 +249,7 @@ export default function BairdCounterexample() {
           <div
             role="group"
             aria-label="Behaviour policy"
-            className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden"
+            className="key-ruled"
           >
             <button
               onClick={() => setOffPolicy(true)}
@@ -331,7 +331,7 @@ export default function BairdCounterexample() {
         value; leave all three set and they leave for six orders of magnitude instead.
       </p>
 
-      <div className="panel-lab rounded-xl p-4 t-label">
+      <div className="note-ruled t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">What to look for:</strong> w7 — the weight every

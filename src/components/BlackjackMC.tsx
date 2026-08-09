@@ -321,7 +321,7 @@ export default function BlackjackMC() {
     <div className="space-y-6">
       {/* Controls */}
       <div className="flex items-center gap-4 flex-wrap">
-        <div role="group" aria-label="Policy" className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden">
+        <div role="group" aria-label="Policy" className="key-ruled">
           {(['stick20', 'random', 'learned'] as const).map(p => (
             <button
               key={p}
@@ -339,7 +339,7 @@ export default function BlackjackMC() {
           ))}
         </div>
 
-        <div role="group" aria-label="Ace view" className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden">
+        <div role="group" aria-label="Ace view" className="key-ruled">
           {([
             { id: 'noAce', label: 'No ace' },
             { id: 'ace', label: 'Usable ace' },
@@ -486,7 +486,7 @@ export default function BlackjackMC() {
         />
       </div>
 
-      <div className="panel-lab rounded-xl p-4 t-label">
+      <div className="note-ruled t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">Monte Carlo:</strong> values come from averaging the

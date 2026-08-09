@@ -208,7 +208,7 @@ export default function SarsaLambda() {
         clean curve.
       </p>
 
-      <div className="panel-lab rounded-xl p-4 t-label">
+      <div className="note-ruled t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">What to look for:</strong> at the default α, all three

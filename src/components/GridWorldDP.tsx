@@ -74,7 +74,7 @@ export default function GridWorldDP() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4 flex-wrap">
-        <div role="group" aria-label="Algorithm" className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden">
+        <div role="group" aria-label="Algorithm" className="key-ruled">
           <button
             onClick={() => switchMode('value')}
             aria-pressed={mode === 'value'}

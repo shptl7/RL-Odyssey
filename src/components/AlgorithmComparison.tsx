@@ -276,7 +276,7 @@ export default function AlgorithmComparison() {
     <div className="space-y-6">
       {/* Controls */}
       <div className="flex items-center gap-4 flex-wrap">
-        <div role="group" aria-label="Metric" className="flex items-center gap-1 panel-lab rounded-xl overflow-hidden">
+        <div role="group" aria-label="Metric" className="key-ruled">
           {(['return', 'steps'] as const).map(m => (
             <button
               key={m}
@@ -343,15 +343,21 @@ export default function AlgorithmComparison() {
               })
             }
             aria-pressed={selected.has(s.name)}
-            className={`px-3 py-1.5 rounded-lg t-figure-note font-medium transition-colors flex items-center gap-2 cursor-pointer ${
+            className={`t-figure-note flex items-center gap-2 px-4 py-2 cursor-pointer transition-opacity ${
               selected.has(s.name) ? '' : 'opacity-40'
             }`}
-            /* The dot below is already the series colour, so the label does not have to be — which
-               is just as well, since two of these measure 3.38 and 2.41 against a 4.5 floor. The
-               wash behind stays: a background is not text. */
-            style={{ backgroundColor: s.color + '20', color: textInkFor(s.color) }}
+            /* The label takes the ink-safe partner rather than the series colour — two of these
+               measure 3.38 and 2.41 against a 4.5 floor. The rule beside it carries the colour,
+               and a rule is a graphic object held to 3:1 rather than to 4.5. */
+            style={{ color: textInkFor(s.color) }}
           >
-            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: s.color }} />
+            <span
+              aria-hidden="true"
+              className="w-6 h-0 shrink-0"
+              /* Solid, because `drawSeries` above is called without a dash for every curve here.
+                 A dashed swatch would be keying to a line that does not exist. */
+              style={{ borderTop: `2px solid ${s.color}` }}
+            />
             {s.name}
           </button>
         ))}
@@ -395,7 +401,7 @@ export default function AlgorithmComparison() {
 
       {/* Details for whichever algorithm the cursor is on */}
       {cursor && hoveredDetails && (
-        <div className="panel-lab rounded-xl p-4 border-l-4" style={{ borderColor: COLORS[cursor.name] }}>
+        <div className="note-ruled note-ruled--side" style={{ borderColor: COLORS[cursor.name] }}>
           <h4 className="font-medium mb-2" style={{ color: textInkFor(COLORS[cursor.name]) }}>{cursor.name}</h4>
           <p className="t-label text-ink-soft mb-3">{hoveredDetails.description}</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 t-figure-note">
@@ -416,16 +422,16 @@ export default function AlgorithmComparison() {
       )}
 
       {/* Measured summary */}
-      <div className="panel-lab rounded-xl overflow-x-auto">
-        <table className="w-full t-figure-note">
+      <div className="overflow-x-auto">
+        <table className="table-ruled t-figure-note">
           <caption className="sr-only">Measured performance over the last 50 episodes</caption>
           <thead>
-            <tr className="border-b border-ink/5">
-              <th scope="col" className="text-left p-3 text-ink-soft">Algorithm</th>
-              <th scope="col" className="text-center p-3 text-ink-soft">Type</th>
-              <th scope="col" className="text-center p-3 text-ink-soft">Return (last 50)</th>
-              <th scope="col" className="text-center p-3 text-ink-soft">Steps (last 50)</th>
-              <th scope="col" className="text-center p-3 text-ink-soft">Gap to optimal</th>
+            <tr>
+              <th scope="col" className="text-ink-soft">Algorithm</th>
+              <th scope="col" className="text-right text-ink-soft">Type</th>
+              <th scope="col" className="text-right text-ink-soft">Return (last 50)</th>
+              <th scope="col" className="text-right text-ink-soft">Steps (last 50)</th>
+              <th scope="col" className="text-right text-ink-soft">Gap to optimal</th>
             </tr>
           </thead>
           <tbody>
@@ -434,11 +440,11 @@ export default function AlgorithmComparison() {
               const gap = OPTIMAL_RETURN - finalReturn;
               return (
                 <tr key={r.name} className="border-b border-ink/5">
-                  <th scope="row" className="p-3 font-medium text-left" style={{ color: textInkFor(r.color) }}>{r.name}</th>
-                  <td className="p-3 text-center text-ink-soft">{r.policy}</td>
-                  <td className="p-3 text-center text-ink font-mono">{finalReturn.toFixed(1)}</td>
-                  <td className="p-3 text-center text-ink font-mono">{mean(r.steps.slice(-50)).toFixed(1)}</td>
-                  <td className="p-3 text-center font-mono text-ink-soft">{gap.toFixed(1)}</td>
+                  <th scope="row" className="font-medium text-left" style={{ color: textInkFor(r.color) }}>{r.name}</th>
+                  <td className="text-right text-ink-soft">{r.policy}</td>
+                  <td className="text-right text-ink font-mono">{finalReturn.toFixed(1)}</td>
+                  <td className="text-right text-ink font-mono">{mean(r.steps.slice(-50)).toFixed(1)}</td>
+                  <td className="text-right font-mono text-ink-soft">{gap.toFixed(1)}</td>
                 </tr>
               );
             })}
@@ -450,7 +456,7 @@ export default function AlgorithmComparison() {
         </div>
       </div>
 
-      <div className="panel-lab rounded-xl p-4 t-label">
+      <div className="note-ruled t-label">
         <div className="flex items-start gap-3">
                     <div className="text-ink-soft">
             <strong className="text-ink">What to look for:</strong> Q-Learning learns the optimal
