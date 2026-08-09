@@ -68,6 +68,17 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
   /** Figures inside a chapter are numbered from it, so `fig. 3.2` cannot be mistaken for `fig. 1`. */
   const figureNumber = (index: number) => `fig. ${number}.${index}`;
 
+  /**
+   * Every plate in this chapter, in the order it is laid out: the primary simulation if there is
+   * one, then the extra labs, then the map that closes the chapter. Derived from the same two
+   * sources the frames render from, so the list cannot describe a figure that is not there.
+   */
+  const figures = [
+    ...(hasInteractive ? [{ id: figureNumber(1), title: `Interactive Lab: ${mod.title}` }] : []),
+    ...extraViz.map((viz, i) => ({ id: figureNumber(i + 2), title: viz.title })),
+    { id: figureNumber(0), title: 'Where this chapter sits' },
+  ];
+
   // The chapters either side in teaching order — the ones the mini-map at the end makes live.
   const before = number > 1 ? modules.find(m => m.id === CHAPTER_TILES[number - 2].id) : undefined;
   const after =
@@ -320,6 +331,32 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
          * adjacent to each other, by build-enforced invariant, so grid adjacency would be an empty
          * set every time.
          */}
+        {/**
+         * The list of figures, as a book carries one — every plate in this chapter, numbered, in the
+         * order it appears. It is built from the same `figures` array the frames are, so a lab added
+         * to a chapter appears here without anyone remembering to add it.
+         *
+         * On the labs tab only. On the theory tab the figures it lists are not rendered, and a
+         * contents page for things that are not there is worse than no contents page.
+         */}
+        {activeTab === 'practice' && figures.length > 0 && (
+          <nav className="measure mt-16" aria-labelledby="figures-title">
+            <h3 id="figures-title" className="t-caption border-b border-rule pb-3 mb-5">
+              figures in this chapter
+            </h3>
+
+            <ol className="fig-list">
+              {figures.map(figure => (
+                <li key={figure.id} className="fig-list-row">
+                  <span className="t-caption whitespace-nowrap">{figure.id}</span>
+                  <span className="fig-list-leader" aria-hidden="true" />
+                  <span className="t-caption text-ink">{figure.title}</span>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
+
         {tile && (
           <figure className="fig-frame mt-16">
             <CornerTicks />
@@ -355,6 +392,19 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
             ← back to the map
           </button>
         </div>
+
+        {/**
+         * The drop folio, closing the chapter the way the landing page closes the issue.
+         *
+         * No running head above, deliberately: this chapter already opens with the masthead and a
+         * breadcrumb naming its number and title, so a running head would be the third place on one
+         * screen saying the same thing. A folio is the half of the pair that adds something — it
+         * says where you are in the sequence, at the point where you have finished.
+         */}
+        <div className="h-[3px] bg-ink" />
+        <p className="t-caption text-center pt-4 pb-8">
+          — {number} of {CHAPTER_TILES.length} —
+        </p>
       </div>
     </div>
   );

@@ -913,6 +913,86 @@ body::after {
   }
 
   /**
+   * The colophon: a two-column term-and-value list, set on the same 4px unit as everything else.
+   *
+   * The terms are a fixed 88px column rather than `auto`, so the values align down a single edge —
+   * a definition list whose second column starts in eight different places is a table pretending it
+   * is not one. Below 560px the two columns stack, because 88px plus a reading measure does not fit.
+   */
+  /**
+   * The list of figures: number, leader, title.
+   *
+   * The leader is a dotted bottom border on an element that grows to fill whatever is left, which is
+   * how a contents page has always worked and is why the dots always reach the title however long
+   * the number or the title happens to be. `align-items: baseline` puts the dots on the baseline
+   * rather than the box's bottom edge, which is the difference between a leader and an underline.
+   */
+  .fig-list {
+    display: grid;
+    gap: 8px;
+  }
+
+  .fig-list-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .fig-list-leader {
+    flex: 1;
+    min-width: 16px;
+    /* `--rule` is the hairline ink and disappears entirely as 1px dots — a leader has to be followed
+       across the page, which is more work than sitting still. The structure ink at 40% is quiet and
+       still legible. */
+    border-bottom: 1px dotted color-mix(in srgb, var(--second-ink) 40%, transparent);
+    /* Sits on the baseline of the type either side of it, not below the line box. */
+    transform: translateY(-0.25em);
+  }
+
+  /* 44px above, 32px below — both on the 4px unit, and the lower one keeps the last row clear of
+     the footer's rule, which it was sitting directly on. */
+  .colophon {
+    padding-top: 44px;
+    padding-bottom: 32px;
+  }
+
+  .colophon-list {
+    display: grid;
+    gap: 8px;
+  }
+
+  .colophon-row {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 16px;
+    align-items: baseline;
+  }
+
+  @media (max-width: 559px) {
+    .colophon-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2px;
+    }
+  }
+
+  /**
+   * The end-mark, closing a passage the way a printed article closes one.
+   *
+   * In the data ink, and the only ornament in the design that is purely an ornament — the argument
+   * ending is not information the page holds anywhere else. Sized in `em` so it tracks whatever it
+   * follows, and given two ems of lead so it does not read as punctuation on the last word.
+   */
+  .end-mark {
+    display: inline-block;
+    width: 0.5em;
+    height: 0.5em;
+    margin-left: 0.5em;
+    background: var(--accent);
+    /* Nudged off the baseline onto the optical centre of the lowercase, where a printer sets it. */
+    transform: translateY(-0.05em);
+  }
+
+  /**
    * The recessed panel.
    *
    * An inset ring rather than a border: a border on a radiused box picks up subpixel artifacts at

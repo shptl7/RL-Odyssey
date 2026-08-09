@@ -14,7 +14,8 @@ import Resources from './components/Resources';
 const ModuleDetail = lazy(() => import('./components/ModuleDetail'));
 const CheatSheetModal = lazy(() => import('./components/CheatSheetModal'));
 import MathBlock from './components/MathBlock';
-import { CropMarks, RegistrationTarget } from './components/PrintFurniture';
+import { Colophon, CropMarks, RegistrationTarget } from './components/PrintFurniture';
+import { labCount } from './components/labRegistry';
 import { useModuleRoute } from './hooks/useModuleRoute';
 import { scrollToId, scrollToTop } from './utils/scroll';
 import { modules } from './data/curriculum';
@@ -32,6 +33,10 @@ const NAV_ITEMS = [
 ] as const;
 
 const MODULE_IDS = modules.map(m => m.id);
+
+/* Summed from the registry rather than typed, for the same reason the folio counts chapters:
+   the README already went stale on this number four times. */
+const LAB_COUNT = MODULE_IDS.reduce((total, id) => total + labCount(id), 0);
 
 const NUMBER_WORDS = [
   'zero', 'one', 'two', 'three', 'four', 'five', 'six',
@@ -198,6 +203,11 @@ export default function App() {
       {/* The masthead's rule pair, mirrored: thin first, then thick, so the page closes the way it
           opened. There is no source-repo or contact line because neither exists yet — the project
           has no git remote, and a URL here would be a promise the page cannot keep. */}
+      {/* The full colophon now, above the closing rules — it is the last thing in the issue, which
+          is where a printer puts it. The one-line version that used to sit in the footer said the
+          three typefaces and nothing else; this one states the measured numbers and computes them. */}
+      <Colophon chapters={modules.length} labs={LAB_COUNT} />
+
       <footer className="px-6 pb-11">
         <div className="max-w-[960px] mx-auto">
           <div className="h-[0.75px] bg-ink" />
@@ -207,10 +217,7 @@ export default function App() {
               mit licence · after Sutton &amp; Barto, <cite className="not-italic">Reinforcement
               Learning: An Introduction</cite>, 2nd edition
             </p>
-            {/* The colophon: what the page is set in, and how many inks it took. */}
-            <p className="t-caption">
-              newsreader · inter · jetbrains mono · two inks
-            </p>
+            <p className="t-caption">no. 01 · two inks · set in three faces</p>
           </div>
 
           <div className="h-[3px] bg-ink" />

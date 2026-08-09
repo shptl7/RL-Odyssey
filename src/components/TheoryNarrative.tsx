@@ -1,4 +1,5 @@
 import MathBlock from './MathBlock';
+import { EndMark } from './PrintFurniture';
 import type { TheorySection } from '../data/theory/types';
 
 interface TheoryNarrativeProps {
@@ -27,11 +28,19 @@ export default function TheoryNarrative({ sections }: TheoryNarrativeProps) {
           <section key={i}>
             <h4 className="t-h3 mb-4">{section.heading}</h4>
 
-            {section.body.split(/\n\s*\n/).map((paragraph, p) => (
-              <p key={p} className="t-body">
-                {paragraph.trim()}
-              </p>
-            ))}
+            {section.body.split(/\n\s*\n/).map((paragraph, p, all) => {
+              /* The end-mark goes on the last paragraph of the last section, and nowhere else — it
+                 closes the argument, so one per chapter. A formula or a lab link may follow it,
+                 which is correct: those are apparatus, not more argument. */
+              const closes = i === sections.length - 1 && p === all.length - 1;
+
+              return (
+                <p key={p} className="t-body">
+                  {paragraph.trim()}
+                  {closes && <EndMark />}
+                </p>
+              );
+            })}
 
             {section.formula && (
               <figure className="bg-paper-sunk rounded-lg p-5 mt-5">
