@@ -32,6 +32,36 @@ export function theoryFor(moduleId: string): readonly TheorySection[] | undefine
 }
 
 /**
+ * The phrase in a section's body that its gloss annotates.
+ *
+ * The declared anchor wins; otherwise it is the term before the em dash, with any leading article
+ * dropped because the prose will not be repeating one. Nine of the thirteen glosses resolve on that
+ * default alone, and the four that do not define a term the prose states rather than names.
+ */
+export function anchorFor(section: TheorySection): string | undefined {
+  if (!section.note) return undefined;
+  if (section.noteAnchor) return section.noteAnchor;
+
+  const dash = section.note.indexOf('—');
+  if (dash === -1) return undefined;
+  const term = section.note.slice(0, dash).trim().replace(/^(the|a|an)\s+/i, '');
+  return term.length > 0 ? term : undefined;
+}
+
+/**
+ * Where the anchor starts in a paragraph, or -1.
+ *
+ * Case-insensitive, and required to begin at a word boundary so glossing "model" does not mark the
+ * "model" inside "remodel" — but deliberately unbounded at the end, because the prose reaches for
+ * the plural and the participle constantly and marking "trace" inside "traces" is right.
+ */
+export function findAnchor(text: string, anchor: string): number {
+  const at = text.toLowerCase().indexOf(anchor.toLowerCase());
+  if (at === -1) return -1;
+  return at === 0 || /[^\p{L}\p{N}]/u.test(text[at - 1]) ? at : -1;
+}
+
+/**
  * Two spellings of one equation, reduced to the same string.
  *
  * Spacing macros and braces are notation for the typesetter, not part of what the equation says, so

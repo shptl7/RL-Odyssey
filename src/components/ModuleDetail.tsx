@@ -9,6 +9,7 @@ import MathBlock from './MathBlock';
 import TheoryNarrative from './TheoryNarrative';
 import RunningHead from './RunningHead';
 import { figureDomId, sectionDomId } from '../utils/anchors';
+import { sectionHref } from '../hooks/useModuleRoute';
 import { useProgress } from '../hooks/progressContext';
 import { useDialog } from '../hooks/useDialog';
 import { extraVisualizations, visualizationMap } from './labRegistry';
@@ -341,6 +342,54 @@ export default function ModuleDetail({
               </figcaption>
               <blockquote className="t-h3">{mod.keyInsight}</blockquote>
             </figure>
+
+            {/**
+             * The chapter's own contents, the way a book opens a long chapter.
+             *
+             * These run to five thousand words down one scroll, and until now the only ways to move
+             * inside one were to scroll it or to read the running head after arriving somewhere. A
+             * contents is what a book gives a reader at the top: the shape of the argument before
+             * they start it, and a way to the middle of it afterwards.
+             *
+             * Set as a contents rather than as navigation — numbers, leaders, titles — and derived
+             * from the same array the narrative renders, so it cannot list a section that is not
+             * there or miss one that is.
+             */}
+            {theorySections && theorySections.length > 0 && (
+              <nav className="measure mb-16" aria-labelledby="chapter-contents-title">
+                <h3
+                  id="chapter-contents-title"
+                  className="t-caption border-b border-rule pb-3 mb-5"
+                >
+                  in this chapter
+                </h3>
+                <ol className="fig-list list-none">
+                  {theorySections.map((section, i) => (
+                    <li key={i} className="fig-list-row">
+                      <a
+                        href={sectionHref(mod.id, i + 1)}
+                        onClick={event => {
+                          if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+                          /* Handled rather than followed, for the same reason the equation
+                             citations are: this site routes on the hash, so letting it navigate
+                             would replace the chapter's route with one naming a section and lose
+                             the chapter. */
+                          event.preventDefault();
+                          scrollAfterPaint(sectionDomId(number, i + 1));
+                        }}
+                        className="t-body hover:text-accent-deep transition-colors"
+                      >
+                        {section.heading}
+                      </a>
+                      <span className="fig-list-leader" aria-hidden="true" />
+                      <span className="t-caption whitespace-nowrap">
+                        §{number}.{i + 1}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            )}
 
             {theorySections && (
               <TheoryNarrative

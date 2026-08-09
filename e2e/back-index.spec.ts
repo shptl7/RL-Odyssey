@@ -26,7 +26,8 @@ test('a chapter reference opens that chapter', async ({ page }) => {
   await page.getByLabel(/run a finger/).fill('Baird');
 
   const entry = page.locator('#index li').first();
-  await expect(entry).toContainText("Baird's counterexample");
+  // Typographic apostrophe: the prose is set in them, and the index keeps the capital through one.
+  await expect(entry).toContainText('Baird’s counterexample');
   await entry.locator('a').first().click();
 
   await expect(page.getByRole('dialog')).toBeVisible();

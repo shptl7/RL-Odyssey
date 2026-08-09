@@ -88,6 +88,17 @@ describe('index case', () => {
     }
   });
 
+  it('keeps it on a possessive, whichever apostrophe the prose uses', () => {
+    /**
+     * The name table held `Baird's` with a typewriter apostrophe. The day the prose was set in
+     * typographic marks the lookup stopped matching and the site's own counterexample became
+     * "baird’s counterexample" in the index — a table failing open, silently, on a change made
+     * three files away.
+     */
+    expect(find('Baird’s counterexample'), 'Baird’s counterexample').toBeDefined();
+    expect(find('baird’s counterexample'), 'lowercased').toBeUndefined();
+  });
+
   it('drops the leading article, and alphabetises without it', () => {
     const triad = find('deadly triad');
     expect(triad, 'the gloss says "the deadly triad"').toBeDefined();

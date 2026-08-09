@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { modules } from '../curriculum';
 import { labCount } from '../../components/labRegistry';
-import { sectionForFormula, theory, theoryFor } from './index';
+import { anchorFor, findAnchor, sectionForFormula, theory, theoryFor } from './index';
 import type { TheorySection } from './types';
 
 import { OPTIMAL_RETURN, DEFAULT_CONFIG } from '../../rl/tabular';
@@ -336,6 +336,110 @@ describe('bare figures in the body', () => {
       const used = chapter.some(({ section }) => new RegExp(pattern.source).test(section.body));
       expect(used, `chapter "${id}" no longer contains ${pattern.source}; drop the exemption`).toBe(true);
     }
+  });
+});
+
+describe('typesetting', () => {
+  /**
+   * Typewriter marks, in prose set in a text serif.
+   *
+   * The audit found fifty-five straight apostrophes and eight straight double quotes across the
+   * narratives — the most visible typesetting error a serif page can have, and the sort that
+   * arrives one paragraph at a time and is never noticed as a whole. Checked here rather than left
+   * to a proofread, because the next paragraph written will contain one.
+   *
+   * The prime and double-prime are not exempted. Nothing on this site measures feet or inches, and
+   * every quantity that could is set as maths, where KaTeX owns the glyph.
+   */
+  const TYPEWRITER: [string, RegExp][] = [
+    ['straight apostrophe', /'/],
+    ['straight double quote', /"/],
+    ['three dots for an ellipsis', /\.\.\./],
+    ['a double space', /\S {2,}\S/],
+  ];
+
+  it('sets the narrative in typographic marks', () => {
+    for (const { id, index, section } of allSections) {
+      for (const [name, pattern] of TYPEWRITER) {
+        const fields = [section.body, section.heading, section.note ?? ''];
+        for (const field of fields) {
+          expect(pattern.test(field), `${id}[${index}] has a ${name}`).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('sets the chapter furniture the same way', () => {
+    // The prose fields only. A URL is not prose and an apostrophe in one is a character in an
+    // address, which is why `resources[].url` is not in this list.
+    for (const mod of modules) {
+      const prose = [
+        mod.title,
+        mod.subtitle,
+        mod.blurb,
+        mod.keyInsight,
+        mod.vizDescription,
+        ...mod.concepts,
+        ...mod.algorithms,
+        ...mod.resources.map(r => r.title),
+      ];
+      for (const [name, pattern] of TYPEWRITER) {
+        for (const field of prose) {
+          expect(pattern.test(field), `${mod.id} "${field.slice(0, 40)}" has a ${name}`).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('finds marks to look for', () => {
+    // Guards the guard: a pattern that had stopped matching would make both tests above vacuous.
+    expect(TYPEWRITER.every(([, pattern]) => pattern.test(`he said "it's fine"...  now`))).toBe(true);
+  });
+});
+
+describe('margin glosses and the lines they annotate', () => {
+  const glossed = allSections.filter(({ section }) => section.note !== undefined);
+
+  it('finds glosses to check', () => {
+    // Guards the guard: an empty list would make every assertion below vacuous.
+    expect(glossed.length).toBeGreaterThan(8);
+  });
+
+  it('anchors every gloss to a phrase that is actually in its body', () => {
+    /**
+     * The assertion the whole arrangement rests on. A gloss whose anchor is not in the body has no
+     * line to sit beside, so it falls back to the head of the section — which is where they all sat
+     * before, with nothing in the text saying where they belonged. That failure is invisible on the
+     * page: the note still renders, in a place that looks deliberate.
+     */
+    for (const { id, index, section } of glossed) {
+      const anchor = anchorFor(section);
+      expect(anchor, `${id}[${index}] gloss has no anchor`).toBeDefined();
+
+      const found = section.body
+        .split(/\n\s*\n/)
+        .some(paragraph => findAnchor(paragraph, anchor!) !== -1);
+      expect(found, `${id}[${index}] anchor "${anchor}" is not in the body`).toBe(true);
+    }
+  });
+
+  it('takes the term before the dash when no anchor is declared', () => {
+    const traces = theory.traces.find(s => s.note?.startsWith('eligibility trace'))!;
+    expect(traces.noteAnchor).toBeUndefined();
+    expect(anchorFor(traces)).toBe('eligibility trace');
+  });
+
+  it('drops a leading article, because the prose will not repeat one', () => {
+    const triad = theory.triad.find(s => s.note?.startsWith('the deadly triad'))!;
+    expect(anchorFor(triad)).toBe('deadly triad');
+  });
+
+  it('requires a word boundary at the start and allows any ending', () => {
+    // "trace" has to mark the "trace" in "traces"; it must not mark the one in "retrace".
+    expect(findAnchor('the traces decay', 'trace')).toBe(4);
+    expect(findAnchor('we retrace the walk', 'trace')).toBe(-1);
+    expect(findAnchor('Bootstrapped, once', 'bootstrapped')).toBe(0);
+    expect(findAnchor('nothing here', 'model')).toBe(-1);
   });
 });
 

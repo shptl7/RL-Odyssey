@@ -16,6 +16,20 @@ async function scrollChapterTo(page: import('@playwright/test').Page, y: number)
   await page.waitForTimeout(250);
 }
 
+/**
+ * Put a named part at the top of the chapter, rather than scrolling to a pixel.
+ *
+ * These used to scroll to 1200 and 2600 and assert which section was there, which was a fact about
+ * how tall the chapter happened to be — adding a contents list to the head of every chapter moved
+ * everything down by four hundred pixels and two of them began asserting the wrong section. What
+ * the strip has to do is name the part the reader is in, so the tests say which part and let the
+ * page decide where it is.
+ */
+async function scrollTo(page: import('@playwright/test').Page, domId: string) {
+  await page.locator(`#${domId}`).evaluate(el => el.scrollIntoView({ block: 'start' }));
+  await page.waitForTimeout(250);
+}
+
 test('stays out of the way while the chapter masthead is still on screen', async ({ page }) => {
   await page.goto('/#/module/td', { waitUntil: 'networkidle' });
 
@@ -28,16 +42,17 @@ test('stays out of the way while the chapter masthead is still on screen', async
 test('names the section the reader is inside, and keeps up as they move', async ({ page }) => {
   await page.goto('/#/module/td', { waitUntil: 'networkidle' });
 
-  await scrollChapterTo(page, 1200);
+  await scrollTo(page, 'sec-5-1');
   await expect(page.locator(HEAD)).toHaveAttribute('data-active', 'true');
   await expect(page.locator(HEAD)).toContainText('§5.1');
   await expect(page.locator(HEAD)).toContainText('Bootstrapping without a model');
 
-  await scrollChapterTo(page, 2600);
+  await scrollTo(page, 'sec-5-4');
   await expect(page.locator(HEAD)).toContainText('§5.4');
+  await expect(page.locator(HEAD)).toContainText('Learning about a policy you do not follow');
 
   // Back up, and it must come back rather than only ever advancing.
-  await scrollChapterTo(page, 1200);
+  await scrollTo(page, 'sec-5-1');
   await expect(page.locator(HEAD)).toContainText('§5.1');
 
   await scrollChapterTo(page, 0);
@@ -91,7 +106,7 @@ test('does not print', async ({ page }) => {
 test('keeps both halves legible on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 700 });
   await page.goto('/#/module/td', { waitUntil: 'networkidle' });
-  await scrollChapterTo(page, 2600);
+  await scrollTo(page, 'sec-5-4');
 
   /**
    * The chapter's name goes and the position stays: a reader chose this chapter, but where they are
@@ -107,21 +122,26 @@ test('keeps both halves legible on a phone', async ({ page }) => {
   });
 
   /**
-   * Which section is at 2600px depends on the measure — a narrower column makes the same chapter
-   * taller — so this asks that it names *a* section of this chapter and that the name arrives
-   * whole. Naming the section the desktop test names would be asserting the viewport width.
+   * The reference stays and the section's title goes with the chapter's.
+   *
+   * "§5.4 Learning about a policy you do not follow" is 49px too wide at this width. It used to be
+   * ellipsised, which this test caught: a locator that trails off mid-word is worse than a shorter
+   * one, and it was doing it on the longest headings — the ones a reader is most likely to be lost
+   * inside.
    */
-  await expect(page.locator(HEAD)).toContainText(/§5\.\d+ \w/, { useInnerText: true });
+  await expect(page.locator(HEAD)).toContainText('§5.4', { useInnerText: true });
+  await expect(page.locator(HEAD)).not.toContainText('Learning about a policy you do not follow', {
+    useInnerText: true,
+  });
 
   const clipped = await page.locator(HEAD).evaluate(node => {
     const inner = node.firstElementChild!;
-    const section = inner.lastElementChild!;
     return {
       strip: inner.scrollWidth - inner.clientWidth,
-      // `truncate` can ellipsis the section title without the strip itself overflowing.
-      section: section.scrollWidth - section.clientWidth,
+      // Nothing inside it may be clipped either: showing less is the answer, not trailing off.
+      parts: [...inner.children].map(c => c.scrollWidth - c.clientWidth),
     };
   });
   expect(clipped.strip, 'the strip overflows its own width').toBe(0);
-  expect(clipped.section, 'the section name is ellipsised').toBe(0);
+  expect(clipped.parts, 'something in the strip is ellipsised').toEqual([0, 0]);
 });

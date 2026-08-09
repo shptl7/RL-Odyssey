@@ -38,7 +38,7 @@ export const modules: Module[] = [
     ],
     algorithms: ["ε-Greedy", "UCB1", "Gradient Bandit", "Thompson Sampling"],
     vizDescription: "Arms whose values you cannot see, the estimates forming as they are pulled, and the reward each strategy gives up against the best of them",
-    keyInsight: "The fundamental tension in RL: should you exploit what you know or explore what you don't?",
+    keyInsight: "The fundamental tension in RL: should you exploit what you know or explore what you don’t?",
     resources: [
       { title: "Bandits Tutorial — Lilian Weng", url: "https://lilianweng.github.io/posts/2018-01-23-multi-armed-bandit/", type: "blog" },
       { title: "David Silver Lecture 9", url: "https://www.youtube.com/watch?v=sGuiWX07sKw", type: "video" }
@@ -154,7 +154,7 @@ export const modules: Module[] = [
     ],
     algorithms: ["TD(0)", "SARSA", "Q-Learning", "Expected SARSA", "n-step SARSA", "TD(λ)"],
     vizDescription: "SARSA and Q-learning on the same cliff, showing the route each one settles on and the values behind it",
-    keyInsight: "TD combines MC's model-free learning with DP's bootstrapping — updating estimates from estimates.",
+    keyInsight: "TD combines MC’s model-free learning with DP’s bootstrapping — updating estimates from estimates.",
     resources: [
       { title: "David Silver Lecture 5 — TD", url: "https://www.youtube.com/watch?v=0g4j2k_Ggc4", type: "video" },
       { title: "CliffWalking Env", url: "https://gymnasium.farama.org/environments/toy_text/cliff_walking/", type: "docs" }
@@ -213,7 +213,7 @@ export const modules: Module[] = [
     ],
     algorithms: ["Semi-Gradient TD(0)", "Semi-Gradient SARSA", "Linear Q-Learning", "Gradient MC"],
     vizDescription: "The same target fitted with different feature families and step sizes, with any run whose weights leave a sensible range flagged",
-    keyInsight: "We can't visit every state — function approximation lets us generalize from limited experience to vast state spaces.",
+    keyInsight: "We can’t visit every state — function approximation lets us generalize from limited experience to vast state spaces.",
     resources: [
       { title: "David Silver Lecture 6 — FA", url: "https://www.youtube.com/watch?v=UoPei5o4fps", type: "video" },
       { title: "DQN Paper (Mnih 2015)", url: "https://www.nature.com/articles/nature14236", type: "paper" }
@@ -227,7 +227,7 @@ export const modules: Module[] = [
     blurb: "Bootstrapping, off-policy sampling and function approximation are each safe alone. Together they can diverge.",
     concepts: [
       "The Deadly Triad",
-      "Baird's Counterexample",
+      "Baird’s Counterexample",
       "Off-Policy Divergence",
       "Importance Sampling Ratios",
       "Aliased Features",
@@ -242,7 +242,7 @@ export const modules: Module[] = [
       { name: "The Representable Answer", latex: "v_\\pi(s) = 0 \\ \\ \\forall s, \\quad \\text{attained at } \\mathbf{w} = \\mathbf{0}" }
     ],
     algorithms: ["Off-Policy Semi-Gradient TD(0)", "Tabular TD(0)", "On-Policy TD(0)"],
-    vizDescription: "Baird's seven-state counterexample with a switch for each leg of the triad, plotting every weight on a log axis as it diverges — or does not",
+    vizDescription: "Baird’s seven-state counterexample with a switch for each leg of the triad, plotting every weight on a log axis as it diverges — or does not",
     keyInsight: "The answer is zero, the approximator can express it exactly, and the weights leave anyway — until you remove any one of the three ingredients.",
     resources: [
       { title: "Sutton & Barto, Chapter 11", url: "http://incompleteideas.net/book/the-book-2nd.html", type: "book" }
@@ -271,8 +271,8 @@ export const modules: Module[] = [
       { name: "SARSA(λ) Update", latex: "Q(s,a) \\leftarrow Q(s,a) + \\alpha\\, \\delta_t\\, e_t(s,a)" }
     ],
     algorithms: ["TD(λ)", "n-step TD", "SARSA(λ)"],
-    vizDescription: "A six-state chain showing every state's trace as a height while the values converge, and SARSA(λ) on Cliff Walking at three trace lengths",
-    keyInsight: "One decaying number per state turns a rule that needs the future into one you can run online — exactly equivalent if the updates wait for the episode's end, a close approximation if they don't.",
+    vizDescription: "A six-state chain showing every state’s trace as a height while the values converge, and SARSA(λ) on Cliff Walking at three trace lengths",
+    keyInsight: "One decaying number per state turns a rule that needs the future into one you can run online — exactly equivalent if the updates wait for the episode’s end, a close approximation if they don’t.",
     resources: [
       { title: "Sutton & Barto, Chapter 12", url: "http://incompleteideas.net/book/the-book-2nd.html", type: "book" }
     ]

@@ -256,19 +256,47 @@ test('every section is numbered, and every chapter glosses one of its own terms'
   for (const [index, chapter] of CHAPTER_TILES.entries()) {
     await page.goto(`/#/module/${chapter.id}`);
 
-    const notes = page.locator('.margin-note');
+    /**
+     * One number per section, and it is at the section's head. Counting `.margin-note` would no
+     * longer say this: a glossed section has two margin notes now, because a gloss moved to the
+     * paragraph it annotates and the number stayed where a number belongs.
+     */
     const sections = await page.locator('.t-prose section').count();
-    await expect(notes, chapter.id).toHaveCount(sections);
+    await expect(page.locator('.margin-note-number'), chapter.id).toHaveCount(sections);
 
     // Numbered from the chapter, so §5.2 is the second section of chapter five.
-    await expect(notes.first().locator('.margin-note-number'), chapter.id).toHaveText(
+    await expect(page.locator('.margin-note-number').first(), chapter.id).toHaveText(
       `§${index + 1}.1`
     );
 
-    // One authored gloss per chapter, at minimum.
-    const glosses = await page.locator('.margin-note .margin-note-body').count();
+    // One authored gloss per chapter, at minimum, and every one of them tied to a word.
+    const glosses = await page.locator('.margin-note--gloss').count();
     expect(glosses, `${chapter.id} has no margin gloss`).toBeGreaterThan(0);
+    await expect(page.locator('.gloss-anchor'), `${chapter.id} anchors`).toHaveCount(glosses);
   }
+});
+
+test('a gloss sits beside the line it is about, not at the top of the section', async ({ page }) => {
+  await page.setViewportSize({ width: 1350, height: 1000 });
+  await page.goto('/#/module/td', { waitUntil: 'networkidle' });
+
+  /**
+   * §5.1 glosses "bootstrapping" and its body never uses that word — it says "Dynamic programming
+   * bootstrapped". That is the case the declared anchor exists for, and the one where the old
+   * arrangement was most obviously adrift: the note defined a term the reader could not find.
+   */
+  const anchor = page.locator('.gloss-anchor').first();
+  await expect(anchor).toHaveText('bootstrapped');
+
+  const gloss = page.locator('.margin-note--gloss').first();
+  await expect(gloss).toContainText('bootstrapping — updating an estimate');
+
+  // The note's top is within a line or two of the marked word's, which is what "beside" means.
+  const [markTop, noteTop] = await Promise.all([
+    anchor.evaluate(el => el.getBoundingClientRect().top),
+    gloss.evaluate(el => el.getBoundingClientRect().top),
+  ]);
+  expect(Math.abs(markTop - noteTop), 'the gloss is not beside its word').toBeLessThan(60);
 });
 
 test('every chapter starts at its own beginning, however you arrived', async ({ page }) => {

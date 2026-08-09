@@ -33,7 +33,9 @@ test('an equation inks in when the typesetter finally arrives', async ({ page })
    * render rather than in the markup, because a placeholder that animated would be announcing the
    * wrong event.
    */
-  await page.getByRole('dialog').evaluate(el => el.scrollTo(0, 1400));
+  // Scrolled to the first equation rather than to a pixel: the chapter contents moved every
+  // offset in this chapter down when it landed at the head of one.
+  await page.locator('figure.equation').first().scrollIntoViewIfNeeded();
   const math = page.locator('.math-block.ink-in').first();
   await math.waitFor({ timeout: 20000 });
   await expect(math).toBeVisible();

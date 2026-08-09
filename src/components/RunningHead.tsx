@@ -105,9 +105,19 @@ export default function RunningHead({ scroller, chapter, chapterTitle, entries }
           ch. {String(chapter).padStart(2, '0')}
           <span className="hidden sm:inline"> · {chapterTitle}</span>
         </span>
+        {/**
+         * On a phone the reference goes alone.
+         *
+         * "§5.4 Learning about a policy you do not follow" is 49px too wide at 375px and was being
+         * ellipsised — a locator that trails off is worse than a shorter one, and the ellipsis was
+         * landing mid-word on exactly the longest headings, which are the ones a reader is most
+         * likely to be lost inside. Showing less is the answer, the same one the chapter's own name
+         * gets one level up. The heading itself is never far away on a narrow measure.
+         */}
         {active && (
-          <span className="t-caption text-ink truncate">
-            {active.ref} {active.title}
+          <span className="t-caption text-ink whitespace-nowrap">
+            {active.ref}
+            <span className="hidden sm:inline"> {active.title}</span>
           </span>
         )}
       </div>

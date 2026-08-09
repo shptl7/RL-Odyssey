@@ -1,8 +1,25 @@
+import { Fragment, type ReactNode } from 'react';
 import MathBlock from './MathBlock';
 import { EndMark } from './PrintFurniture';
 import { figureHref } from '../hooks/useModuleRoute';
 import { sectionDomId } from '../utils/anchors';
+import { anchorFor, findAnchor } from '../data/theory';
 import type { TheorySection } from '../data/theory/types';
+
+/** The paragraph, with the anchor set in the structure ink the note beside it is set in. */
+function markAnchor(text: string, anchor: string | undefined): ReactNode {
+  if (!anchor) return text;
+  const at = findAnchor(text, anchor);
+  if (at === -1) return text;
+
+  return (
+    <>
+      {text.slice(0, at)}
+      <span className="gloss-anchor">{text.slice(at, at + anchor.length)}</span>
+      {text.slice(at + anchor.length)}
+    </>
+  );
+}
 
 interface TheoryNarrativeProps {
   sections: readonly TheorySection[];
@@ -41,24 +58,28 @@ export default function TheoryNarrative({
           const lab = section.lab;
           const href = lab ? figureHref(lab.moduleId, lab.figure ?? 1) : undefined;
 
+          const paragraphs = section.body.split(/\n\s*\n/);
+          const anchor = anchorFor(section);
+          const anchorAt = anchor ? paragraphs.findIndex(p => findAnchor(p, anchor) !== -1) : -1;
+
           return (
           /* Addressable, because the equation summary at the foot of the chapter cites these by
              number and a citation you cannot follow is a decoration. */
           <section key={i} id={sectionDomId(chapter, i + 1)} className="scroll-mt-6">
             {/**
-             * The margin note, first in the section so the float lands beside the heading rather
-             * than beside whatever paragraph happens to follow it.
+             * The section's own margin: the number, and the lab pointer when there is one.
              *
-             * It carries the section number always, and the lab pointer when there is one. The
-             * pointer used to be set inline beneath the prose, where it interrupted the argument to
-             * suggest an errand — which is the definition of something that belongs in a margin.
+             * Both are about the section as a whole, so both belong at its head. The gloss used to
+             * be here too and is not any more — a gloss is about a word, and a marginal note that
+             * defines a word belongs beside the line the word is on. See below.
+             *
+             * The pointer used to be set inline beneath the prose, where it interrupted the argument
+             * to suggest an errand — which is the definition of something that belongs in a margin.
              */}
             <aside className="margin-note">
               <span className="margin-note-number">
                 §{chapter}.{i + 1}
               </span>
-
-              {section.note && <span className="margin-note-body block mb-3">{section.note}</span>}
 
               {/**
                * The pointer names a plate, not a chapter.
@@ -102,17 +123,35 @@ export default function TheoryNarrative({
 
             <h4 className="t-h3 mb-4">{section.heading}</h4>
 
-            {section.body.split(/\n\s*\n/).map((paragraph, p, all) => {
+            {paragraphs.map((paragraph, p, all) => {
               /* The end-mark goes on the last paragraph of the last section, and nowhere else — it
                  closes the argument, so one per chapter. A formula or a lab link may follow it,
                  which is correct: those are apparatus, not more argument. */
               const closes = i === sections.length - 1 && p === all.length - 1;
 
               return (
-                <p key={p} className="t-body">
-                  {paragraph.trim()}
-                  {closes && <EndMark />}
-                </p>
+                <Fragment key={p}>
+                  {/**
+                   * The gloss, beside the line it is about.
+                   *
+                   * It used to sit at the head of the section with nothing in the text marking where
+                   * it belonged: chapter 5's note defines "bootstrapping" and the word it defines is
+                   * three paragraphs further down. A marginal note in print is tied to a point, so
+                   * this one is — the float starts at the paragraph containing the term, and the
+                   * term itself is set in the same structure ink the note is, which is the whole of
+                   * the marking. No superscript, no rule, no marker glyph: two blue things on one
+                   * screen is enough, and the alternative is apparatus about apparatus.
+                   */}
+                  {section.note && p === anchorAt && (
+                    <aside className="margin-note margin-note--gloss">
+                      <span className="margin-note-body">{section.note}</span>
+                    </aside>
+                  )}
+                  <p className="t-body">
+                    {p === anchorAt ? markAnchor(paragraph.trim(), anchor) : paragraph.trim()}
+                    {closes && <EndMark />}
+                  </p>
+                </Fragment>
               );
             })}
 

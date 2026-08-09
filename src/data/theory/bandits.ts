@@ -10,6 +10,8 @@ What remains when you remove sequence is the part of the problem that never goes
   {
     heading: 'The value of an action',
     note: 'action value — the mean reward an action returns, which is the only thing there is to learn here',
+    // The prose defines the term without naming it.
+    noteAnchor: 'the value of an action',
     body: `Define the value of an action as the reward you expect from it. This is the object every bandit method estimates, and writing it down makes clear why the problem is hard: the expectation is taken over a distribution you have no access to. You never observe this quantity. You only ever observe individual rewards drawn from it.
 
 So the goal is not to compute the value of an action but to estimate it from samples, and to do so while the estimates themselves are steering which action you sample next. An action you have not tried has no samples, and an action you have tried once has a very poor estimate — but you cannot tell which case you are in by looking at the estimate alone.`,
@@ -26,7 +28,7 @@ Stored naively, that average needs every past reward. It does not have to. Rewri
     heading: 'Spending samples on purpose',
     body: `A method that always takes the action with the highest current estimate can lock onto a bad action forever: one unlucky early sample from the best action is enough to stop it ever being tried again. Some deliberate exploration is required.
 
-The cheapest fix is to act greedily most of the time and pick uniformly at random the rest of the time. This is what the epsilon-greedy rule does, and at the value of 0.1 that the site's other tabular labs use, a tenth of all steps go to exploring. It works, and it never stops working, but it is indiscriminate: it is as likely to re-sample an action it has already established is poor as one it knows nothing about.
+The cheapest fix is to act greedily most of the time and pick uniformly at random the rest of the time. This is what the epsilon-greedy rule does, and at the value of 0.1 that the site’s other tabular labs use, a tenth of all steps go to exploring. It works, and it never stops working, but it is indiscriminate: it is as likely to re-sample an action it has already established is poor as one it knows nothing about.
 
 Upper-confidence-bound selection spends exploration more carefully. It adds a bonus that grows with how long an action has gone untried and shrinks as evidence accumulates, then acts greedily with respect to the sum. The effect is that uncertainty itself becomes attractive, so exploration concentrates where the estimates are weakest and fades where they are firm.`,
     formula: {
@@ -39,7 +41,7 @@ Upper-confidence-bound selection spends exploration more carefully. It adds a bo
     heading: 'What this costs you',
     body: `Every one of these methods has a knob, and none of the knobs has a setting that is right in general. The exploration rate that finds the best action quickly also keeps paying for exploration long after the answer is settled. The step size that tracks a drifting payoff also refuses to converge on a stationary one. The confidence bonus that works well for rewards spread over a wide range is badly scaled for rewards confined to a narrow one — the constant in front of it is not dimensionless, and a value tuned for one reward scale misbehaves on another.
 
-This is the honest shape of the result: bandit algorithms do not remove the exploration problem, they let you choose how to pay for it. Keep that in mind through the later chapters, where the same knobs reappear with the added difficulty that an action's consequences now arrive many steps after you take it.`,
+This is the honest shape of the result: bandit algorithms do not remove the exploration problem, they let you choose how to pay for it. Keep that in mind through the later chapters, where the same knobs reappear with the added difficulty that an action’s consequences now arrive many steps after you take it.`,
     lab: {
       moduleId: 'bandits',
       note: 'The lab runs these strategies side by side and plots how much reward each one gives up over time.',

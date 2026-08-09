@@ -489,7 +489,20 @@ body::after {
     text-wrap: pretty;
   }
 
+  /**
+   * `:first-of-type` on the section rather than `h4 + p`, because adjacency is the wrong test.
+   *
+   * A section's first paragraph is flush whatever happens to sit between it and the heading, and
+   * something does now: a gloss anchored to the first paragraph is an `aside` in exactly that gap,
+   * which broke `h4 + p` and indented the opening line of every glossed section — an indent against
+   * nothing, which is the one case the rule below exists to prevent. Measured before and after: 19.2px
+   * where it should have been 0.
+   *
+   * The adjacency selectors stay for the paragraph that follows a figure, a rule or a list
+   * mid-section, which is a different question and one adjacency answers correctly.
+   */
   .t-prose > p:first-child,
+  .t-prose section > p:first-of-type,
   .t-prose h2 + p,
   .t-prose h3 + p,
   .t-prose h4 + p,
@@ -1346,6 +1359,30 @@ body::after {
     font-family: var(--font-sans);
     font-size: 12px;
     line-height: 16px;
+  }
+
+  /**
+   * The gloss floats beside the line it is about rather than at the head of the section.
+   *
+   * No `clear: right`, unlike the section's own note: the number is a 16px float at the top and
+   * clearing it would push a gloss anchored to the first paragraph a whole line down, away from the
+   * thing it annotates. They cannot collide — the number occupies one line and the gloss starts at
+   * a paragraph below it.
+   */
+  .margin-note--gloss {
+    clear: none;
+  }
+
+  /**
+   * The word the gloss defines, in the ink the gloss is set in.
+   *
+   * The entire marking. A superscript marker or a leader rule would be apparatus pointing at
+   * apparatus; two things in the structure ink on one screen is enough for an eye to pair them, and
+   * the palette already means "blue is not the argument". Nothing else changes — no weight, no
+   * italic, no underline, because the word is still part of the sentence and has to read as one.
+   */
+  .gloss-anchor {
+    color: var(--second-ink);
   }
 
   /**

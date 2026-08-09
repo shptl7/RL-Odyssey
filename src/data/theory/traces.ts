@@ -24,9 +24,9 @@ Call this the forward view: computing it at time t means looking ahead at return
     note: 'eligibility trace — one number per state, decayed each step and bumped on a visit',
     body: `Here is a way to get the same average without looking ahead. For every state, keep one extra number: its eligibility trace, decayed by a fixed fraction each step and incremented by one on a visit, so a recently visited state carries a trace near one and a long-past one has decayed toward zero. Run ordinary one-step TD, but apply the single TD error already in hand to every state in proportion to its trace, instead of only to the state just left.
 
-This is the backward view: it needs nothing but what has already happened, so it updates after every transition exactly as TD(0) does. It is more than a plausible heuristic — hold its updates back and apply them together at the end of an episode, and for each state the sum of them equals what the forward lambda-return would have produced had you waited for the future. The agreement is between those sums, not between the individual updates, which differ step by step. That equivalence is the chapter's central result, the reason the trick is principled rather than convenient.
+This is the backward view: it needs nothing but what has already happened, so it updates after every transition exactly as TD(0) does. It is more than a plausible heuristic — hold its updates back and apply them together at the end of an episode, and for each state the sum of them equals what the forward lambda-return would have produced had you waited for the future. The agreement is between those sums, not between the individual updates, which differ step by step. That equivalence is the chapter’s central result, the reason the trick is principled rather than convenient.
 
-The lab's chain runs at a discount of 0.95, and because the chain is small and deterministic its correct values are known exactly, so what you watch is the estimate converging toward a value already known, not merely settling somewhere stable.`,
+The lab’s chain runs at a discount of 0.95, and because the chain is small and deterministic its correct values are known exactly, so what you watch is the estimate converging toward a value already known, not merely settling somewhere stable.`,
     formula: {
       name: 'Accumulating trace',
       latex: 'e_t(s) = \\gamma\\lambda\\, e_{t-1}(s) + \\mathbb{1}[S_t = s]',
@@ -61,6 +61,6 @@ On Cliff Walking, where the optimal route earns a return of -13, this shows up a
 
 There is a sharper failure than memory. The trace used here accumulates: a state or pair visited twice in quick succession is credited twice, and its trace can climb past one. On a task where a misstep sends the agent back to the start rather than ending the episode, a state near the misstep can be revisited many times before the episode ends, building a trace that a later TD error then multiplies into an outsized update. Replacing traces, which cap the count at one instead of adding to it, fix this, and this module does not implement them.
 
-The equivalence claimed earlier holds only if the backward view is kept offline as well, its updates applied at the episode's end. Run it online — bootstrapping on values still changing — and it becomes an approximation rather than an identity. True online TD(lambda) closes that gap.`,
+The equivalence claimed earlier holds only if the backward view is kept offline as well, its updates applied at the episode’s end. Run it online — bootstrapping on values still changing — and it becomes an approximation rather than an identity. True online TD(lambda) closes that gap.`,
   },
 ];

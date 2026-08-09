@@ -39,6 +39,18 @@ export interface TheorySection {
    * 90 characters, because the gutter is 176px wide.
    */
   note?: string;
+  /**
+   * The phrase in `body` the note annotates, so the gloss can sit beside the line it is about.
+   *
+   * Defaults to the term before the em dash in `note`, which is where nine of the thirteen glosses
+   * land on their own. The other four define a term the prose states rather than names — chapter 5
+   * glosses "bootstrapping" over a sentence that says "Dynamic programming bootstrapped" — and a
+   * stemmer guessing at that would be a worse thing to own than four declarations.
+   *
+   * `theory.test.ts` requires every gloss to resolve to a phrase actually in its body, so a note
+   * cannot quietly come loose from the text it annotates.
+   */
+  noteAnchor?: string;
   /** Figures in `body` that the code owns. */
   cites?: readonly TheoryCitation[];
 }

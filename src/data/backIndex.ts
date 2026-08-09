@@ -51,7 +51,7 @@ const KEEP_CAPITAL = new Set([
   'Dyna-Q+',
   'Thompson',
   'Baird',
-  "Baird's",
+  'Bairds',
   'Q-Learning',
   'Q-learning',
   'Fourier',
@@ -74,18 +74,30 @@ function isAcronym(word: string): boolean {
   return latin.length >= 2 && latin === latin.toUpperCase();
 }
 
+/**
+ * Is this word one of the names that keeps its capital?
+ *
+ * Compared with apostrophes stripped, so the set holds one spelling of a possessive rather than
+ * two. It held `Baird's` with a typewriter apostrophe, and the day the prose was set in typographic
+ * marks the site's own counterexample quietly became "baird’s counterexample" in the index — a
+ * lookup failing open, which is the way this kind of table always breaks.
+ */
+function isName(word: string): boolean {
+  return KEEP_CAPITAL.has(word.replace(/['’]/g, ''));
+}
+
 /** Lower a title-cased term to index case, leaving the names that have to keep their capitals. */
 function toIndexCase(term: string): string {
   return term
     .split(' ')
     .map(word => {
       if (isAcronym(word)) return word;
-      if (KEEP_CAPITAL.has(word)) return word;
+      if (isName(word)) return word;
       // A hyphenated compound may carry a name on either side: Dyna-Q+, Q-Learning, Monte-Carlo.
-      if (word.includes('-') && word.split('-').some(part => KEEP_CAPITAL.has(part))) {
+      if (word.includes('-') && word.split('-').some(isName)) {
         return word
           .split('-')
-          .map(part => (KEEP_CAPITAL.has(part) || isAcronym(part) ? part : part.toLowerCase()))
+          .map(part => (isName(part) || isAcronym(part) ? part : part.toLowerCase()))
           .join('-');
       }
       return word.toLowerCase();

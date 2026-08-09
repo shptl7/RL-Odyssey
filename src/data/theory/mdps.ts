@@ -12,11 +12,11 @@ This matters because failure here is quiet. If your state omits something that m
   {
     heading: 'Returns, and why discounting is not a trick',
     note: 'discounting — weighting a reward by how many steps away it is, so an unbounded sum still converges',
-    body: `The agent's objective is cumulative reward, not immediate reward. That distinction is the entire reason this subject is harder than supervised learning: the action that looks best now may lead somewhere you cannot recover from, and the signal that tells you so arrives much later.
+    body: `The agent’s objective is cumulative reward, not immediate reward. That distinction is the entire reason this subject is harder than supervised learning: the action that looks best now may lead somewhere you cannot recover from, and the signal that tells you so arrives much later.
 
 Summing reward over an unbounded future creates a problem, though. For a task that never terminates, the sum need not converge, and comparing two infinite sums is not meaningful. Weighting each future reward by a factor raised to the number of steps until it arrives fixes this: with a factor below one and bounded rewards the sum is finite, so returns become comparable.
 
-Discounting is usually introduced as that mathematical convenience, but it is doing something substantive as well — it encodes how far ahead you care. At zero the agent is purely myopic and optimises immediate reward alone. As the factor approaches one it weighs distant reward almost equally with immediate reward, and becomes correspondingly harder to train, because credit has to travel further. The site's gridworld uses 0.9 and its Dyna maze uses 0.95, and those are choices about the problem rather than the algorithm.`,
+Discounting is usually introduced as that mathematical convenience, but it is doing something substantive as well — it encodes how far ahead you care. At zero the agent is purely myopic and optimises immediate reward alone. As the factor approaches one it weighs distant reward almost equally with immediate reward, and becomes correspondingly harder to train, because credit has to travel further. The site’s gridworld uses 0.9 and its Dyna maze uses 0.95, and those are choices about the problem rather than the algorithm.`,
     formula: {
       name: 'Discounted return',
       latex: 'G_t = \\sum_{k=0}^{\\infty} \\gamma^k R_{t+k+1}',
@@ -41,7 +41,7 @@ The consequence is worth stating plainly, because everything downstream depends 
   },
   {
     heading: 'Optimality',
-    body: `Among all policies there is always at least one that is at least as good as every other from every state simultaneously. That is not obvious — you might expect a trade-off, where a policy good from one state is poor from another — and the fact that no such trade-off exists is what makes "solve the MDP" a coherent goal rather than a negotiation.
+    body: `Among all policies there is always at least one that is at least as good as every other from every state simultaneously. That is not obvious — you might expect a trade-off, where a policy good from one state is poor from another — and the fact that no such trade-off exists is what makes “solve the MDP” a coherent goal rather than a negotiation.
 
 The optimal value function satisfies the same decomposition as before, with one change: instead of averaging over the actions a policy would take, take the best action. That single substitution has a large consequence. Averaging is linear, so the earlier system could in principle be solved by linear algebra. A maximum is not linear, so the optimality equations cannot be, and iterative methods become the only practical route.
 
