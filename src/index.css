@@ -920,6 +920,69 @@ body::after {
    * is not one. Below 560px the two columns stack, because 88px plus a reading measure does not fit.
    */
   /**
+   * Margin notes.
+   *
+   * The chapter column is 960px and the reading measure is capped at 720, so roughly 190px sits
+   * empty to the right of every paragraph. This is what a book puts there: the section number, and
+   * pointers that would interrupt the argument if they were set in it.
+   *
+   * Floated with a negative margin larger than its own width — 192 against 176 — which is what puts
+   * the box entirely outside the measure instead of carving a notch out of it. A float narrower than
+   * its negative margin reserves no space in the flow, so the prose keeps its full width and its
+   * rag; anything else and every annotated paragraph would be a different width from its neighbours.
+   *
+   * `clear: right` so two notes near each other stack down the margin rather than overlapping.
+   */
+  .margin-note {
+    float: right;
+    clear: right;
+    width: 176px;
+    margin-right: -192px;
+    margin-bottom: 16px;
+    /* The structure ink: a margin note is apparatus, not argument. */
+    color: var(--second-ink);
+  }
+
+  .margin-note-number {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 16px;
+    margin-bottom: 4px;
+  }
+
+  .margin-note-body {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  /**
+   * Below 960px the column cannot hold a 720px measure and a 176px margin at once, so the note stops
+   * being a margin note and becomes what it is on paper when the page is too narrow: a small
+   * indented block in the flow, set off by a rule on the side it used to sit on.
+   */
+  @media (max-width: 959px) {
+    .margin-note {
+      float: none;
+      width: auto;
+      margin-right: 0;
+      margin-top: 8px;
+      padding-left: 12px;
+      border-left: 1px solid var(--rule);
+    }
+
+    .margin-note-number {
+      display: inline;
+      margin-right: 8px;
+    }
+
+    .margin-note-body {
+      display: inline;
+    }
+  }
+
+  /**
    * The list of figures: number, leader, title.
    *
    * The leader is a dotted bottom border on an element that grows to fill whatever is left, which is

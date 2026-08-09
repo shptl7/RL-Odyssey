@@ -217,3 +217,53 @@ test('announces the map as links once it has any', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.gw-map')).toHaveAttribute('role', 'img');
 });
+
+test('sets notes in the margin without taking width from the prose', async ({ page }) => {
+  /**
+   * The regression this exists to catch: a right float inside the measure carves a notch out of the
+   * text instead of sitting beside it, and every annotated paragraph ends up a different width from
+   * its neighbours. The negative margin has to exceed the note's own width for that not to happen —
+   * 192 against 176 — and nothing about the rendered result says which of those two numbers is
+   * larger, so it has to be measured.
+   */
+  await page.setViewportSize({ width: 1350, height: 1000 });
+  await page.goto('/#/module/td');
+  // The chapter template is a lazy chunk; `evaluate` does not wait for it the way a locator does.
+  await expect(page.locator('.margin-note').first()).toBeVisible();
+
+  const widths = await page.evaluate(() => {
+    const paragraphs = [...document.querySelectorAll('.t-prose p')];
+    return [...new Set(paragraphs.map(p => Math.round(p.getBoundingClientRect().width)))];
+  });
+
+  expect(widths, 'paragraphs are not all one measure').toHaveLength(1);
+
+  // And the note is outside that measure, not inside it.
+  const clear = await page.evaluate(() => {
+    const note = document.querySelector('.margin-note')!.getBoundingClientRect();
+    const prose = document.querySelector('.t-prose p')!.getBoundingClientRect();
+    return note.left >= prose.right;
+  });
+  expect(clear, 'the note overlaps the text column').toBe(true);
+});
+
+test('every section is numbered, and every chapter glosses one of its own terms', async ({
+  page,
+}) => {
+  for (const [index, chapter] of CHAPTER_TILES.entries()) {
+    await page.goto(`/#/module/${chapter.id}`);
+
+    const notes = page.locator('.margin-note');
+    const sections = await page.locator('.t-prose section').count();
+    await expect(notes, chapter.id).toHaveCount(sections);
+
+    // Numbered from the chapter, so §5.2 is the second section of chapter five.
+    await expect(notes.first().locator('.margin-note-number'), chapter.id).toHaveText(
+      `§${index + 1}.1`
+    );
+
+    // One authored gloss per chapter, at minimum.
+    const glosses = await page.locator('.margin-note .margin-note-body').count();
+    expect(glosses, `${chapter.id} has no margin gloss`).toBeGreaterThan(0);
+  }
+});

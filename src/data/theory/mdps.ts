@@ -11,6 +11,7 @@ This matters because failure here is quiet. If your state omits something that m
   },
   {
     heading: 'Returns, and why discounting is not a trick',
+    note: 'discounting — weighting a reward by how many steps away it is, so an unbounded sum still converges',
     body: `The agent's objective is cumulative reward, not immediate reward. That distinction is the entire reason this subject is harder than supervised learning: the action that looks best now may lead somewhere you cannot recover from, and the signal that tells you so arrives much later.
 
 Summing reward over an unbounded future creates a problem, though. For a task that never terminates, the sum need not converge, and comparing two infinite sums is not meaningful. Weighting each future reward by a factor raised to the number of steps until it arrives fixes this: with a factor below one and bounded rewards the sum is finite, so returns become comparable.

@@ -15,6 +15,7 @@ The deeper problem is that a table cannot generalise. Two nearly identical state
   },
   {
     heading: 'Values as a parameterised function',
+    note: 'generalisation — one weight moves every state whose features touch it, so states share what they learn',
     body: `Replace the table with a function: a vector of weights, far shorter than the number of states, and a rule for turning a state and those weights into a value. Learning becomes adjusting the weights rather than filling in cells.
 
 The simplest useful form is linear. Represent each state as a fixed vector of features, and let the value be a weighted sum of them. The weights are learned; the features are not. Updating a weight moves the value of every state whose feature vector touches it, which is generalisation — arriving as a direct consequence of the representation rather than as a mechanism you added.

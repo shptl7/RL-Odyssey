@@ -11,6 +11,7 @@ So the method is almost embarrassingly direct. Play episodes. For each state you
   },
   {
     heading: 'Averaging complete returns',
+    note: 'Monte Carlo — estimating a value by averaging the returns actually observed, never bootstrapping',
     body: `This estimator is unbiased. Each recorded return is a genuine sample of the quantity you want, so the average converges to the true value as episodes accumulate, and it does so without assuming anything about the environment beyond that episodes end.
 
 It also has a property worth appreciating by contrast with the last chapter: it never bootstraps. Every estimate rests on observed rewards alone, never on another estimate. That makes each state's estimate independent of the others, so an error in one cannot propagate into its neighbours — which is a real advantage when your state representation is imperfect, because a badly-chosen state cannot contaminate the rest of the table.

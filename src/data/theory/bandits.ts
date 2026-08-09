@@ -9,6 +9,7 @@ What remains when you remove sequence is the part of the problem that never goes
   },
   {
     heading: 'The value of an action',
+    note: 'action value — the mean reward an action returns, which is the only thing there is to learn here',
     body: `Define the value of an action as the reward you expect from it. This is the object every bandit method estimates, and writing it down makes clear why the problem is hard: the expectation is taken over a distribution you have no access to. You never observe this quantity. You only ever observe individual rewards drawn from it.
 
 So the goal is not to compute the value of an action but to estimate it from samples, and to do so while the estimates themselves are steering which action you sample next. An action you have not tried has no samples, and an action you have tried once has a very poor estimate — but you cannot tell which case you are in by looking at the estimate alone.`,

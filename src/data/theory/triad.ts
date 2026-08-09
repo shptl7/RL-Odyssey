@@ -3,6 +3,7 @@ import type { TheorySection } from './types';
 export const triadTheory: readonly TheorySection[] = [
   {
     heading: 'Three ingredients, and why you want all of them',
+    note: 'the deadly triad — bootstrapping, off-policy learning and function approximation, together',
     body: `Function approximation, bootstrapping, and off-policy learning are not three ways to make a mistake. Each solves a real problem on its own. Function approximation lets a method work once the state space is too large to store one number per state, which is almost every problem worth controlling. Bootstrapping lets an update use an estimate of what comes next instead of waiting for an episode to end, which is what makes learning happen online rather than only in hindsight. Off-policy learning lets you evaluate or improve one policy from experience a different policy produced, instead of discarding everything not generated under the policy you currently hold.
 
 Combine any two and the result is well understood and safe. Combine all three — approximate values, bootstrap the target, and train on another policy's data — and the guarantees that held for every pair disappear together. That combination is the deadly triad: not a list of mistakes to avoid, but a description of the methods you actually want, with a warning that using all three together is where safety stops.`,

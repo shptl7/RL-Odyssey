@@ -206,7 +206,7 @@ export default function ModuleDetail({ moduleId, onClose }: Props) {
               <blockquote className="t-h3">{mod.keyInsight}</blockquote>
             </figure>
 
-            {theorySections && <TheoryNarrative sections={theorySections} />}
+            {theorySections && <TheoryNarrative sections={theorySections} chapter={number} />}
 
             <section className="measure mb-16">
               <h3 className="t-caption border-b border-rule pb-3 mb-5">Core concepts</h3>
