@@ -9,7 +9,6 @@ playwright-report/
 test-results/
 coverage/
 
-
 # Logs
 *.log
 npm-debug.log*
