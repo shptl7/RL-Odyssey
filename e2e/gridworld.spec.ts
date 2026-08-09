@@ -351,11 +351,11 @@ test('leaves one overprinted pair per walk, and never fades them', async ({ page
   // One pair per walk, not one polyline for the session: the pairs composite against each other
   // inside the overlay, so an edge taken twice is visibly darker than one taken once. A single
   // polyline cannot do that — a shape does not blend with itself.
-  await expect(page.locator('.gw-trail-ink')).toHaveCount(3);
-  await expect(page.locator('.gw-trail-offset')).toHaveCount(3);
+  await expect(page.locator('.gw-trail .gw-trail-ink')).toHaveCount(3);
+  await expect(page.locator('.gw-trail .gw-trail-offset')).toHaveCount(3);
 
   const ink = await page.evaluate(() => {
-    const style = getComputedStyle(document.querySelector('.gw-trail-ink')!);
+    const style = getComputedStyle(document.querySelector('.gw-trail .gw-trail-ink')!);
     return {
       opacity: Number(style.strokeOpacity),
       width: style.strokeWidth,
@@ -372,10 +372,10 @@ test('leaves one overprinted pair per walk, and never fades them', async ({ page
   expect(ink.cap).toBe('round');
 
   // Walking home does not draw a line home: the reset teleports, so the next walk starts a segment.
-  const before = await page.locator('.gw-trail-ink').count();
+  const before = await page.locator('.gw-trail .gw-trail-ink').count();
   await page.getByRole('button', { name: 'walk from the start' }).click();
   await page.waitForTimeout(300);
-  expect(await page.locator('.gw-trail-ink').count()).toBe(before);
+  expect(await page.locator('.gw-trail .gw-trail-ink').count()).toBe(before);
 });
 
 test('lands the second plate exactly one pixel off register', async ({ page }) => {
@@ -391,8 +391,8 @@ test('lands the second plate exactly one pixel off register', async ({ page }) =
         .split(' ')
         .map(pair => pair.split(',').map(Number));
 
-    const ink = parse(document.querySelector('.gw-trail-ink')!);
-    const offset = parse(document.querySelector('.gw-trail-offset')!);
+    const ink = parse(document.querySelector('.gw-trail .gw-trail-ink')!);
+    const offset = parse(document.querySelector('.gw-trail .gw-trail-offset')!);
 
     return ink.map((point, i) => [offset[i][0] - point[0], offset[i][1] - point[1]]);
   });
@@ -403,7 +403,7 @@ test('lands the second plate exactly one pixel off register', async ({ page }) =
   }
 
   const lighter = await page.evaluate(() =>
-    Number(getComputedStyle(document.querySelector('.gw-trail-offset')!).strokeOpacity)
+    Number(getComputedStyle(document.querySelector('.gw-trail .gw-trail-offset')!).strokeOpacity)
   );
   expect(lighter).toBeCloseTo(0.14, 2);
 });
@@ -429,7 +429,7 @@ test('deepens over hot tiles and stays pale over cold paper', async ({ page }) =
 
   const geometry = await page.evaluate(() => {
     const points: { x: number; y: number }[] = [];
-    for (const line of document.querySelectorAll('.gw-trail-ink')) {
+    for (const line of document.querySelectorAll('.gw-trail .gw-trail-ink')) {
       for (const pair of line.getAttribute('points')!.split(' ')) {
         const [x, y] = pair.split(',').map(Number);
         points.push({ x, y });
@@ -564,11 +564,11 @@ test('teleports the agent and draws the whole route when motion is reduced', asy
 
   const started = Date.now();
   await page.locator('a[href="#/module/pg"]').click();
-  await expect(page.locator('.gw-trail-ink')).toHaveCount(1);
+  await expect(page.locator('.gw-trail .gw-trail-ink')).toHaveCount(1);
 
   // The entire route lands in one update. Nine stepped tiles would take a second and a half.
   const points = await page.evaluate(
-    () => document.querySelector('.gw-trail-ink')!.getAttribute('points')!.split(' ').length
+    () => document.querySelector('.gw-trail .gw-trail-ink')!.getAttribute('points')!.split(' ').length
   );
   expect(points).toBeGreaterThan(5);
   expect(Date.now() - started).toBeLessThan(900);
@@ -725,4 +725,63 @@ test('re-tints faster than it releases', async ({ page }) => {
   // One value, applied to both transitioned properties — which is what a single duration in a
   // two-property transition list computes to.
   expect(onHover).toBe('0.18s');
+});
+
+test('records each walk as its own plate on a contact sheet', async ({ page }) => {
+  /**
+   * Figure 2 says what each episode returned; this says what each episode did. Two walks can return
+   * the same number by taking quite different routes, which is the whole reason to print them side
+   * by side rather than trust the curve to have said it already.
+   */
+  await expect(page.locator('.contact-frame')).toHaveCount(0);
+
+  await page.locator('a[href="#/module/pg"]').click();
+  await expect(page.locator('.contact-frame')).toHaveCount(1);
+
+  await page.locator('a[href="#/module/bandits"]').click();
+  await expect(page.locator('.contact-frame')).toHaveCount(2);
+
+  // The plate carries the route, not a picture of one: a walk of N tiles is a polyline of N points.
+  const points = await page.evaluate(() => {
+    const line = document.querySelector('.contact-frame .gw-trail-ink');
+    return (line?.getAttribute('points') ?? '').trim().split(/\s+/).length;
+  });
+  expect(points, 'the first route is a single point').toBeGreaterThan(1);
+
+  // Announced with its return, since the plate itself carries no labels.
+  await expect(page.locator('.contact-plate').first()).toHaveAttribute(
+    'aria-label',
+    /^Episode 1, \d+ steps, returning 0\.\d\d$/
+  );
+});
+
+test('draws the contact sheet in the same two passes as the map', async ({ page }) => {
+  // A thumbnail that used a different ink would read as a different kind of mark. The failure this
+  // catches is real and was hit: the plates inherit nothing from `.gw-trail`, so the first version
+  // drew filled black polygons — a polyline defaults to a black fill and no stroke.
+  await page.locator('a[href="#/module/traces"]').click();
+  await expect(page.locator('.contact-frame')).toHaveCount(1);
+
+  const ink = await resolveToken(page, '--accent');
+  const drawn = await page.evaluate(() => {
+    const line = document.querySelector('.contact-frame .gw-trail-ink')!;
+    const s = getComputedStyle(line);
+    return { stroke: s.stroke, fill: s.fill, blend: getComputedStyle(line.parentElement!).mixBlendMode };
+  });
+
+  expect(drawn.fill, 'a filled polyline is a blob, not a route').toBe('none');
+  expect(drawn.blend).toBe('multiply');
+
+  /**
+   * Both sides parsed the same way. `resolveToken` returns whatever the property holds and that is
+   * not one format — `--accent` comes back as `rgb()` here while `--heat-N` comes back as hex — so a
+   * comparison that assumed either one reports a colour mismatch that is really a parser mismatch.
+   */
+  const rgb = (colour: string) => {
+    const hex = colour.trim().match(/^#([0-9a-fA-F]{6})/);
+    if (hex) return [0, 2, 4].map(i => parseInt(hex[1].slice(i, i + 2), 16));
+    return (colour.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+  };
+
+  expect(rgb(drawn.stroke), 'the sheet is not drawn in the data ink').toEqual(rgb(ink));
 });

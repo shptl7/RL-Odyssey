@@ -51,6 +51,29 @@ export function miniMapPosition(tile: TileKey) {
   };
 }
 
+/**
+ * The centre of a tile in map coordinates, which is where a route drawn across the map has to turn.
+ *
+ * In the same space as `miniMapPosition`, so a polyline built from these lands on the plates rather
+ * than near them — and because the contact sheet reuses the mini-map's own viewBox rather than
+ * inventing a third set of dimensions, one thumbnail and one full-size map cannot disagree about
+ * where a tile is.
+ */
+export function miniMapCentre(tile: TileKey): { x: number; y: number } {
+  const at = miniMapPosition(tile);
+  return { x: at.x + at.width / 2, y: at.y + at.height / 2 };
+}
+
+/** A walk as a polyline's `points` attribute, in map coordinates. */
+export function miniMapRoute(tiles: readonly TileKey[]): string {
+  return tiles
+    .map(tile => {
+      const c = miniMapCentre(tile);
+      return `${c.x},${c.y}`;
+    })
+    .join(' ');
+}
+
 export function miniMapCells(ringed?: TileKey): MiniMapCell[] {
   return tileRows()
     .flat()

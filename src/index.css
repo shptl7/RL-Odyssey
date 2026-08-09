@@ -920,6 +920,57 @@ body::after {
    * is not one. Below 560px the two columns stack, because 88px plus a reading measure does not fit.
    */
   /**
+   * The contact sheet: uniform frames on a uniform pitch, the way a proof sheet is printed.
+   *
+   * `auto-fill` rather than a fixed column count, so the sheet reflows from six across to two
+   * without a breakpoint — a proof sheet has as many frames per row as the paper allows, which is
+   * exactly what `auto-fill` means.
+   */
+  .contact-sheet {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+    gap: 16px;
+  }
+
+  .contact-plate {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: var(--paper);
+    /* A frame, so the sheet reads as frames. Without it the plates dissolve into the page and the
+       routes look like marks made directly on the paper. */
+    box-shadow: inset 0 0 0 1px var(--rule);
+    border-radius: 2px;
+  }
+
+  /**
+   * The route, in the same ink and the same two passes as Figure 1.
+   *
+   * Every one of these declarations is load-bearing and none is inherited: `.gw-trail polyline`
+   * supplies them on the map, and this SVG is not inside it. Without `fill: none` a polyline is a
+   * filled polygon, and the first cut of this drew five black blobs — the default fill is black and
+   * the default stroke is none, so leaving both out gets exactly the opposite of a line.
+   *
+   * `stroke-width` is 9 against the map's 6 because these plates are drawn at the same viewBox and
+   * displayed a third the size; 6 would come out as two screen pixels.
+   */
+  .contact-trail {
+    mix-blend-mode: multiply;
+  }
+
+  .contact-trail polyline {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 9;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .contact-caption {
+    margin-top: 4px;
+  }
+
+  /**
    * Margin notes.
    *
    * The chapter column is 960px and the reading measure is capped at 720, so roughly 190px sits

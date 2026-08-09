@@ -24,6 +24,7 @@ import ChapterList from './ChapterList';
 import { CornerTicks } from './PrintFurniture';
 import ChapterPanel from './ChapterPanel';
 import RewardCurve from './RewardCurve';
+import ContactSheet from './ContactSheet';
 
 /**
  * Below this width Figure 1 stops being a grid. The same number appears in `index.css`, where it
@@ -426,6 +427,9 @@ export default function Gridworld({ onOpenModule }: Props) {
             />
 
             <RewardCurve episodes={episodes} />
+
+            {/* What each episode did, beside what each episode returned. */}
+            <ContactSheet walks={trail} returns={episodes} />
           </>
         )}
       </div>
